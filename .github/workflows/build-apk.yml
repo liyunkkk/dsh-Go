@@ -12,6 +12,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/system-images \
+            /usr/local/lib/android/sdk/emulator 2>/dev/null || true
+          sudo apt-get clean
+          echo "--- 释放后 ---"
+          df -h /
+
       - name: Apply shell tool patch (optional)
         run: |
           if [ -f 0001-add-shell-tool.patch ] && git apply --check 0001-add-shell-tool.patch 2>/dev/null; then
