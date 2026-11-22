@@ -25,6 +25,7 @@ String androidShellErrorText(L10n l10n, String code) => switch (code) {
   'rootUnavailable' => 'root 不可用：这台设备没有 su，或 root 管理器没给本应用授权',
   'connectFailed' => l10n.androidShellErrorConnectFailed,
   'identityChanged' => l10n.androidShellErrorIdentityChanged,
+  'helperStartFailed' => l10n.androidShellErrorHelperStartFailed,
   'busy' => l10n.androidShellErrorBusy,
   'invalidArguments' => l10n.androidShellErrorInvalidArguments,
   'cancelled' => l10n.androidShellErrorCancelled,
@@ -268,6 +269,40 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
                   onTap: !canSetup || _status.backend == backend
                       ? null
                       : () => unawaited(_run(() => _channel.configure(enabled: _status.enabled, backend: backend))),
+                ),
+              ),
+          ],
+        ),
+        ListPageCard(
+          margin: _margin,
+          title: '命令确认',
+          children: [
+            for (final policy in AndroidShellConfirmPolicy.values)
+              Semantics(
+                selected: _status.confirmPolicy == policy,
+                inMutuallyExclusiveGroup: true,
+                child: ListPageRow(
+                  key: ValueKey('android-shell-confirm-${policy.name}'),
+                  leading: Icon(
+                    _status.confirmPolicy == policy ? AppIcons.radioOn : AppIcons.radioOff,
+                  ),
+                  title: switch (policy) {
+                    AndroidShellConfirmPolicy.window => '每 3 分钟问一次',
+                    AndroidShellConfirmPolicy.session => '一个对话问一次',
+                    AndroidShellConfirmPolicy.always => '始终不确认',
+                  },
+                  subtitle: switch (policy) {
+                    AndroidShellConfirmPolicy.window =>
+                      '默认：一次确认管 3 分钟内的连续命令，空闲超时后重新问。',
+                    AndroidShellConfirmPolicy.session =>
+                      '整个对话只弹一次，对话多长都一样；换对话重新弹。',
+                    AndroidShellConfirmPolicy.always =>
+                      '执行任何命令都不弹窗。命令仍会进「最近记录」。',
+                  },
+                  subtitleMaxLines: 3,
+                  onTap: _status.confirmPolicy == policy
+                      ? null
+                      : () => unawaited(_run(() => _channel.setConfirmPolicy(policy))),
                 ),
               ),
           ],
