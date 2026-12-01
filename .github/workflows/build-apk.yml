@@ -12,6 +12,8 @@ jobs:
   apk:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      DSH_MAVEN_MIRRORS: 0 # The Aliyun mirrors are slow and unreliable from a US runner.
     steps:
       - uses: actions/checkout@v5
 
