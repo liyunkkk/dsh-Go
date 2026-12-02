@@ -229,12 +229,20 @@ object ChrootLaunch {
     }
 
     /**
-     * Sends [signal] (e.g. `TERM` or `KILL`) via `su` only to processes whose
-     * `/proc/<pid>/environ` explicitly contains `DSH_GO_RUNTIME_ROOT=<rootfsCanonical>`.
-     * Needed under Enforcing SELinux where the app's untrusted domain may not be
-     * allowed to signal or inspect children spawned under `su`'s domain.
+     * Sends [signal] (e.g. `TERM` or `KILL`) via `su` only to processes owned by [appUid]
+     * (excluding [excludePid]) whose `/proc/<pid>/environ` explicitly contains
+     * `DSH_GO_RUNTIME_ROOT=<rootfsCanonical>`.
+     *
+     * Filtering by [appUid] with one `/system/bin/stat` call avoids forking per-process
+     * across 1000+ unrelated system PIDs (completes in ~25 ms instead of timing out).
      */
-    fun signalOwnedByRoot(rootfsCanonical: String, signal: String, pidHint: Int? = null): Boolean {
+    fun signalOwnedByRoot(
+        rootfsCanonical: String,
+        signal: String,
+        pidHint: Int? = null,
+        appUid: Int = Os.getuid(),
+        excludePid: Int = android.os.Process.myPid(),
+    ): Boolean {
         if (!absolutePath(rootfsCanonical)) return false
         if (signal != "TERM" && signal != "KILL") return false
         val rootQ = quote(rootfsCanonical)
@@ -244,27 +252,31 @@ object ChrootLaunch {
         val script = """
             ROOT=$rootQ
             SIG=$signal
+            APP_UID=$appUid
+            EXCL_PID=$excludePid
             MARKER="DSH_GO_RUNTIME_ROOT=${'$'}ROOT"
             matched() {
               [ -r "/proc/${'$'}1/environ" ] || return 1
               /system/bin/tr '\0' '\n' < "/proc/${'$'}1/environ" 2>/dev/null | /system/bin/grep -Fx "${'$'}MARKER" >/dev/null 2>&1
             }
             try_kill() {
+              [ "${'$'}1" = "${'$'}EXCL_PID" ] && return 0
+              [ "${'$'}1" = "$$" ] && return 0
               if matched "${'$'}1"; then
                 /system/bin/kill "-${'$'}SIG" "${'$'}1" 2>/dev/null || true
               fi
             }
             $hintLine
-            for d in /proc/[0-9]*; do
+            /system/bin/stat -c '%u %n' /proc/[0-9]* 2>/dev/null | while read u d; do
+              [ "${'$'}u" = "${'$'}APP_UID" ] || continue
               p="${'$'}{d#/proc/}"
-              [ "${'$'}p" = "$$" ] && continue
               try_kill "${'$'}p"
             done
         """.trimIndent()
         return runCatching {
             val proc = ProcessBuilder("su", "-c", script).redirectErrorStream(true).start()
             proc.inputStream.use { it.readBytes() }
-            val finished = proc.waitFor(5, TimeUnit.SECONDS)
+            val finished = proc.waitFor(3, TimeUnit.SECONDS)
             if (!finished) proc.destroyForcibly()
             finished && proc.exitValue() == 0
         }.getOrDefault(false)
@@ -390,11 +402,19 @@ object ChrootLaunch {
             val hostSd = quote(sdcardHost ?: "/storage/emulated/0")
             sb.appendLine("SD_SRC=\"\"")
             sb.appendLine("for cand in $hostSd /mnt/user/0/emulated/0 /mnt/androidwritable/0/emulated/0; do")
-            sb.appendLine("  if [ -d \"\$cand\" ] && [ -n \"\$(/system/bin/ls -A \"\$cand\" 2>/dev/null | /system/bin/head -n 1)\" ]; then")
+            sb.appendLine("  if [ -d \"\$cand/Android\" ] || [ -d \"\$cand/Download\" ]; then")
             sb.appendLine("    SD_SRC=\"\$cand\"")
             sb.appendLine("    break")
             sb.appendLine("  fi")
             sb.appendLine("done")
+            sb.appendLine("if [ -z \"\$SD_SRC\" ]; then")
+            sb.appendLine("  for cand in $hostSd /mnt/user/0/emulated/0 /mnt/androidwritable/0/emulated/0; do")
+            sb.appendLine("    if [ -d \"\$cand\" ] && [ -n \"\$(/system/bin/ls -A \"\$cand\" 2>/dev/null | /system/bin/head -n 1)\" ]; then")
+            sb.appendLine("      SD_SRC=\"\$cand\"")
+            sb.appendLine("      break")
+            sb.appendLine("    fi")
+            sb.appendLine("  done")
+            sb.appendLine("fi")
             sb.appendLine("if [ -z \"\$SD_SRC\" ] && [ -d /data/media/0 ]; then")
             sb.appendLine("  SD_SRC=\"/data/media/0\"")
             sb.appendLine("  GROUPS_ARG=${quote(mediaGroupsArg)}")

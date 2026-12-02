@@ -102,8 +102,9 @@ class DshProcess(
         // Only PRoot's fake hard links stand in the way: tidy them once no runtime process is left.
         val tidy = selection.fallbackReason == DirectLaunch.INCOMPATIBLE
         val chrootMarker = ChrootLaunch.markerFile(rootfs)
-        if (chrootReady || chrootMarker.exists()) {
-            ChrootLaunch.signalOwnedByRoot(rootfs.canonicalPath, "KILL")
+        if (chrootMarker.exists()) {
+            val stalePid = runCatching { File(rootfs, "tmp/dsh-web.pid").takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull() }.getOrNull()
+            ChrootLaunch.signalOwnedByRoot(rootfs.canonicalPath, "KILL", pidHint = stalePid)
             runCatching { chrootMarker.delete() }
         }
         val cleanup = reapStrays(allowObservationGap = true)
@@ -413,8 +414,8 @@ class DshProcess(
                 } finally {
                     // Reap tracees before waiting: an OEM Process.waitFor may not
                     // return until they exit. The waiter still retains this owner.
-                    if (chroot) ChrootLaunch.signalOwnedByRoot(rootfs.canonicalPath, "KILL")
-                    killStrays()
+                    val clean = killStrays()
+                    if (chroot && (!clean || p.isAlive)) ChrootLaunch.signalOwnedByRoot(rootfs.canonicalPath, "KILL")
                     p.waitFor()
                 }
             }
