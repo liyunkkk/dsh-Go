@@ -72,6 +72,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     val manifest: RuntimeManifest by lazy { RuntimeManifest.load(app) }
     private val installer by lazy { RuntimeInstaller(app, manifest, ::note) }
     @Volatile private var process: DshProcess? = null
+    @Volatile private var launchQueued = false
+    @Volatile private var eagerStartGen = 0
     @Volatile private var lastLaunch: LaunchDiagnostics? = null
     /** The start in progress is turning PRoot's fake hard links into real files (see [L2sMigration]). */
     @Volatile private var tidyingFiles = false
@@ -340,6 +342,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         phoneStorage: Boolean = false,
         mode: String? = null,
         visualReplies: Boolean = pendingVisualReplies,
+        eager: Boolean = false,
     ) {
         pendingPhoneStorage = phoneStorage
         pendingVisualReplies = visualReplies
@@ -361,6 +364,21 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             serviceRecovery.clear()
             throw e
         }
+        if (eager) {
+            startProcess()
+            eagerStartGen = runGen
+        }
+    }
+
+    /** Called by DshService once foreground notification and network watch are attached. */
+    @Synchronized internal fun onServiceStartReady(recreated: Boolean): Boolean {
+        if (!recreated && eagerStartGen != 0 && eagerStartGen == runGen) {
+            eagerStartGen = 0
+            return phase == Phase.STARTING || phase == Phase.RUNNING
+        }
+        eagerStartGen = 0
+        startProcess()
+        return phase == Phase.STARTING || phase == Phase.RUNNING
     }
 
     @Synchronized internal fun prepareServiceStart(recreated: Boolean): Boolean {
@@ -582,7 +600,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     }
 
     @Synchronized internal fun startProcess() {
-        if (process != null || phase == Phase.INSTALLING || phase == Phase.STOPPING) return
+        if (process != null || launchQueued || phase == Phase.INSTALLING || phase == Phase.STOPPING) return
         serviceRecovery.beginRun()
         lastLaunch = null
         val problem = try {
@@ -605,6 +623,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         readyAt = null
         healthyAt = null
         synchronized(runTail) { runTail.clear() }
+        launchQueued = true
         setPhase(Phase.STARTING)
         timeline.requested()
         worker.execute {
@@ -689,8 +708,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                         launched = it
                         lastLaunch = it.launchDiagnostics
                         process = it
+                        launchQueued = false
                     }
                 } ?: run {
+                    synchronized(this) { if (gen == runGen) launchQueued = false }
                     launchStore?.close()
                     PhoneControl.get(app).onEngineStopped()
                     return@execute
@@ -717,6 +738,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 launched?.let { p -> p.failStart(e.message ?: e.javaClass.simpleName); p.awaitExit() }
                 synchronized(this) {
                     if (gen != runGen) return@execute
+                    launchQueued = false
                     process = null
                     PhoneControl.get(app).onEngineStopped()
                     if (launched?.chroot == true && stopGen < gen && !resetting) {

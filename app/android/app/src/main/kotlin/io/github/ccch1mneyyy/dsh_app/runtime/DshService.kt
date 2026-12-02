@@ -118,7 +118,11 @@ class DshService : Service() {
                 acquireWakeLock()
                 registerNetworkCallback(controller)
                 logBackgroundPolicy(controller)
-                controller.startProcess()
+                if (!controller.onServiceStartReady(recreated = intent == null)) {
+                    protection.detach(this)
+                    running = false
+                    stopForegroundCompat()
+                }
             }
         }
         // A newer accepted command may still be waiting for onStartCommand, including a no-op stop.

@@ -1,8 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.runtime
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import io.github.ccch1mneyyy.dsh_app.performance.DevicePerformance
 import io.github.ccch1mneyyy.dsh_app.performance.DeviceProfile
 import io.github.ccch1mneyyy.dsh_app.performance.PerformancePolicy
@@ -45,10 +43,12 @@ object LaunchStart {
         if (tried) return
         tried = true
         val app = context.applicationContext
-        // The first device probe includes sysfs. Start it beside Flutter, never on the UI thread.
+        // Run directly on the background thread (no main-thread post) so the engine boots
+        // in parallel with Flutter initialization and the splash animation rather than waiting
+        // behind the first frame.
         thread(name = "dsh-launch-policy", isDaemon = true) {
             val profile = runCatching { DevicePerformance.read(app) }.getOrDefault(DeviceProfile())
-            Handler(Looper.getMainLooper()).post { startIfAllowed(app, profile) }
+            startIfAllowed(app, profile)
         }
     }
 
@@ -60,12 +60,13 @@ object LaunchStart {
                 decided = false
                 return
             }
-            // The same call RootGate makes (runtime_state.dart start()): no env, the current mode.
+            // Eagerly start the runtime worker right now while DshService attaches in parallel.
             controller.start(
                 emptyMap(),
                 phoneStorage = prefs.getBoolean(K_PHONE_STORAGE, false),
                 mode = null,
                 visualReplies = prefs.getBoolean(K_VISUAL_REPLIES, true),
+                eager = true,
             )
             decided = true
         } catch (_: Exception) {

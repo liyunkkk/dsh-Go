@@ -221,8 +221,14 @@ object ChrootLaunch {
         check(!Files.isSymbolicLink(plan.identityDir.toPath()) && (plan.identityDir.isDirectory || plan.identityDir.mkdirs())) {
             "chroot: cannot create ${plan.identityDir.name}"
         }
-        File(plan.identityDir, "passwd").writeText(plan.passwdText)
-        File(plan.identityDir, "group").writeText(plan.groupText)
+        val passwdFile = File(plan.identityDir, "passwd")
+        if (!passwdFile.isFile || runCatching { passwdFile.readText() }.getOrNull() != plan.passwdText) {
+            passwdFile.writeText(plan.passwdText)
+        }
+        val groupFile = File(plan.identityDir, "group")
+        if (!groupFile.isFile || runCatching { groupFile.readText() }.getOrNull() != plan.groupText) {
+            groupFile.writeText(plan.groupText)
+        }
         plan.scriptFile.parentFile?.mkdirs()
         plan.scriptFile.writeText(plan.scriptContent)
         runCatching { Os.chmod(plan.scriptFile.path, 384) } // 0600
@@ -352,6 +358,7 @@ object ChrootLaunch {
         // Private /dev tmpfs: create standard char devices with mknod (toybox mount -o bind
         // misclassifies char-dev-on-file as a loop mount) so host /dev is never touched.
         sb.appendLine("/system/bin/mount -t tmpfs -o mode=755,dev tmpfs \"\$ROOT/dev\"")
+        sb.appendLine("umask 000")
         sb.appendLine("/system/bin/mknod -m 666 \"\$ROOT/dev/null\" c 1 3")
         sb.appendLine("/system/bin/mknod -m 666 \"\$ROOT/dev/zero\" c 1 5")
         sb.appendLine("/system/bin/mknod -m 666 \"\$ROOT/dev/full\" c 1 7")
@@ -359,7 +366,7 @@ object ChrootLaunch {
         sb.appendLine("/system/bin/mknod -m 666 \"\$ROOT/dev/urandom\" c 1 9")
         sb.appendLine("/system/bin/mknod -m 666 \"\$ROOT/dev/tty\" c 5 0")
         sb.appendLine("/system/bin/mknod -m 666 \"\$ROOT/dev/ptmx\" c 5 2")
-        sb.appendLine("/system/bin/chmod 666 \"\$ROOT/dev/null\" \"\$ROOT/dev/zero\" \"\$ROOT/dev/full\" \"\$ROOT/dev/random\" \"\$ROOT/dev/urandom\" \"\$ROOT/dev/tty\" \"\$ROOT/dev/ptmx\" 2>/dev/null || true")
+        sb.appendLine("umask 022")
         sb.appendLine("/system/bin/chcon u:object_r:null_device:s0 \"\$ROOT/dev/null\" 2>/dev/null || true")
         sb.appendLine("/system/bin/chcon u:object_r:zero_device:s0 \"\$ROOT/dev/zero\" 2>/dev/null || true")
         sb.appendLine("/system/bin/chcon u:object_r:random_device:s0 \"\$ROOT/dev/random\" \"\$ROOT/dev/urandom\" 2>/dev/null || true")

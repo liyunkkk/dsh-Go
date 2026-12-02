@@ -104,7 +104,10 @@ class DshProcess(
         val chrootMarker = ChrootLaunch.markerFile(rootfs)
         if (chrootMarker.exists()) {
             val stalePid = runCatching { File(rootfs, "tmp/dsh-web.pid").takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull() }.getOrNull()
-            ChrootLaunch.signalOwnedByRoot(rootfs.canonicalPath, "KILL", pidHint = stalePid)
+            val maybeAlive = (stalePid != null && File("/proc/$stalePid").exists()) || canConnect(DEFAULT_PORT)
+            if (maybeAlive) {
+                ChrootLaunch.signalOwnedByRoot(rootfs.canonicalPath, "KILL", pidHint = stalePid)
+            }
             runCatching { chrootMarker.delete() }
         }
         val cleanup = reapStrays(allowObservationGap = true)
@@ -481,7 +484,7 @@ class DshProcess(
                     listener.onReady(this, base, token)
                     return@thread
                 }
-                Thread.sleep(250)
+                Thread.sleep(50)
             }
             if (!stopping && process?.isAlive == true) {
                 failStart("token seen but port $port never accepted connections")
