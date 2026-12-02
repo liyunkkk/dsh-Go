@@ -175,6 +175,9 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         "tawcEngineActive" to (process?.executionMode == "tawcroot"),
         "tawcRecoveryAvailable" to (failure?.prootCompatibilityFailure == true && !currentModeSafe() &&
             tawcEngine().saved != true && tawcEngineUnavailable() == null),
+        "chrootEngineEnabled" to chrootEngine().enabled,
+        "chrootEngineAvailable" to (chrootEngineUnavailable() == null),
+        "chrootEngineActive" to (process?.executionMode == "chroot"),
         "currentExecutionMode" to process?.executionMode,
         "launchSelectedMode" to lastLaunch?.selectedMode,
         "launchSpawned" to (lastLaunch?.spawned == true),
@@ -191,10 +194,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     private fun tawcEngine(): DirectLaunch.Preference {
         val available = tawcEngineUnavailable() == null
         return DirectLaunch.Preference(
-            // On by default where this build can run it, unless Direct was chosen. A start that
+            // On by default where this build can run it, unless Direct or chroot was chosen. A start that
             // never gets DSH up falls back to PRoot for this runtime (K_TAWC_FAILED).
             saved = if (prefs.contains(K_TAWC_ENGINE)) prefs.getBoolean(K_TAWC_ENGINE, false)
-                else available && !prefs.getBoolean(K_DIRECT_ENGINE, false),
+                else available && !prefs.getBoolean(K_DIRECT_ENGINE, false) && !prefs.getBoolean(K_CHROOT_ENGINE, false),
             available = available,
             failedRuntime = prefs.getString(K_TAWC_FAILED, null),
             runtime = runCatching { manifest.runtimeVersion }.getOrNull(),
@@ -202,6 +205,19 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     }
     private fun tawcEngineUnavailable(): String? =
         TawcrootLaunch.unavailable(app.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT)
+
+    private fun chrootEngine(): DirectLaunch.Preference {
+        val available = chrootEngineUnavailable() == null
+        return DirectLaunch.Preference(
+            // Opt-in only (requires Root `su`); never overrides existing users' tawcroot/PRoot defaults.
+            saved = if (prefs.contains(K_CHROOT_ENGINE)) prefs.getBoolean(K_CHROOT_ENGINE, false) else false,
+            available = available,
+            failedRuntime = prefs.getString(K_CHROOT_FAILED, null),
+            runtime = runCatching { manifest.runtimeVersion }.getOrNull(),
+        )
+    }
+    private fun chrootEngineUnavailable(): String? =
+        ChrootLaunch.unavailable(installer.rootfs.takeIf { it.isDirectory })
 
     private fun directEngineAvailable(): Boolean = runCatching {
         manifest.raw.optJSONObject("directEngine")?.optInt("schema") == 2
@@ -215,20 +231,33 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
         check(!enabled || directEngineAvailable()) { "this bundled runtime does not support direct launch" }
         val edit = prefs.edit().putBoolean(K_DIRECT_ENGINE, enabled).remove(K_DIRECT_FAILED)
-        if (enabled) edit.putBoolean(K_TAWC_ENGINE, false)
+        if (enabled) edit.putBoolean(K_TAWC_ENGINE, false).putBoolean(K_CHROOT_ENGINE, false)
         edit.apply()
         emitStatus()
     }
 
     /**
-     * The tawcroot launch, on by default; same rules as [setDirectEngine]. Only one
-     * of the two is on at a time. Turning it on forgets an earlier failed tawcroot start.
+     * The tawcroot launch, on by default; same rules as [setDirectEngine]. At most one
+     * launch accelerator is on at a time. Turning it on forgets an earlier failed tawcroot start.
      */
     @Synchronized fun setTawcEngine(enabled: Boolean) {
         check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
         check(!enabled || tawcEngineUnavailable() == null) { "this build does not include tawcroot" }
         val edit = prefs.edit().putBoolean(K_TAWC_ENGINE, enabled).remove(K_TAWC_FAILED)
-        if (enabled) edit.putBoolean(K_DIRECT_ENGINE, false)
+        if (enabled) edit.putBoolean(K_DIRECT_ENGINE, false).putBoolean(K_CHROOT_ENGINE, false)
+        edit.apply()
+        emitStatus()
+    }
+
+    /**
+     * Optional Root chroot launch (off by default); mutually exclusive with Direct and tawcroot.
+     * Turning it on forgets an earlier failed chroot start so the user can retry.
+     */
+    @Synchronized fun setChrootEngine(enabled: Boolean) {
+        check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
+        check(!enabled || chrootEngineUnavailable() == null) { "this device or runtime cannot run chroot launch" }
+        val edit = prefs.edit().putBoolean(K_CHROOT_ENGINE, enabled).remove(K_CHROOT_FAILED)
+        if (enabled) edit.putBoolean(K_DIRECT_ENGINE, false).putBoolean(K_TAWC_ENGINE, false)
         edit.apply()
         emitStatus()
     }
@@ -669,8 +698,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 timeline.spawned()
                 val direct = directEngine()
                 val tawc = tawcEngine()
+                val chroot = chrootEngine()
                 p.start(env, if (storage) PhoneStorage.binds() else emptyList(), safe, phone, direct.requested, direct.failed, searchOverlay, authOverlay, speechOverlay,
-                    tawcEngine = tawc.saved == true, tawcFailed = tawc.failed) { actualDirect ->
+                    tawcEngine = tawc.saved == true, tawcFailed = tawc.failed,
+                    chrootEngine = chroot.saved == true, chrootFailed = chroot.failed) { actualDirect ->
                     // SafeMode.prepare writes its own briefing; leave the original home untouched.
                     if (!safe) GuestSetup.writeAgentsMd(
                         installer.rootfs, storage, phone && PhoneControl.switchedOn(app), pendingVisualReplies, actualDirect,
@@ -688,6 +719,17 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     if (gen != runGen) return@execute
                     process = null
                     PhoneControl.get(app).onEngineStopped()
+                    if (launched?.chroot == true && stopGen < gen && !resetting) {
+                        val runtime = manifest.runtimeVersion
+                        if (prefs.getString(K_CHROOT_FAILED, null) != runtime) {
+                            prefs.edit().putString(K_CHROOT_FAILED, runtime).apply()
+                            log("[dsh-app] chroot launch failed (${e.message ?: e.javaClass.simpleName}); starting again with compatible launch", "system")
+                            error = null
+                            setPhase(Phase.STARTING)
+                            restartNow("with compatible launch")
+                        }
+                        return@execute
+                    }
                     if (launched?.tawc == true && stopGen < gen && !resetting) {
                         // A tawcroot start that threw: the same fallback as onExit's, unless
                         // onExit (through awaitExit) already took it.
@@ -1166,6 +1208,15 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             token = null
             healthyAt = null
             log("[dsh-app] DSH exited with code $code", "system")
+            if (source.chroot && readyAt == null && !expected && stopGen < runGen) {
+                // chroot never got DSH up: fall back cleanly without a failure card or safe-mode strike.
+                prefs.edit().putString(K_CHROOT_FAILED, manifest.runtimeVersion).apply()
+                log("[dsh-app] chroot launch failed (exit $code${source.startupError?.let { ": $it" } ?: ""}); starting again with compatible launch", "system")
+                error = null
+                setPhase(Phase.STARTING)
+                restartNow("with compatible launch")
+                return
+            }
             if (source.tawc && readyAt == null && !expected && stopGen < runGen) {
                 // tawcroot never got DSH up: PRoot from now on with this runtime, no failure card,
                 // no strike. A new runtime, or turning tawcroot on again, gives it another try.
@@ -1305,6 +1356,9 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         private const val K_TAWC_ENGINE = "tawcEngine"
         /** Runtime version tawcroot failed to start DSH with. */
         private const val K_TAWC_FAILED = "tawcEngineFailedRuntime"
+        private const val K_CHROOT_ENGINE = "chrootEngine"
+        /** Runtime version chroot failed to start DSH with. */
+        private const val K_CHROOT_FAILED = "chrootEngineFailedRuntime"
         private const val MAIN_FAILURE_LOG = "failure-normal.log"
         private const val LATEST_FAILURE_LOG = "failure-latest.log"
 
