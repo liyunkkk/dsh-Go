@@ -156,7 +156,7 @@ ubuntu_base() {  # $1 = ubuntu arch; echoes path
     pin="$(awk -v f="$name" '{n=$2; sub(/^\*/,"",n); if (n==f) print $1}' "$dir/SHA256SUMS")"
     [[ -n "$pin" ]] || { rm -f "$dir/SHA256SUMS"; die "$name not listed in SHA256SUMS (stale cache removed, rerun)"; }
   fi
-  fetch "$UBUNTU_MIRROR/$name" "$dir/$name" "$pin"
+  fetch "$UBUNTU_MIRROR/$name" "$dir/$name" "$pin" "https://cdimage.ubuntu.com/ubuntu-base/releases/$UBUNTU_VERSION/release/$name"
   printf '%s' "$dir/$name"
 }
 
@@ -189,7 +189,7 @@ termux_deb() {  # $1 = package, $2 = version, $3 = termux arch; echoes path
     [[ -n "$rec" ]] || die "Termux index no longer has $pkg $ver for $arch (bump the pin in build-runtime.sh)"
     file="$(sed -n 's/^Filename: //p' <<<"$rec")"; pin="$(sed -n 's/^SHA256: //p' <<<"$rec")"
   fi
-  fetch "$TERMUX_REPO/$file" "$dest" "$pin"
+  fetch "$TERMUX_REPO/$file" "$dest" "$pin" "https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main/$file"
   printf '%s' "$dest"
 }
 
