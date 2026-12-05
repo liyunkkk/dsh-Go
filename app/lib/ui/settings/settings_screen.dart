@@ -28,6 +28,7 @@ import '../common/ask_ai.dart';
 import '../common/overview_card.dart';
 import '../common/search_capsule.dart';
 import '../common/status_chip.dart';
+import '../companion/companion_page.dart';
 import '../engine/engine_screen.dart';
 import '../engine/engine_status.dart';
 import '../engine_settings/engine_settings_hub.dart';
@@ -253,6 +254,12 @@ class SettingsScreen extends ConsumerWidget {
               onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
             ),
             const PetEntryTile(tint: SettingsHues.appearance),
+            SettingsTile(
+              icon: AppIcons.home,
+              tint: SettingsHues.appearance,
+              title: l10n.companionTitle,
+              onTap: () => _push(context, const CompanionPage(sections: true)),
+            ),
           ],
         ),
         SettingsSection(
