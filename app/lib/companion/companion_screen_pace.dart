@@ -115,10 +115,13 @@ class CompanionScreenPace {
     r'(?=\s*(?:$|[，。！？；!?;”」』）)\]]|[.,](?![0-9])|了|还|该|就|才|也|呢))',
   );
 
-  // A bare 时间是 after a lap or result can introduce its duration.
+  // A bare 时间是 after a lap, result or running countdown can introduce its
+  // duration. A timer counts only as the whole clause (倒计时，计时器还在走，):
+  // an ended or absent timer, or a clock beside one, leaves the time a clock.
   static final _durationContext = RegExp(
-    r'(?:(?:^|[，。！？；,.!?;\n])\s*用时|(?:的|总|净|实际|累计|预计|本次|这次)用时|耗时|成绩(?!单)|'
-    r'圈速|单圈|本圈|[这那上下]一?圈|一圈)(?:[^，。！？；,.!?;\n]|(?<=[0-9])[.,](?=[0-9]))*[，,]$',
+    r'(?:(?:(?:^|[，。！？；,.!?;\n])\s*用时|(?:的|总|净|实际|累计|预计|本次|这次)用时|耗时|成绩(?!单)|'
+    r'圈速|单圈|本圈|[这那上下]一?圈|一圈)(?:[^，。！？；,.!?;\n]|(?<=[0-9])[.,](?=[0-9]))*'
+    r'|(?<!没有|没|无)(?:倒计时|计时器)(?:还在走|在走|还在跑|在跑)?)[，,]$',
   );
 
   // A standalone label can also identify the immediately preceding time.
@@ -134,6 +137,11 @@ class CompanionScreenPace {
     r'[０-９]|[＋－](?=[.．٫]?[0-9０-９])|[．：٫](?=[0-9０-９])|(?<=[0-9０-９])٬(?=[0-9０-９])',
   );
 
+  // Punctuation after a time label leaves the existing clock and lap cues intact.
+  static final _clockLabelSeparator = RegExp(
+    r'(?<=时间是|时间已经)[\p{Zs}\t]*[:：][\p{Zs}\t]*(?=[0-9])', unicode: true,
+  );
+
   static String _withoutClockTimes(String text) {
     final digits = text.replaceAllMapped(_arabicIndicDigit, (match) {
       final code = match[0]!.codeUnitAt(0);
@@ -146,7 +154,7 @@ class CompanionScreenPace {
         '٬' => ',',
         final fullwidth => String.fromCharCode(fullwidth.codeUnitAt(0) - 0xfee0),
       },
-    );
+    ).replaceAll(_clockLabelSeparator, '');
     return narrow.replaceAllMapped(_clockTime, (match) {
       if (match[3]?.trim() == '时间是') {
         final before = narrow.substring(0, match.start + match[1]!.length);
