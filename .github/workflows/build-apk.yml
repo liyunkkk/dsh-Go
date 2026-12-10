@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
+      DSH_TEST_FONT_DIR: /usr/share/fonts/opentype/noto
+      NOTO_CJK_VERSION: 1:20230817+repack1-3
       DSH_MAVEN_MIRRORS: 0 # The Aliyun mirrors are slow and unreliable from a US runner.
     steps:
       - uses: actions/checkout@v5
@@ -59,7 +61,8 @@ jobs:
       - name: Install toolchain deps
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq zstd file gpgv
+          sudo apt-get install -y -qq zstd file gpgv "fonts-noto-cjk=$NOTO_CJK_VERSION" "fonts-noto-cjk-extra=$NOTO_CJK_VERSION"
+          for face in Light Regular Bold; do test -s "$DSH_TEST_FONT_DIR/NotoSansCJK-$face.ttc"; done
 
       - name: Check work-only sources and Agent smoke tests
         run: |
