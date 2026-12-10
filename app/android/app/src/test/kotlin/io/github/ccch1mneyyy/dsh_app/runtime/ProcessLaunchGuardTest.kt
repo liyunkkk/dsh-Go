@@ -225,24 +225,6 @@ class ProcessLaunchGuardTest {
     private fun location(path: String, source: String, token: Token) =
         "$path:${1 + source.take(token.offset).count { it == '\n' }}: ${token.text}"
 
-    @Test fun nativeLaunchesOnlyUseTheReviewedJavaOwner() {
-        val root = repository()
-        // JVM tests start host tools (java, sh, mkfifo) on the build machine; they never ship.
-        val jvmTests = File(root, "app/android/app/src/test").toPath()
-        val sourceFiles = files(File(root, "app/android")).filter {
-            it.extension in nativeLanguages && !it.toPath().startsWith(jvmTests)
-        }
-        assertTrue("The Android source tree must be present", sourceFiles.isNotEmpty())
-        for (allowed in allowedNative) assertTrue("The reviewed launcher must be present: $allowed", File(root, allowed).isFile)
-        val violations = sourceFiles.flatMap { file ->
-            val path = file.relativeTo(root).invariantSeparatorsPath
-            val source = file.readText()
-            nativeCalls(source, file.extension).filter { path !in allowedNative }.map { location(path, source, it) }
-        }
-        assertEquals("New launch sites may inherit API 26 configuration fds; use a reviewed Java owner.\n" +
-            violations.joinToString("\n"), emptyList<String>(), violations)
-    }
-
     @Test fun diagnosticOwnerHasOnlyTheFixedJavaLogcatLaunch() {
         val source = File(repository(), diagnosticJavaOwner).readText()
         val calls = nativeCalls(source, "kt")

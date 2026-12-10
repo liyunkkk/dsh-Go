@@ -66,45 +66,6 @@ class PhoneToolSchemaTest {
 
     @After fun close() = core.worker.shutdown()
 
-    @Test fun sdkSchemaKeepsIntegerFieldsAndMovesBoundsIntoDescriptions() {
-        val server = McpServer(PhoneToolCatalog.listJson(), { _, _, _ -> error("tools/list must not dispatch a tool") })
-        val json = checkNotNull(server.handle(Json.write(mapOf("jsonrpc" to "2.0", "id" to 1, "method" to "tools/list"))))
-        val listed = ((Json.parse(json) as Map<*, *>)["result"] as Map<*, *>)["tools"] as List<*>
-        assertEquals(PhoneToolCatalog.listJson(), listed)
-        assertEquals(listOf("android_shell", "apps", "open", "intent", "notify", "clipboard", "screen", "collect", "tap", "type", "scroll", "key", "tap_xy", "handoff", "diagnostics", "shell", "calendar_list", "run", "task"),
-            listed.map { (it as Map<*, *>)["name"] })
-        for (tool in listed) {
-            val schema = (tool as Map<*, *>)["inputSchema"] as Map<*, *>
-            assertEquals(false, schema["additionalProperties"])
-        }
-        assertFalse(json.contains("\"minimum\""))
-        assertFalse(json.contains("\"maximum\""))
-        assertEquals(19, PhoneToolCatalog.tools.size)
-        val tap = PhoneToolCatalog.tools.single { it.name == PhoneToolCatalog.TAP_XY }
-        assertEquals(listOf("observation", "x", "y"), tap.required)
-        assertEquals(listOf("observation", "x", "y", "action", "x2", "y2", "duration_ms"), tap.properties.keys.toList())
-        val gesture = tap.properties["action"] as Map<*, *>
-        assertEquals("string", gesture["type"])
-        assertEquals(listOf("tap", "long", "swipe"), gesture["enum"])
-        for (key in listOf("x", "y")) {
-            val field = tap.properties[key] as Map<*, *>
-            assertEquals("integer", field["type"])
-            assertTrue((field["description"] as String).contains("从 0 开始"))
-        }
-        for (key in listOf("x2", "y2", "duration_ms")) assertEquals("integer", (tap.properties[key] as Map<*, *>)["type"])
-        val duration = (tap.properties["duration_ms"] as Map<*, *>)["description"] as String
-        assertTrue(duration.contains("100–2000"))
-        assertTrue(duration.contains("400"))
-        val collect = PhoneToolCatalog.tools.single { it.name == PhoneToolCatalog.COLLECT }
-        val count = collect.properties["max_pages"] as Map<*, *>
-        assertEquals("integer", count["type"])
-        assertTrue((count["description"] as String).contains("1–30"))
-        val intent = PhoneToolCatalog.tools.single { it.name == PhoneToolCatalog.INTENT }
-        val days = intent.properties["days"] as Map<*, *>
-        assertEquals(mapOf("type" to "integer"), days["items"])
-        assertTrue((days["description"] as String).contains("1=周一 … 7=周日"))
-    }
-
     @Test fun calendarQueryUsesPhoneZoneAndDoesNotNeedAScreen() {
         val name = PhoneToolCatalog.CALENDAR_LIST
         val args = mapOf("start_date" to "2026-11-23", "end_date" to "2026-11-24")

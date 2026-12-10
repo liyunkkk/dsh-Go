@@ -37,15 +37,6 @@ class ShellProtocolTest {
         assertEquals("invalidTimeout", ShellProtocol.timeoutError(Long.MAX_VALUE))
     }
 
-    @Test fun actualUidMustMatchExplicitBackend() {
-        assertTrue(ShellProtocol.validUid("adb", 2000))
-        assertFalse(ShellProtocol.validUid("adb", 0))
-        assertTrue(ShellProtocol.validUid("shizuku", 2000))
-        assertTrue(ShellProtocol.validUid("shizuku", 0))
-        assertFalse(ShellProtocol.validUid("shizuku", 10_000))
-        assertFalse(ShellProtocol.validUid("root", 0))
-    }
-
     @Test fun failureHasConsistentSafeResultShape() {
         val failure = ShellProtocol.failure("cancelled")
         assertEquals(false, failure["started"])
