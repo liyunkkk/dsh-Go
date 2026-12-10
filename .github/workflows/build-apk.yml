@@ -1,12 +1,12 @@
 name: build-apk
 
 permissions:
-  contents: write
+  contents: read
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'merge-upstream-*']
+    branches: [work-only]
 
 jobs:
   apk:
@@ -16,6 +16,8 @@ jobs:
       DSH_MAVEN_MIRRORS: 0 # The Aliyun mirrors are slow and unreliable from a US runner.
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Free disk space
         run: |
@@ -26,14 +28,6 @@ jobs:
           sudo apt-get clean
           echo "--- 释放后 ---"
           df -h /
-
-      - name: Apply shell tool patch (optional)
-        run: |
-          if [ -f 0001-add-shell-tool.patch ] && git apply --check 0001-add-shell-tool.patch 2>/dev/null; then
-            git apply --verbose 0001-add-shell-tool.patch
-          else
-            echo "no patch to apply (change is already in the tree)"
-          fi
 
       - uses: actions/setup-java@v5
         with:
@@ -67,35 +61,44 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq zstd file gpgv
 
+      - name: Check work-only sources and Agent smoke tests
+        run: |
+          python3 app/tool/l10n_merge.py --check
+          python3 app/tool/guide_sync.py --check
+          python3 -m unittest discover -s tooling -p test_work_only_apk.py -q
+          python3 -m unittest discover -s tooling -p test_build_apk_runtime.py -q
+          (
+            cd app
+            flutter pub get --enforce-lockfile
+            flutter gen-l10n
+            flutter analyze --no-pub
+            flutter test --no-pub --reporter expanded test/modes/mode_switch_test.dart test/speech/call_requests_test.dart
+          )
+          git diff --exit-code -- app/lib/l10n app/pubspec.lock
+
       - name: Build runtime (arm64-v8a)
         run: bash runtime/build-runtime.sh arm64-v8a
 
       - name: Build APK
         run: |
-          (cd app && flutter gen-l10n)
           DSH_BETA_TOKEN_FILE= bash tooling/build-apk.sh -f arm64
 
-      - name: Show artifacts
-        run: find app/build/app/outputs -name '*.apk' -exec ls -lh {} \;
-
-      # artifact 配额按账号算（500MB），满了就传不上去；Release 资产不占这个配额，
-      # 所以先发 Release，artifact 只当顺手备份，失败不阻塞。
-      - name: Publish APK to Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify signature and record the exact build
+        shell: bash
         run: |
-          TAG="v1.1.0-shell-${{ github.run_number }}"
-          gh release create "$TAG" \
-            --title "DSH Go 1.1.0 + shell root（run ${{ github.run_number }}）" \
-            --notes "上游 ccch1mneyyy/dsh-go v1.1.0 + ghjicb 的 shell root 三档终端权限。arm64 / debug 签名。" \
-            || true
-          gh release upload "$TAG" app/build/app/outputs/flutter-apk/*.apk --clobber
-          echo "release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/$TAG"
+          set -euo pipefail
+          out="$RUNNER_TEMP/work-only-apk"
+          mkdir -p "$out"
+          cp app/build/app/outputs/flutter-apk/app-arm64-release.apk "$out/app-arm64-release.apk"
+          signer=$(ls -1d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$signer" verify --verbose --print-certs "$out/app-arm64-release.apk" > "$out/verified-signature.txt"
+          printf '%s\n' "$GITHUB_SHA" > "$out/BUILD_COMMIT"
+          (cd "$out" && sha256sum app-arm64-release.apk > SHA256SUMS)
 
       - uses: actions/upload-artifact@v4
-        continue-on-error: true
         with:
-          name: dsh-go-apk-arm64
-          path: app/build/app/outputs/flutter-apk/*.apk
-          if-no-files-found: warn
+          name: dsh-go-work-only-arm64
+          path: ${{ runner.temp }}/work-only-apk/
+          if-no-files-found: error
+          compression-level: 0
           retention-days: 1
