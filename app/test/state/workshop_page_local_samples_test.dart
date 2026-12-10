@@ -111,8 +111,8 @@ void main() {
   _sample('browseFilteredByKind', browseFilteredByKind, (state) {
     _catalog(state);
     expect(state.items, hasLength(4));
-    expect(state.kind, WorkshopKindFilter.companion);
-    expect(state.visibleItems.single.entry.metadata.identity, 'companion/cloud-traveller');
+    expect(state.kind, WorkshopKindFilter.theme);
+    expect(state.visibleItems.single.entry.metadata.identity, 'theme/cloud-traveller');
   });
   _sample('browseFilteredByName', browseFilteredByName, (state) {
     _catalog(state);
@@ -128,10 +128,10 @@ void main() {
     expect(state.items, hasLength(4));
     expect(state.visibleItems, isEmpty);
   });
-  _sample('browseCompanionDisabled', browseCompanionDisabled, (state) {
+  _sample('browseWithoutThemes', browseWithoutThemes, (state) {
     _catalog(state);
     expect(state.snapshot!.stale, isFalse);
-    expect(state.snapshot!.catalog.features.companion, isFalse);
+    expect(state.kind, WorkshopKindFilter.theme);
     expect(state.items.every((item) => item.entry.metadata.kind == 'pet'), isTrue);
     expect(state.visibleItems, isEmpty);
   });
@@ -188,7 +188,6 @@ void main() {
     ('detailUnknownAppVersion', detailUnknownAppVersion, 'workshop_app_version_unknown'),
     ('detailVersionRewritten', detailVersionRewritten, 'workshop_version_rewritten'),
     ('detailOtherOriginIsNotCurrentInstall', detailOtherOriginIsNotCurrentInstall, null),
-    ('detailFutureKindUnsupported', detailFutureKindUnsupported, 'workshop_unsupported_kind'),
     ('detailWithdrawnOldVersionHasUpdate', detailWithdrawnOldVersionHasUpdate, null),
   ];
   for (final (name, factory, unavailable) in detailCases) {
@@ -205,15 +204,19 @@ void main() {
       if (name == 'detailNotInstalled' || name == 'detailOtherOriginIsNotCurrentInstall') expect(item.installed, isNull);
     });
   }
+  _sample('detailFutureKindUnsupported', detailFutureKindUnsupported, (sample) {
+    expect(sample.item, isNull);
+    expect(sample.catalog.items, isEmpty);
+  });
   _sample('detailWithdrawnCurrentAbsent', detailWithdrawnCurrentAbsent, (sample) {
     expect(sample.item, isNull);
     expect(sample.catalog.items, isEmpty);
     expect(sample.catalog.snapshot!.catalog.blocked('pet', 'moon-cat', '2.0.0'), isTrue);
   });
-  _sample('detailCompanionDisabledAbsent', detailCompanionDisabledAbsent, (sample) {
+  _sample('detailDelistedThemeAbsent', detailDelistedThemeAbsent, (sample) {
     expect(sample.item, isNull);
     expect(sample.catalog.items, isEmpty);
-    expect(sample.catalog.snapshot!.catalog.features.companion, isFalse);
+    expect(sample.identity, 'theme/cloud-traveller');
   });
 
   final installPhases = <(String, Future<WorkshopInstallSample> Function(), WorkshopInstallPhase, int, int?)>[
@@ -247,7 +250,7 @@ void main() {
     ('installNetworkFailed', installNetworkFailed, 'workshop_network'),
     ('installChecksumFailed', installChecksumFailed, 'workshop_sha_mismatch'),
     ('installWithdrawnAfterSelection', installWithdrawnAfterSelection, 'workshop_version_withdrawn'),
-    ('installCompanionDisabledAfterSelection', installCompanionDisabledAfterSelection, 'workshop_companion_disabled'),
+    ('installDelistedAfterSelection', installDelistedAfterSelection, 'workshop_not_found'),
   ];
   for (final (name, factory, code) in installFailures) {
     _sample(name, factory, (sample) {
@@ -273,9 +276,9 @@ void main() {
     ('installedTrustedHealthy', installedTrustedHealthy, null, null),
     ('installedTrustedLocalIssue', installedTrustedLocalIssue, 'workshop_pet_not_a_pack', null),
     ('installedUntrustedReceiptIssue', installedUntrustedReceiptIssue, 'workshop_install_record', null),
-    ('installedUntrustedCompanionRecoveryIssue', installedUntrustedCompanionRecoveryIssue, 'workshop_readers_busy', null),
+    ('installedUnreadableLocalIssue', installedUnreadableLocalIssue, 'workshop_storage', null),
     ('installedRemoteWithdrawn', installedRemoteWithdrawn, null, 'workshop_version_withdrawn'),
-    ('installedCompanionDisabled', installedCompanionDisabled, null, 'workshop_companion_disabled'),
+    ('installedDelistedTheme', installedDelistedTheme, null, 'workshop_not_found'),
     ('installedOtherOrigin', installedOtherOrigin, null, 'workshop_other_origin'),
     ('installedRestrictedNewVersion', installedRestrictedNewVersion, null, 'workshop_min_app'),
     ('installedWithdrawnOldVersionHasUpdate', installedWithdrawnOldVersionHasUpdate, 'workshop_pet_not_a_pack', null),
@@ -286,7 +289,7 @@ void main() {
       final row = state.rows.single;
       expect(row.localIssue, localIssue);
       expect(row.remoteUnavailable, remoteUnavailable);
-      expect(row.canUninstall, !name.startsWith('installedUntrusted'));
+      expect(row.canUninstall, row.local is WorkshopInstalled);
       if (name == 'installedOtherOrigin') {
         expect(row.remoteKnown, isTrue);
         expect(row.publicEntry, isNull);

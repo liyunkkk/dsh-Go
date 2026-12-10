@@ -161,10 +161,14 @@ void main() {
 
     Future<void> settle() => notify.settle();
 
-    Future<PhoneTurnEndController> make({Set<String> running = const {'s1'}, String? viewed}) async {
+    Future<PhoneTurnEndController> make({Set<String> running = const {'s1'}, String? viewed,
+      notify.FakeNotifyChannel? notices}) async {
       SharedPreferences.setMockInitialValues({});
       native = FakePhoneNative(status: phoneStatus(taskActive: false))..install();
-      container = ProviderContainer(overrides: [localConnectionProvider.overrideWith(() => _Local(_Client(running)))]);
+      container = ProviderContainer(overrides: [
+        localConnectionProvider.overrideWith(() => _Local(_Client(running))),
+        if (notices != null) notifyChannelProvider.overrideWithValue(notices),
+      ]);
       addTearDown(container.dispose);
       await container.read(localConnectionProvider.future);
       if (viewed != null) container.read(currentSessionProvider.notifier).select(viewed);
@@ -243,26 +247,25 @@ void main() {
       expect(container.read(chatRevealProvider), isNull);
     });
 
-    test('a companion task goes back to her room, or leaves the person where it was asked from', () async {
-      await make(running: {'s1'});
-      Map<String, Object?> companionEnd(int id, String session) => {
-        ...phoneStatus(), 'taskProtocol': 1, 'parallelLimit': 1, 'selectedTaskId': id,
-        'tasks': [
-          {'id': id, 'sessionId': session, 'runId': 'r$id', 'active': false, 'generation': 3,
-            'endedRunId': 'r$id', 'endedGeneration': 3, 'completion': 'completed'},
-        ],
-      };
-      native.push(companionEnd(1, 'companion:room:t1:r1'));
-      await settle();
-      expect(finishArgs()['sessionId'], 'companion:room:t1:r1');
-      expect(finishArgs()['reopen'], isTrue);
-      // She is no conversation: nothing in the chat moves.
-      expect(container.read(chatRevealProvider), isNull);
-
-      native.calls.clear();
-      native.push(companionEnd(2, 'companion:floating:t2:r2'));
-      await settle();
-      expect(finishArgs()['reopen'], isFalse);
+    test('old synthetic task receipts settle their exact generation without revealing a chat', () async {
+      final notices = notify.FakeNotifyChannel();
+      await make(notices: notices);
+      for (final (id, session) in [(1, 'companion:room:t1:r1'), (2, 'companion:floating:t2:r2')]) {
+        native.calls.clear();
+        native.push({
+          ...phoneStatus(), 'taskProtocol': 1, 'parallelLimit': 1, 'selectedTaskId': id,
+          'tasks': [
+            {'id': id, 'sessionId': session, 'runId': 'r$id', 'active': false, 'generation': 3,
+              'endedRunId': 'r$id', 'endedGeneration': 3, 'completion': 'completed'},
+          ],
+        });
+        await settle();
+        final args = finishArgs();
+        expect((args['taskId'], args['sessionId'], args['runId'], args['generation']), (id, session, 'r$id', 3));
+        expect(args['reopen'], isFalse);
+        expect(container.read(chatRevealProvider), isNull);
+        expect(notices.shown, isEmpty);
+      }
     });
 
     test('the phone turn ending closes the overlay and brings the app back to that conversation', () async {

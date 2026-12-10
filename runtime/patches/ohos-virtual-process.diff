@@ -1,6 +1,6 @@
 --- a/node_modules/@deepseek-ai/dsh-tool-bash/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-tool-bash/lib/index.js
-@@ -241,8 +241,10 @@
+@@ -240,8 +240,10 @@
  	const justification = args.sandbox_permissions === void 0 && args.justification?.trim() === "" ? void 0 : args.justification;
  	validateEscalationArgs(args.sandbox_permissions, justification);
  }
@@ -13,9 +13,7 @@
  }
  function presentBashCall(args) {
  	if (args.run_in_background === true) return {
-@@ -492,7 +494,7 @@
- 		};
- 		const definition = defineTool({
+@@ -493,5 +495,5 @@
  			name: "bash",
 -			description: bashDescription(),
 +			description: bashDescription(ctx),

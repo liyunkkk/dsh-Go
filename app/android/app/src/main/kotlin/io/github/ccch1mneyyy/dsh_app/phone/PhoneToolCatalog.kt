@@ -331,7 +331,7 @@ object PhoneToolCatalog {
 
     val names: List<String> = tools.map { it.name }
 
-    // The engine owns task attribution. The companion keeps its existing single-step catalog.
+    // The engine owns multi-step task attribution.
     private val task = Tool(TASK,
         "连续操作多个界面时交给 task，提供目标和可选提示；简单的一步直接用相应工具。", // l10n:keep agent tool catalog
         linkedMapOf("goal" to str("任务目标"), "hint" to str("可选的操作提示")), listOf("goal")) // l10n:keep agent tool catalog

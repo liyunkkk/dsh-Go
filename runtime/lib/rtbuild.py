@@ -982,14 +982,27 @@ def install_ca_bundle(entries, report):
                                 "bundleBytes": len(bundle)}
 
 
-def bridge_shared_rows():
-    """The rows of the bridge bundle's cordis.patch.yml that the local overlay also carries."""
-    source = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bridge", "dsh-go-bridge", "cordis.patch.yml")
-    with open(source, encoding="utf-8") as patch:
-        rows = patch.read().split("    # --- shared rows ---\n", 1)[1]
-    # Local runtimes load the bridge by path; it is not a profile dependency.
-    return rows.replace("name: dsh-go-bridge/companion/full-context",
-                        "name: %s/lib/companion/full-context.js" % DSH_GO_BRIDGE)
+def bridge_package_files(root):
+    """Use the bridge's published file list, never a previous install or dependency tree."""
+    from fnmatch import fnmatchcase
+    from pathlib import Path
+    root = Path(root).resolve(strict=True)
+    manifest = root / 'package.json'
+    paths = {manifest}
+    for pattern in json.loads(manifest.read_bytes())['files']:
+        item = root / pattern
+        if item.parent.resolve() != item.parent or not item.is_relative_to(root):
+            raise ValueError('Invalid bridge package path: ' + pattern)
+        # Only the basename can be a pattern. Propagate directory read errors.
+        with os.scandir(item.parent) as children:
+            matches = [item.parent / child.name for child in children if fnmatchcase(child.name, item.name)]
+        if not matches:
+            raise ValueError('Missing bridge package input: ' + pattern)
+        paths.update(matches)
+    for path in sorted(paths):
+        if not path.is_file() or path.resolve() != path or not path.is_relative_to(root):
+            raise ValueError('Expected a regular bridge package input: ' + str(path))
+        yield path
 
 
 def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridge=False):
@@ -1086,7 +1099,6 @@ def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridg
                       "- insert:\n"
                       "    - id: dsh-go-bridge\n"
                       "      name: %s/lib/index.js\n" % DSH_GO_BRIDGE)
-            patch += bridge_shared_rows()
         f(DSH_WEB_PATCH.lstrip("/"), patch)
     d("root/.dsh", 0o700)
     d("root/.l2s", 0o700)          # PROOT_L2S_DIR: hard-link backing files (kept with /root on upgrade)
@@ -1592,7 +1604,9 @@ def cmd_assemble(args):
         add_tree(os.path.join(args.pnpm_prefix, "node_modules", "pnpm"), "usr/local/lib/node_modules/pnpm",
                  "pnpm", pnpm_drop_reason)
     if args.bridge:
-        add_tree(args.bridge, DSH_GO_BRIDGE.lstrip("/"), "bridge", lambda rel, abi, prune: None)
+        for source in bridge_package_files(args.bridge):
+            relative = os.path.relpath(source, args.bridge).replace(os.sep, '/')
+            entries[DSH_GO_BRIDGE.lstrip('/') + '/' + relative] = Entry('file', 0o644, path=str(source), origin='bridge')
 
     # 4. dsh-app overlay (wins over everything above)
     for p, e in overlay_entries(runtime_info, with_python=bool(args.python), with_pnpm=bool(args.pnpm_prefix),
@@ -1833,6 +1847,7 @@ def cmd_manifest(args):
     m = {
         "schema": 2 if layered else 1,
         "runtimeVersion": v["runtimeVersion"],
+        "runtimeFlavor": v["runtimeFlavor"],
         "upgrade": report.get("upgrade"),
         "abi": args.abi,
         **({"layers": report["layers"], "baseCompatibility": report["baseCompatibility"]} if layered else {

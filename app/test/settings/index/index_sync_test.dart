@@ -53,11 +53,9 @@ import '../../shell/golden_harness.dart';
 /// Rows that carry no spot on purpose, by page: a choice in a list (the
 /// list's spot covers it) or a row that only shows for a moment.
 final Map<SettingsPageId, List<String Function(L10n)>> _unlisted = {
-  // 鲸屿 opens a 3D keepsake, not a setting to look up.
-  SettingsPageId.hub: [(l) => l.whaleIslandSettingsEntryTitle],
   // The author's profiles are links, not settings to look up.
   SettingsPageId.about: [
-    (l) => l.whaleIslandSettingsEntryTitle,
+    (l) => l.stargazerSignInTitle,
     (_) => AppInfo.author,
     (l) => l.hubAboutWebsite,
     (l) => l.hubAboutBilibili,
@@ -257,7 +255,7 @@ void main() {
       SettingsPageId.pets,
       () => _app(tester, const PetSettingsPage(), _running()),
       // Once 「App 外显示」 is on.
-      absent: {'pet-display-when', 'pet-overlay-shows', 'pet-overlay-framing'},
+      absent: {'pet-display-when'},
     );
   });
 

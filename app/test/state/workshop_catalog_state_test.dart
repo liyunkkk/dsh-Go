@@ -133,9 +133,10 @@ void main() {
 
   test('kind and name or author filtering share the unfiltered detail state', () async {
     final packages = StatePackages();
-    final client = StateClient()..network = stateSnapshot(companion: false, entries: [
+    final client = StateClient()..network = stateSnapshot(entries: [
       stateEntry(author: 'Alice', en: 'Golden Cat'),
-      stateEntry(kind: 'companion', id: 'model', zh: '角色', en: 'Model', author: 'Bob'),
+      stateEntry(kind: 'theme', id: 'dusk', zh: '暮色', en: 'Dusk', author: 'Bob'),
+      stateEntry(kind: 'companion', id: 'model'),
       stateEntry(id: 'new-app', minApp: '9.0.0'),
       stateEntry(kind: 'future', id: 'unknown'),
       stateEntry(id: 'withdrawn', blocked: ['2.0.0']),
@@ -152,14 +153,15 @@ void main() {
       expect(container.read(workshopCatalogProvider).visibleItems, contains(original));
       controller.setQuery('golden');
       expect(container.read(workshopCatalogProvider).visibleItems, [original]);
-      controller.setKind(WorkshopKindFilter.companion);
+      controller.setKind(WorkshopKindFilter.theme);
       expect(container.read(workshopCatalogProvider).visibleItems, isEmpty);
       controller.setQuery('');
-      expect(container.read(workshopCatalogProvider).visibleItems.single.entry.metadata.kind, 'companion');
+      expect(container.read(workshopCatalogProvider).visibleItems.single.entry.metadata.kind, 'theme');
       expect(container.read(workshopItemProvider('pet/cat')), same(original));
-      expect(container.read(workshopItemProvider('companion/model'))!.unavailable, 'workshop_companion_disabled');
+      expect(container.read(workshopItemProvider('theme/dusk'))!.unavailable, isNull);
+      expect(container.read(workshopItemProvider('companion/model')), isNull);
       expect(container.read(workshopItemProvider('pet/new-app'))!.unavailable, 'workshop_min_app');
-      expect(container.read(workshopItemProvider('future/unknown'))!.unavailable, 'workshop_unsupported_kind');
+      expect(container.read(workshopItemProvider('future/unknown')), isNull);
       expect(container.read(workshopItemProvider('pet/withdrawn'))!.unavailable, 'workshop_version_withdrawn');
       expect(container.read(workshopItemProvider('pet/absent')), isNull);
     } finally { container.dispose(); }

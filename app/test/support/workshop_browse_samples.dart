@@ -37,14 +37,14 @@ Future<WorkshopCatalogState> browseCachedLocalUnknown() async {
 List<WorkshopEntry> _textEntries() => [
   workshopSampleEntry(),
   workshopSampleEntry(id: 'bookshop-cat', text: WorkshopSampleText.longChinese),
-  workshopSampleEntry(kind: 'companion', id: 'cloud-traveller', text: WorkshopSampleText.emoji),
+  workshopSampleEntry(kind: 'theme', id: 'cloud-traveller', text: WorkshopSampleText.emoji),
   workshopSampleEntry(id: 'evening-fox', text: WorkshopSampleText.english),
 ];
 
 Future<WorkshopCatalogState> _browseLoaded({List<WorkshopEntry>? entries,
-  bool companion = true, WorkshopKindFilter kind = WorkshopKindFilter.all, String query = ''}) async {
+  WorkshopKindFilter kind = WorkshopKindFilter.all, String query = ''}) async {
   final harness = _LocalSample(client: StateClient()
-    ..network = _sampleCatalog(entries: entries ?? _textEntries(), companion: companion));
+    ..network = _sampleCatalog(entries: entries ?? _textEntries()));
   try {
     await harness.catalogReady();
     final controller = harness.container.read(workshopCatalogProvider.notifier);
@@ -56,16 +56,15 @@ Future<WorkshopCatalogState> _browseLoaded({List<WorkshopEntry>? entries,
 
 Future<WorkshopCatalogState> browseLoaded() => _browseLoaded();
 Future<WorkshopCatalogState> browseEmpty() => _browseLoaded(entries: []);
-Future<WorkshopCatalogState> browseFilteredByKind() => _browseLoaded(kind: WorkshopKindFilter.companion);
+Future<WorkshopCatalogState> browseFilteredByKind() => _browseLoaded(kind: WorkshopKindFilter.theme);
 Future<WorkshopCatalogState> browseFilteredByName() => _browseLoaded(query: ' EVENING ');
 Future<WorkshopCatalogState> browseFilteredByAuthor() => _browseLoaded(query: '阿澄');
 Future<WorkshopCatalogState> browseNoSearchResults() => _browseLoaded(query: '不存在的角色名');
 
-/// Fresh disabled projections omit companion entries, rather than showing an
-/// imaginary disabled companion entry that the current Worker never publishes.
-Future<WorkshopCatalogState> browseCompanionDisabled() => _browseLoaded(
+/// A filter with no matching public work is empty; it does not fabricate a row.
+Future<WorkshopCatalogState> browseWithoutThemes() => _browseLoaded(
   entries: _textEntries().where((entry) => entry.metadata.kind == 'pet').toList(),
-  companion: false, kind: WorkshopKindFilter.companion);
+  kind: WorkshopKindFilter.theme);
 
 Future<WorkshopCatalogState> browseRefreshErrorKeepsContent() async {
   final client = StateClient()..network = _sampleCatalog();
@@ -189,8 +188,8 @@ Future<WorkshopDetailSample> detailWithdrawnCurrentAbsent() {
   return _detail(snapshot: _sampleCatalog(entries: [], withdrawn: [old]), installed: [old]);
 }
 
-Future<WorkshopDetailSample> detailCompanionDisabledAbsent() {
-  final old = workshopSampleInstalled(kind: 'companion', id: 'cloud-traveller');
-  return _detail(snapshot: _sampleCatalog(entries: [], companion: false),
+Future<WorkshopDetailSample> detailDelistedThemeAbsent() {
+  final old = workshopSampleInstalled(kind: 'theme', id: 'cloud-traveller');
+  return _detail(snapshot: _sampleCatalog(entries: []),
     installed: [old], identity: old.receipt.identity);
 }

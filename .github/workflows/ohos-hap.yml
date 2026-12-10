@@ -1,8 +1,7 @@
 # Builds an unsigned OpenHarmony sideload HAP on public GitHub-hosted runners
 # (macOS for Dart AOT via ohos-compile.yml, Linux for ArkTS + native packaging).
 #
-# Output: dsh-go-ohos-<sha>-unsigned-nopack.hap (no licensed companion pack;
-# release maintainers inject whale-girl.zip locally before publishing).
+# Output: dsh-go-ohos-<sha>-unsigned-nopack.hap (work-only; the filename is kept for existing consumers).
 name: OHOS HAP (public)
 
 on:
@@ -209,7 +208,7 @@ jobs:
             -n "ohos-aot-${TARGET_SHA}" \
             -D "${RUNNER_TEMP}/ohos-aot"
 
-      - name: Package and audit unsigned HAP (without companion pack)
+      - name: Package and audit unsigned work-only HAP
         id: build
         env:
           AOT_PATH: ${{ runner.temp }}/ohos-aot

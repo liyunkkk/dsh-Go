@@ -15,7 +15,6 @@ import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../agents/header_agents.dart' show HeaderBack;
 import '../engine/file_sharing_actions.dart';
 import '../engine/root_maintenance_banner.dart';
 import '../../feel/feel.dart';
@@ -174,13 +173,10 @@ String? _streamingText(ChatState s) => switch (s.items.lastOrNull) {
 /// 读 [currentSessionProvider];为 null 时是"新对话"空状态,第一次发送时
 /// 才建会话(create → select → send)。
 class ChatScreen extends ConsumerStatefulWidget {
-  const ChatScreen({super.key, this.onOpenDrawer, this.back, this.backdrop = true});
+  const ChatScreen({super.key, this.onOpenDrawer, this.backdrop = true});
 
   /// Opens the sessions drawer (the shell owns the drawer).
   final VoidCallback? onOpenDrawer;
-
-  /// Opened over another page (伙伴小屋): the header's 「‹」 returns to it.
-  final HeaderBack? back;
 
   /// False when the shell already paints the page backdrop.
   final bool backdrop;
@@ -205,7 +201,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (current == _routeCurrent) return;
     _routeCurrent = current;
     if (current) {
-      // A chat opened over this one (伙伴小屋's) may have changed the same draft.
+      // A page opened over the chat may have changed the draft.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !_routeCurrent) return;
         final stored = ref.read(draftStoreProvider).drafts[_draftKey];
@@ -2305,8 +2301,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                         sessionStatus: local ? null : sessionStatus,
                         detail: headerDetails.isEmpty ? null : headerDetails.join(' · '),
                         onOpenDrawer: widget.onOpenDrawer,
-                        back: widget.back,
-                        onNewChat: sessionId == null || isChild || widget.back != null
+                         onNewChat: sessionId == null || isChild
                             ? null
                             : () {
                                 Feel.tick();

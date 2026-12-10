@@ -26,14 +26,19 @@ void main() {
   test('source totals stay separate and only ready episodes populate the latency bins', () {
     final now = DateTime.utc(2026, 11, 20, 18);
     final ledger = UsageV4Ledger();
-    ledger.token(now, UsageTokenSource.companion, {'outputTokens': 20});
-    ledger.token(now, UsageTokenSource.tavern, {'outputTokens': 8}, partial: true);
+    ledger.token(now, UsageTokenSource.engine, {'outputTokens': 20});
+    ledger.token(now, UsageTokenSource.chatLog, {'outputTokens': 8}, partial: true);
     ledger.operation(now, UsageOperation.runtimeDirect, UsageOutcome.ready, const Duration(milliseconds: 250));
     ledger.operation(now, UsageOperation.runtimeDirect, UsageOutcome.failed, const Duration(seconds: 200));
     final restored = UsageV4Ledger.decode(ledger.encode()).days.values.single;
-    expect(restored.tokens[UsageTokenSource.companion]!.values[1], 20);
-    expect(restored.tokens[UsageTokenSource.tavern]!.values[1], 0);
-    expect(restored.tokens[UsageTokenSource.tavern]!.values[9], 8);
+    expect(restored.tokens[UsageTokenSource.engine]!.values[1], 20);
+    expect(restored.tokens[UsageTokenSource.chatLog]!.values[1], 0);
+    expect(restored.tokens[UsageTokenSource.chatLog]!.values[9], 8);
+    final wire = jsonDecode(restored.seal(usageV4Day(now), const UsageDevice(app: '1.0.21'))) as Map;
+    final extra = wire['extra'] as Map;
+    for (final kind in ['tavern', 'companion']) {
+      expect(extra[kind], {'counts': List.filled(13, 0), 'values': List.filled(10, 0)});
+    }
     expect(restored.operations[UsageOperation.runtimeDirect], [2, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
 

@@ -30,7 +30,7 @@ class InputTests(unittest.TestCase):
         self.root = Path(self.temporary.name)
         self.config = json.loads((ROOT / 'runtime/ohos/package/composition.json').read_text())
         self.prefixes = {}
-        for name in ('dsh', 'process', 'bridge'):
+        for name in ('dsh', 'process'):
             prefix = self.root / name
             (prefix / 'node_modules/example').mkdir(parents=True)
             (prefix / 'package.json').write_text('{"name":"fixture"}\n')
@@ -52,6 +52,12 @@ class InputTests(unittest.TestCase):
 
     def test_exact_files_and_recipe_pass(self):
         self.assertEqual(self.verify(), hashlib.sha256(self.receipt.read_bytes()).hexdigest())
+
+    def test_legacy_receipt_cannot_supply_the_bridge(self):
+        self.data['files']['bridge'] = []
+        self.save()
+        with self.assertRaisesRegex(ValueError, 'Input prefixes differ'):
+            self.verify()
 
     def test_same_package_version_does_not_excuse_changed_source(self):
         for prefix in self.prefixes.values():

@@ -68,8 +68,7 @@ class PhonePrompts(
 
     override fun confirm(request: ConfirmRequest): Decision = confirmFor(tasks, null, request)
 
-    private fun confirmFor(task: PhoneTasks, sessionId: String?, request: ConfirmRequest,
-                           enabled: () -> Boolean = this.enabled): Decision {
+    private fun confirmFor(task: PhoneTasks, sessionId: String?, request: ConfirmRequest): Decision {
         if (Looper.myLooper() == Looper.getMainLooper()) return Decision.UNAVAILABLE
         val taskOwner = request.owner ?: task.activeOwner() ?: return Decision.STOP
         if (!task.isCurrent(taskOwner)) return Decision.STOP
@@ -107,7 +106,7 @@ class PhonePrompts(
         handoffFor(tasks, null, reason, timeoutMs, cause, owner, takeover = takeover)
 
     private fun handoffFor(task: PhoneTasks, sessionId: String?, reason: String, timeoutMs: Long, cause: HandoffCause?, owner: PhoneTasks.Owner?,
-                           enabled: () -> Boolean = this.enabled, takeover: HandoffTakeover? = null): HandoffResult {
+                           takeover: HandoffTakeover? = null): HandoffResult {
         if (Looper.myLooper() == Looper.getMainLooper()) return HandoffResult.UNAVAILABLE
         val taskOwner = owner ?: return HandoffResult.UNAVAILABLE
         if (!task.isCurrent(taskOwner)) return HandoffResult.UNAVAILABLE
@@ -127,20 +126,20 @@ class PhonePrompts(
         }
     }
 
-    /** A chat's id says which conversation asks; her `companion:` run id is no chat and means nothing to the person. */
+    /** Identify the conversation that owns this request on its confirmation card. */
     private fun labelled(sessionId: String?, text: String) =
-        if (sessionId == null || sessionId.startsWith("companion:")) text else "[$sessionId]\n$text"
+        if (sessionId == null) text else "[$sessionId]\n$text"
 
     /** One UI arbiter, but every native ticket retains its own task and conversation. */
-    fun scoped(task: PhoneTasks, sessionId: String?, enabled: () -> Boolean = this.enabled): UserGate = object : UserGate {
-        override fun confirm(request: ConfirmRequest): Decision = confirmFor(task, sessionId, request, enabled)
+    fun scoped(task: PhoneTasks, sessionId: String?): UserGate = object : UserGate {
+        override fun confirm(request: ConfirmRequest): Decision = confirmFor(task, sessionId, request)
         override fun handoff(reason: String, timeoutMs: Long): HandoffResult =
-            handoffFor(task, sessionId, reason, timeoutMs, null, task.activeOwner(), enabled)
+            handoffFor(task, sessionId, reason, timeoutMs, null, task.activeOwner())
         override fun handoff(reason: String, timeoutMs: Long, cause: HandoffCause?, owner: PhoneTasks.Owner): HandoffResult =
             handoff(reason, timeoutMs, cause, owner, null)
 
         override fun handoff(reason: String, timeoutMs: Long, cause: HandoffCause?, owner: PhoneTasks.Owner, takeover: HandoffTakeover?): HandoffResult =
-            handoffFor(task, sessionId, reason, timeoutMs, cause, owner, enabled, takeover)
+            handoffFor(task, sessionId, reason, timeoutMs, cause, owner, takeover)
         override fun status(text: String?) = status(text, displaySelection.currentGuard(task))
         override fun status(text: String?, ifCurrent: (() -> Unit) -> Boolean) =
             publishStatus(text, displaySelection.scoped(task, ifCurrent))

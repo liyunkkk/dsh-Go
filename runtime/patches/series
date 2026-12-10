@@ -152,9 +152,7 @@ zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-credentials-record-own-key.diff
 zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-piai-credential-wait-cancel.diff
 piai-discovery-response-cancel.diff
 attachment-direct-boundary.diff
-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-companion-recall-gates.diff
 zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-phone-caller.diff
-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-companion-signals.diff
 tool-author-annotation-keys.diff
 zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-phone-run-end.diff
 tool-schema-keyword-types.diff
@@ -203,27 +201,8 @@ empty-tool-name-replay.diff
 piai-dashscope-system-role.diff
 piai-google-tool-signature.diff
 piai-gemini-completed-disconnect.diff
-companion-phone-memory-request.diff
-companion-auxiliary-single-request.diff
-companion-chat-usage-receipts.diff
-# Fixed Companion work belongs to the shared Android prefix.
-companion-task-approval-turn.diff
-companion-task-approval-cause.diff
-companion-notes-files.diff
-companion-task-storage.diff
-# Public lookup: direct observation and complete-input answer estimate.
-companion-public-lookup-observer.diff
-companion-lookup-answer-window.diff
 ohos-api-gateway-idle.diff
-companion-find-drafts-files.diff
-companion-read-file-capacity.diff
-companion-compare-output-window.diff
-companion-screen-image.diff
-companion-initial-provider-rejection.diff
-companion-screen-piai-image.diff
-companion-agent-model-call.diff
 office-parent-font-import.diff
-companion-receipt-file-bytes.diff
 web-table-pipes.diff
 ohos-web-converter-lazy.diff
 office-converter-lazy.diff
@@ -234,18 +213,11 @@ ohos-skill-root-events.diff
 ohos-piai-empty-models.diff
 projection-current-state.diff
 brotli-packed-dictionary.diff
-companion-screen-lines.diff
-companion-screen-lines-rpc.diff
 phone-task-call-run-id.diff
 phone-model-minimum-reasoning.diff
-companion-screen-empty-piai.diff
 piai-anthropic-split-crlf.diff
 phone-task-dispatch-seq.diff
-companion-screen-detail.diff
-companion-screen-line-checkpoint.diff
-companion-screen-line-receipts.diff
 piai-partial-openai-usage.diff
-piai-anthropic-initial-rejection.diff
 piai-anthropic-optional-opening-usage.diff
 piai-gemini-usage-snapshots.diff
 piai-openai-reported-usage.diff

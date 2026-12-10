@@ -349,10 +349,15 @@ def required_entries(repo: Path):
     return sorted(set(entries))
 
 
-def check_patches(repo: Path, prefix: Path, target_report: Path):
+def load_rtbuild(repo: Path):
     spec = importlib.util.spec_from_file_location('ohos_rtbuild', repo / 'runtime/lib/rtbuild.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def check_patches(repo: Path, prefix: Path, target_report: Path):
+    module = load_rtbuild(repo)
     pins = json.loads((repo / 'runtime/patches/pins.json').read_text())
     names, _ = module.select_dsh_patches(pins, str(repo / 'runtime/patches'), 'ohos')
     _, identity = module.dsh_patch_inputs(pins, str(repo / 'runtime/patches'), names, 'ohos', '0.2.2-rc.1')
@@ -384,9 +389,7 @@ def deletion_variants(repo: Path, prefix: Path, output: Path):
          'c5b70e171c0da6876e0eae4e29ddacaec06ee306d7a56fed0f8533ccb2c77945'),
     ]
     patch = repo / 'runtime/ohos/package/session-deletion-ohos.diff'
-    spec = importlib.util.spec_from_file_location('deletion_rtbuild', repo / 'runtime/lib/rtbuild.py')
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = load_rtbuild(repo)
     parsed = module.parse_unified_diff(patch.read_text())
     if [name for name, _ in parsed] != [row[0] for row in rows]:
         raise ValueError('OH deletion diff must contain exactly the reviewed core and bridge sources')
@@ -425,17 +428,14 @@ def assemble(args):
         raise ValueError('Unsupported composition target/schema')
     dsh = args.dsh_prefix.resolve(strict=True)
     process = args.process_prefix.resolve(strict=True)
-    bridge_prefix = (args.prepared_inputs.parent / 'bridge').resolve(strict=True)
     output = args.out.absolute()
-    for source in (repo, dsh, process, bridge_prefix):
+    for source in (repo, dsh, process):
         if output.resolve().is_relative_to(source) or source.is_relative_to(output.resolve()):
             raise ValueError('Output must be separate from repository and input prefixes')
     if output.exists() or output.is_symlink():
         raise ValueError('Output already exists; preserved')
     packages = {'dsh': checked_lock(dsh, config['dshLockSha256']),
-                'process': checked_lock(process, config['processLockSha256']),
-                'bridge': checked_lock(bridge_prefix, digest(
-                    (repo / 'runtime/bridge/dsh-go-bridge/package-lock.json').read_bytes()))}
+                'process': checked_lock(process, config['processLockSha256'])}
     input_spec = importlib.util.spec_from_file_location('ohos_prepared_inputs', Path(__file__).with_name('prepare-inputs.py'))
     input_module = importlib.util.module_from_spec(input_spec)
     input_spec.loader.exec_module(input_module)
@@ -477,20 +477,10 @@ def assemble(args):
             composer.add(helper / name, repo, 'repository', 'node_modules/@dsh-go/ohos-native/' + name)
         composer.add(repo / 'LICENSE', repo, 'repository', 'node_modules/@dsh-go/ohos-native/LICENSE')
         bridge = repo / 'runtime/bridge/dsh-go-bridge'
-        for source in records(bridge / 'lib'):
+        for source in load_rtbuild(repo).bridge_package_files(bridge):
             destination = source.relative_to(repo).as_posix()
             composer.add(source, repo, 'repository', destination,
                          deletion_reason if destination in deletion_paths else None)
-        dependency_spec = importlib.util.spec_from_file_location('bridge_dependencies',
-            repo / 'runtime/lib/bridge_dependencies.py')
-        dependency_module = importlib.util.module_from_spec(dependency_spec)
-        dependency_spec.loader.exec_module(dependency_module)
-        pdf, pdf_files = dependency_module.pdf_files(bridge_prefix)
-        for source in pdf_files:
-            destination = 'runtime/bridge/dsh-go-bridge/node_modules/pdfjs-dist/' + source.relative_to(pdf).as_posix()
-            composer.add(source, bridge_prefix, 'bridge-dependencies', destination)
-        for name in ('package.json', 'cordis.patch.yml', 'PDF-DEPENDENCY.md'):
-            composer.add(bridge / name, repo, 'repository', (bridge / name).relative_to(repo).as_posix())
         for row in deletion['files']:
             composer.add(deletion_root / row['file'], deletion_root, 'generated-ohos-deletion', row['destination'])
         for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):

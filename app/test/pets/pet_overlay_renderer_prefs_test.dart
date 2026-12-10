@@ -16,45 +16,26 @@ void main() {
     return container;
   }
 
-  test('old or unknown preferences stay pixel, with full-body framing', () async {
-    final c = await loaded({PetPrefsController.keys.renderer: 'future-renderer'});
-    final prefs = c.read(petPrefsProvider);
-    expect(prefs.overlayRenderer, PetOverlayRenderer.pixel);
-    expect(prefs.floatZoom, 0.9);
-    expect(prefs.floatY, 0);
-  });
-
-  test('explicit renderer and a single framing record survive preference reload', () async {
-    final c = await loaded({});
-    final controller = c.read(petPrefsProvider.notifier);
-    await controller.setOverlayRenderer(PetOverlayRenderer.companion);
-    await controller.setOverlayFraming(zoom: 1.25, y: -0.15);
-    final persisted = await SharedPreferences.getInstance();
-    final second = await loaded({
-      PetPrefsController.keys.renderer: persisted.getString(PetPrefsController.keys.renderer)!,
-      PetPrefsController.keys.framing: persisted.getString(PetPrefsController.keys.framing)!,
+  test('retired overlay keys leave the chosen pixel pet and its size intact', () async {
+    final c = await loaded({
+      'pet.pack': 'pink-fish',
+      'pet.size': 'custom',
+      'pet.custom_height': 45.0,
+      'pet.quiet': true,
+      'pet.overlay_renderer': 'companion',
+      // Some old or corrupt installations kept a different value type here.
+      'pet.overlay_framing': 3,
     });
-    final restored = second.read(petPrefsProvider);
-    expect(restored.overlayRenderer, PetOverlayRenderer.companion);
-    expect(restored.floatZoom, 1.25);
-    expect(restored.floatY, -0.15);
-    expect(restored.copyWith(overlayRenderer: PetOverlayRenderer.pixel), isNot(restored));
-  });
-
-  test('corrupt framing falls back independently from the explicit renderer', () async {
-    final c = await loaded({PetPrefsController.keys.renderer: 'companion',
-      PetPrefsController.keys.framing: '{broken'});
-    expect(c.read(petPrefsProvider).overlayRenderer, PetOverlayRenderer.companion);
-    expect(c.read(petPrefsProvider).floatZoom, 0.9);
-  });
-
-  test('invalid programmatic framing never enters state or storage', () async {
-    final c = await loaded({});
-    final controller = c.read(petPrefsProvider.notifier);
-    for (final zoom in [0.0, -1.0, 4.01, double.nan, double.infinity]) {
-      expect(() => controller.setOverlayFraming(zoom: zoom, y: 0), throwsArgumentError);
-    }
-    expect(() => controller.setOverlayFraming(zoom: 1, y: 1.01), throwsArgumentError);
-    expect(c.read(petPrefsProvider).floatZoom, 0.9);
+    final prefs = c.read(petPrefsProvider);
+    expect(prefs.packId, 'pink-fish');
+    expect(prefs.bodyHeight, 45.0);
+    expect(prefs.quiet, isTrue);
+    await c.read(petPrefsProvider.notifier).setQuiet(false);
+    final disk = await SharedPreferences.getInstance();
+    expect(disk.getString('pet.pack'), 'pink-fish');
+    expect(disk.getBool('pet.quiet'), isFalse);
+    // Ignoring a discontinued setting does not erase data during startup or an ordinary edit.
+    expect(disk.getString('pet.overlay_renderer'), 'companion');
+    expect(disk.getInt('pet.overlay_framing'), 3);
   });
 }

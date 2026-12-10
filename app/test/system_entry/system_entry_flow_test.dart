@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:dsh_app/links/app_links.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/chat_state.dart';
@@ -301,6 +302,27 @@ void main() {
     expect(pdf.existsSync(), isFalse);
     await _unmount(tester);
   });
+
+  for (final (name, mime, bytes) in [
+    ('role.json', 'application/json', utf8.encode('{"spec":"chara_card_v2","data":{"name":"Sample"}}')),
+    ('history.zip', 'application/zip', ZipEncoder().encode(Archive()
+      ..add(ArchiveFile.bytes('chat_sessions/s1.json', utf8.encode('{"title":"Notes","messages":[]}'))))),
+  ]) {
+    testWidgets('a shared $name is an ordinary Agent attachment and is never sent automatically', (tester) async {
+      natives(tester);
+      final file = cached(name, bytes);
+      final harness = ChatHarness(session: 's1', states: {'s1': const ChatState(loading: false)});
+      final container = await _pump(tester, harness);
+      await _shares.push({'files': [{'path': file.path, 'name': name, 'mime': mime}]});
+      await _settle(tester, () => _tray(tester).contains(name));
+      expect(container.read(currentSessionProvider), isNull);
+      expect(_tray(tester), [name]);
+      expect(tester.widget<ComposerTray>(find.byType(ComposerTray)).items.single.bytes, orderedEquals(bytes));
+      expect(harness.controllers.values.every((c) => c.sent.isEmpty), isTrue);
+      expect(file.existsSync(), isFalse);
+      await _unmount(tester);
+    });
+  }
 
   // A page with unsaved edits above [anchor], which asks before anyone leaves.
   Future<void> openDirtyPage(WidgetTester tester, Finder anchor) async {

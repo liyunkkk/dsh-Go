@@ -46,7 +46,7 @@ void main() {
     source.emit(const SessionStatusEvent('s1', false));
     await settle();
     source.emit(const SessionStatusEvent('s1', true));
-    source.pendingTurns.single.complete(outcome(8, 'completed'));
+    source.pendingTurns.single.complete(outcome(8, 'completed', reply: 'reply from turn 8'));
     await settle();
     expect(alerts, isEmpty);
   });
@@ -59,10 +59,10 @@ void main() {
     source.emit(const SessionStatusEvent('s1', false));
     await settle();
     expect(source.pendingTurns, hasLength(2));
-    source.pendingTurns.first.complete(outcome(8, 'completed'));
+    source.pendingTurns.first.complete(outcome(8, 'completed', reply: 'reply from turn 8'));
     await settle();
     expect(alerts, isEmpty);
-    source.pendingTurns.last.complete(outcome(18, 'completed'));
+    source.pendingTurns.last.complete(outcome(18, 'completed', reply: 'reply from turn 18'));
     await settle();
     expect(alerts, hasLength(1));
   });
@@ -72,7 +72,7 @@ void main() {
     source.emit(const SessionStatusEvent('s1', false));
     await settle();
     source.emit(const SessionRemovedEvent('s1'));
-    source.pendingTurns.single.complete(outcome(8, 'completed'));
+    source.pendingTurns.single.complete(outcome(8, 'completed', reply: 'reply from turn 8'));
     await settle();
     expect(alerts, isEmpty);
   });
@@ -85,7 +85,7 @@ void main() {
     source.pendingList!.complete([session('s1')]);
     await settle();
     for (final pending in source.pendingTurns) {
-      pending.complete(outcome(8, 'completed'));
+      pending.complete(outcome(8, 'completed', reply: 'reply from turn 8'));
     }
     await settle();
     expect(alerts, isEmpty);
@@ -97,7 +97,7 @@ void main() {
     await settle();
     source.emit(const HostReadyEvent('new-generation', '/root'));
     await settle();
-    source.pendingTurns.first.complete(outcome(8, 'completed'));
+    source.pendingTurns.first.complete(outcome(8, 'completed', reply: 'reply from turn 8'));
     await settle();
     expect(alerts, isEmpty);
   });
@@ -110,10 +110,10 @@ void main() {
     source.emit(const HostReadyEvent('new-generation', '/root'));
     await settle();
     expect(source.pendingTurns, hasLength(2));
-    source.pendingTurns.first.complete(outcome(8, 'completed'));
+    source.pendingTurns.first.complete(outcome(8, 'completed', reply: 'reply from turn 8'));
     await settle();
     expect(alerts, isEmpty);
-    source.pendingTurns.last.complete(outcome(8, 'completed'));
+    source.pendingTurns.last.complete(outcome(8, 'completed', reply: 'reply from turn 8'));
     await settle();
     expect(alerts, hasLength(1));
   });
@@ -123,7 +123,7 @@ void main() {
     source.emit(const SessionStatusEvent('s1', false));
     await settle();
     source.emit(const SessionStatusEvent('s1', false));
-    source.pendingTurns.single.complete(outcome(8, 'completed'));
+    source.pendingTurns.single.complete(outcome(8, 'completed', reply: 'reply from turn 8'));
     await settle();
     expect(alerts, hasLength(1));
   });
@@ -135,9 +135,9 @@ void main() {
     source.pendingTurns.single.completeError(const DshTransportException('link interrupted'));
     await Future<void>.delayed(const Duration(milliseconds: 300));
     expect(source.pendingTurns, hasLength(2));
-    source.pendingTurns.last.complete(outcome(8, 'completed'));
+    source.pendingTurns.last.complete(outcome(8, 'completed', reply: 'reply from turn 8'));
     await settle();
-    expect(alerts.single.endSeq, 8);
+    expect((alerts.single.sessionId, alerts.single.reply), ('s1', 'reply from turn 8'));
     source.sessions = [session('s1')];
     source.emit(const HostReadyEvent('next-generation', '/root'));
     await settle();
@@ -160,9 +160,9 @@ void main() {
     source.emit(const HostReadyEvent('next-generation', '/root'));
     await settle();
     expect(source.pendingTurns, hasLength(3));
-    source.pendingTurns.last.complete(outcome(8, 'completed'));
+    source.pendingTurns.last.complete(outcome(8, 'completed', reply: 'reply from turn 8'));
     await settle();
-    expect(alerts.single.endSeq, 8);
+    expect((alerts.single.sessionId, alerts.single.reply), ('s1', 'reply from turn 8'));
   });
 
   for (final error in [
@@ -217,9 +217,9 @@ void main() {
       expect(source.pendingTurns, hasLength(invalidation == 'ready' ? 2 : 1));
       expect(alerts, isEmpty);
       if (invalidation == 'ready') {
-        source.pendingTurns.last.complete(outcome(8, 'completed'));
+        source.pendingTurns.last.complete(outcome(8, 'completed', reply: 'reply from turn 8'));
         await settle();
-        expect(alerts.single.endSeq, 8);
+        expect((alerts.single.sessionId, alerts.single.reply), ('s1', 'reply from turn 8'));
       }
     });
   }
@@ -235,12 +235,12 @@ void main() {
     source.emit(const SessionStatusEvent('s1', false));
     await settle();
     expect(source.pendingTurns, hasLength(3));
-    source.pendingTurns[1].complete(outcome(8, 'completed'));
+    source.pendingTurns[1].complete(outcome(8, 'completed', reply: 'reply from turn 8'));
     await settle();
     expect(alerts, isEmpty);
-    source.pendingTurns.last.complete(outcome(18, 'completed'));
+    source.pendingTurns.last.complete(outcome(18, 'completed', reply: 'reply from turn 18'));
     await settle();
-    expect(alerts.single.endSeq, 18);
+    expect((alerts.single.sessionId, alerts.single.reply), ('s1', 'reply from turn 18'));
   });
 
   test('a timed-out tail cannot alert later than its successful retry', () async {
@@ -251,9 +251,9 @@ void main() {
     source.pendingTurns.first.complete(outcome(7, 'aborted'));
     await settle();
     expect(alerts, isEmpty);
-    source.pendingTurns.last.complete(outcome(8, 'completed'));
+    source.pendingTurns.last.complete(outcome(8, 'completed', reply: 'reply from turn 8'));
     await settle();
-    expect(alerts.single.endSeq, 8);
+    expect((alerts.single.sessionId, alerts.single.reply), ('s1', 'reply from turn 8'));
     expect(alerts.single.kind, AlertKind.done);
   });
 

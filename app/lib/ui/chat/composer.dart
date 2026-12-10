@@ -69,8 +69,6 @@ class Composer extends StatefulWidget {
     this.onContentInserted,
     this.maxLines = 6,
     this.hardwareEnterSends = false,
-    this.sendWhenEmpty = false,
-    this.emptySendLabel,
     this.sendSound = true,
   });
 
@@ -143,12 +141,6 @@ class Composer extends StatefulWidget {
 
   /// Opt-in physical Enter-to-send; never changes the software IME action.
   final bool hardwareEnterSends;
-
-  /// An empty box sends too (the tavern: the character speaks next). The key
-  /// is drawn quietly then, and labelled [emptySendLabel]; the mic, when
-  /// there is one, still comes first.
-  final bool sendWhenEmpty;
-  final String? emptySendLabel;
 
   /// The send key plays the send sound with its haptic. Off where the page plays it itself, only
   /// once something really goes (the work chat: not for a slash command or an @ pick).
@@ -372,7 +364,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
         (widget.hardwareEnterSends && !keys.isShiftPressed && !keys.isAltPressed);
     if (sendEnter && (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter)) {
       if (event is KeyRepeatEvent) return KeyEventResult.handled;
-      final draft = widget.controller.text.trim().isNotEmpty || widget.hasAttachments || widget.sendWhenEmpty;
+      final draft = widget.controller.text.trim().isNotEmpty || widget.hasAttachments;
       final dictating = widget.voice?.active ?? false;
       if (draft && widget.connected && !widget.busy && !dictating) _send();
       return KeyEventResult.handled;
@@ -515,8 +507,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
             final showStop = widget.running && empty && !dictating;
             final showMic = !dictating && !showStop && empty && !widget.busy && (voice?.available ?? false);
             final enabled =
-                !widget.busy && widget.connected && widget.sessionReady && (showStop || !empty || widget.sendWhenEmpty);
-            final emptySend = empty && widget.sendWhenEmpty && !showStop && !showMic && !dictating;
+                !widget.busy && widget.connected && widget.sessionReady && (showStop || !empty);
             final waiting = widget.waiting || widget.waitHint != null;
             final hint = switch (phase) {
               VoicePhase.listening => l10n.chatListeningEllipsis,
@@ -617,8 +608,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
             final sendKey = _SendButton(
               mode: mode,
               busy: keyBusy,
-              quiet: (showStop && waiting && !widget.stopping) || emptySend,
-              sendLabel: emptySend ? widget.emptySendLabel : null,
+              quiet: showStop && waiting && !widget.stopping,
               enabled: switch (mode) {
                 _KeyMode.mic => true,
                 _KeyMode.stopVoice => phase == VoicePhase.listening,
@@ -1040,13 +1030,11 @@ class _SendButton extends StatefulWidget {
     required this.onTap,
     this.onLongPress,
     this.quiet = false,
-    this.sendLabel,
   });
 
   final _KeyMode mode;
 
   /// In place of 发送, for what sending does just now.
-  final String? sendLabel;
 
   /// Drawn like the mic key (something else on screen is primary).
   final bool quiet;
@@ -1106,7 +1094,7 @@ class _SendButtonState extends State<_SendButton> {
         : BorderSide.none;
     final keyShape = themeStyle.keyShape;
     final (icon, size, label) = switch (mode) {
-      _KeyMode.send => (AppIcons.send, 20.0, widget.sendLabel ?? l10n.commonSend),
+      _KeyMode.send => (AppIcons.send, 20.0, l10n.commonSend),
       _KeyMode.stopRun => (AppIcons.stopGenerating, 18.0, l10n.chatStopGenerating),
       _KeyMode.mic => (AppIcons.voice, 20.0, l10n.chatVoiceInput),
       _KeyMode.stopVoice => (AppIcons.stopGenerating, 18.0, l10n.chatStopVoiceInput),

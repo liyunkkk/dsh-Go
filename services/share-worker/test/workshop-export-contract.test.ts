@@ -14,13 +14,13 @@ import { checkPreviewRequest, derivePreview, validatePublicPng } from '../src/wo
 // of cross-runtime acceptance. A supplied directory never falls back to local
 // synthetic ZIP generators when a file is missing or invalid.
 const directory = process.env.DSH_WORKSHOP_CONTRACT_OUT;
-const fixtures: readonly { stem: string; kind: 'pet' | 'companion'; mode?: PreviewSource; width?: number; height?: number }[] = [
+const fixtures: readonly { stem: string; kind: 'pet' | 'theme'; mode?: PreviewSource; width?: number; height?: number }[] = [
   { stem: 'pet', kind: 'pet' },
-  { stem: 'companion', kind: 'companion' },
+  { stem: 'theme', kind: 'theme' },
   { stem: 'pet-unicode', kind: 'pet' },
-  { stem: 'companion-unicode', kind: 'companion' },
+  { stem: 'theme-unicode', kind: 'theme' },
   { stem: 'pet-idle', kind: 'pet', mode: 'pet-idle', width: 2, height: 1 },
-  { stem: 'companion-preview', kind: 'companion', mode: 'companion-preview', width: 2, height: 3 },
+  { stem: 'theme-preview', kind: 'theme', mode: 'theme-preview', width: 2, height: 3 },
 ];
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
@@ -50,8 +50,8 @@ for (const fixture of fixtures) it.skipIf(directory === undefined)(`accepts exac
       width: fixture.width, height: fixture.height, pixels: fixture.width! * fixture.height!,
     });
     const zip = new WorkshopArchive(bytes, fixture.kind === 'pet' ? 256 : 1000);
-    if (fixture.kind === 'companion') {
-      expect(image).toEqual(zip.read('character/preview.png', PREVIEW_CONTRACT.maxBytes));
+    if (fixture.kind === 'theme') {
+      expect(image).toEqual(zip.read('preview.png', PREVIEW_CONTRACT.maxBytes));
     } else {
       expect([...zip.files.keys()].sort()).toEqual(['idle.png', 'pack.json']);
       // The Dart fixture paints a 4x2 sheet and selects frame i=3 (x=2,y=1).

@@ -73,14 +73,24 @@ void main() {
     expect(() => workshopOrigin(Uri(scheme: 'https')), workshopError('workshop_untrusted_origin'));
   });
 
-  test('unknown kind is retained but cannot be sent to a pet installer', () {
-    final catalog = WorkshopCatalog.fromJson(workshopCatalogJson(entries: [workshopEntryJson(metadata: {
-      ...workshopMeta(kind: 'wallpaper'), 'size': 40 * 1024 * 1024, 'license': 'LicenseRef-Future-Kind',
-    })]));
-    expect(catalog.entries.single.metadata.kind, 'wallpaper');
-    expect(catalog.entries.single.metadata.size, 40 * 1024 * 1024);
-    expect(catalog.unavailable(catalog.entries.single, '1.0.15'), 'workshop_unsupported_kind');
-    expect(() => WorkshopMetadata.fromJson(catalog.entries.single.metadata.toJson()), workshopError('workshop_bad_metadata'));
+  test('mixed catalogs skip retired and future kinds while enforcing the known entry limits', () {
+    final pet = workshopEntryJson(), theme = workshopEntryJson(metadata: workshopMeta(kind: 'theme'));
+    const legacy = {'kind': 'companion', 'preview': 'opaque'};
+    const future = {'kind': 'future-kind', 'unfamiliar': true};
+    final catalog = WorkshopCatalog.fromJson({
+      ...workshopCatalogJson(entries: [legacy, pet], withdrawn: [legacy, future]),
+      'largeEntries': [future, theme], 'features': {'uploads': true, 'companion': true},
+    });
+    expect(catalog.entries.map((entry) => entry.metadata.identity), ['pet/cat', 'theme/cat']);
+    expect(catalog.withdrawn, isEmpty);
+    expect(catalog.toJson()['features'], {'uploads': true});
+    for (final kind in ['companion', 'future-kind']) {
+      expect(() => WorkshopMetadata.fromJson(workshopMeta(kind: kind)), workshopError('workshop_bad_metadata'));
+    }
+    for (final kind in ['pet', 'theme']) {
+      expect(() => WorkshopCatalog.fromJson(workshopCatalogJson(entries: [legacy, {'kind': kind}])),
+        workshopError('workshop_bad_catalog'));
+    }
     final big = WorkshopCatalog.fromJson(workshopCatalogJson(entries: [workshopEntryJson(metadata: {...workshopMeta(), 'size': 60 * 1024 * 1024})]));
     expect(big.unavailable(big.entries.single, '1.0.15'), 'workshop_app_too_old');
     final split = WorkshopCatalog.fromJson({
@@ -93,15 +103,13 @@ void main() {
     expect(() => WorkshopMetadata.fromJson({...workshopMeta(), 'size': 60 * 1024 * 1024}), workshopError('workshop_bad_metadata'));
   });
 
-  test('minApp, companion switch and withdrawals have stable independent gates', () {
-    final entry = workshopEntryJson(metadata: workshopMeta(kind: 'companion', minApp: '1.1.0'));
+  test('minApp and withdrawals have stable independent gates', () {
+    final entry = workshopEntryJson(metadata: workshopMeta(kind: 'theme', minApp: '1.1.0'));
     var catalog = WorkshopCatalog.fromJson(workshopCatalogJson(entries: [entry]));
     expect(catalog.unavailable(catalog.entries.single, '1.0.15+123'), 'workshop_min_app');
     expect(catalog.unavailable(catalog.entries.single, '1.1.0'), isNull);
-    catalog = WorkshopCatalog.fromJson(workshopCatalogJson(entries: [entry], companion: false));
-    expect(catalog.unavailable(catalog.entries.single, '1.1.0'), 'workshop_companion_disabled');
     catalog = WorkshopCatalog.fromJson(workshopCatalogJson(entries: [{...entry, 'blockedVersions': ['1.0.0']}]));
-    expect(catalog.blocked('companion', 'cat', '1.0.0'), isTrue);
+    expect(catalog.blocked('theme', 'cat', '1.0.0'), isTrue);
     expect(catalog.unavailable(catalog.entries.single, '1.1.0'), 'workshop_version_withdrawn');
   });
 

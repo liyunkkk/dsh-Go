@@ -18,7 +18,7 @@ import '../common/sheet_title_bar.dart';
 import '../shell/brand_mark.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import 'stargazer_plaque.dart' show StargazerMedallion, showStargazerSheet;
+import 'stargazer_plaque.dart' show StargazerMedallion;
 
 enum _TicketChoice { openCabinet, keep }
 
@@ -38,8 +38,9 @@ Future<void> showEasterEggTicketDialog(BuildContext context, WidgetRef ref) asyn
 /// Shows the frosted-glass Deep-Sea Keepsake Cabinet bottom sheet.
 Future<void> showEasterEggCabinetSheet(BuildContext context, WidgetRef ref) async {
   final notifier = ref.read(easterEggProvider.notifier);
-  final signals = await notifier.readAmbientSignals();
-  notifier.syncAmbientBadges(hasCompanion: signals.hasCompanion, hasRemoteHost: signals.hasRemoteHost);
+  final hasRemoteHost = await notifier.readHasRemoteHost();
+  if (!context.mounted) return;
+  notifier.syncAmbientBadges(hasRemoteHost: hasRemoteHost);
   if (!context.mounted) return;
   final reopenTicket = await showAppSheet<bool>(
     context,
@@ -503,10 +504,6 @@ class EasterEggCabinetSheet extends ConsumerWidget {
         title: l10n.stargazerBadgeTitle,
         desc: l10n.stargazerBadgeDesc(stargazer?.login ?? 'github'),
         hint: l10n.stargazerBadgeHint,
-        onTapUnlit: () async {
-          Navigator.of(context).pop();
-          if (context.mounted) await showStargazerSheet(context);
-        },
       ),
       _BadgeSpec(
         id: EasterEggBadgeId.chimneyKnocker,
@@ -523,14 +520,6 @@ class EasterEggCabinetSheet extends ConsumerWidget {
         title: l10n.easterEggBadgeNightTitle,
         desc: l10n.easterEggBadgeNightDesc,
         hint: l10n.easterEggBadgeNightHint,
-      ),
-      _BadgeSpec(
-        id: EasterEggBadgeId.cabinConfidant,
-        icon: AppIcons.postLikeActive,
-        slot: 3,
-        title: l10n.easterEggBadgeCabinTitle,
-        desc: l10n.easterEggBadgeCabinDesc,
-        hint: l10n.easterEggBadgeCabinHint,
       ),
       _BadgeSpec(
         id: EasterEggBadgeId.horizonVoyager,
@@ -621,7 +610,6 @@ class _BadgeSpec {
     required this.desc,
     required this.hint,
     this.gilded = false,
-    this.onTapUnlit,
   });
 
   final EasterEggBadgeId id;
@@ -631,7 +619,6 @@ class _BadgeSpec {
   final String desc;
   final String hint;
   final bool gilded;
-  final VoidCallback? onTapUnlit;
 }
 
 class _BadgeCard extends StatelessWidget {
@@ -727,7 +714,7 @@ class _BadgeCard extends StatelessWidget {
       color: cardFill,
       shape: shape,
       clipBehavior: Clip.antiAlias,
-      child: !lit && spec.onTapUnlit != null ? InkWell(onTap: spec.onTapUnlit, customBorder: shape, child: row) : row,
+      child: row,
     );
   }
 }

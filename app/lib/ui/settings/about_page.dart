@@ -205,11 +205,9 @@ class _AuthorKnockTileState extends ConsumerState<_AuthorKnockTile> {
       Feel.moment(Haptic.launch, Cue.done);
       final notifier = ref.read(easterEggProvider.notifier);
       await notifier.ready;
-      final signals = await notifier.readAmbientSignals();
-      notifier.unlockFromKnocks(
-        hasCompanion: signals.hasCompanion,
-        hasRemoteHost: signals.hasRemoteHost,
-      );
+      final hasRemoteHost = await notifier.readHasRemoteHost();
+      if (!mounted) return;
+      notifier.unlockFromKnocks(hasRemoteHost: hasRemoteHost);
       if (mounted) {
         await showEasterEggTicketDialog(context, ref);
       }

@@ -7,7 +7,7 @@
   "workshopMineConsentMessage": "The workshop checks who you are with your GitHub sign-in. Agree to that to see your submissions.",
   "workshopMineConsentAction": "See details",
   "workshopMineEmptyTitle": "No submissions yet",
-  "workshopMineEmptyMessage": "Made a pet or a companion? Send it in for others to use.",
+  "workshopMineEmptyMessage": "Share a theme or pixel pet you made.",
   "workshopMineEmptyFiltered": "Nothing with this status",
   "workshopMineLoadFailed": "Couldn't load your submissions",
   "workshopMineStale": "Couldn't get the latest. Showing what was loaded before.",

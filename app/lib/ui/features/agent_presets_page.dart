@@ -14,6 +14,7 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/connection_state.dart';
 import '../../state/features_state.dart';
+import '../../state/new_chat_modes.dart' show retiredAppPresetId;
 import '../../state/preset_editor_state.dart';
 import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
@@ -211,7 +212,7 @@ class AgentPresetsPage extends ConsumerWidget {
     final l10n = context.l10n;
     final connected = ref.watch(activeConnectionProvider).value != null;
     final presets = ref.watch(agentPresetsProvider);
-    final list = presets.value;
+    final list = presets.value?.where((p) => p.id != retiredAppPresetId).toList(growable: false);
     return AppPage.list(
       title: l10n.featuresAgentPresets,
       subtitle: Text(l10n.featuresAgentPresetsSubtitle),

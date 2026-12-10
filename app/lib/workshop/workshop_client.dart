@@ -241,7 +241,6 @@ class WorkshopClient {
       if (!RegExp(r'^[A-Za-z0-9_-]{16,128}$').hasMatch(requestId)) workshopInvalid('workshop_bad_request_id');
       final caps = await capabilities();
       if (!caps.features.uploads) workshopInvalid('workshop_upload_disabled');
-      if (metadata.kind == 'companion' && !caps.features.companion) workshopInvalid('workshop_companion_disabled');
       if (!caps.kinds.contains(metadata.kind) || !metadata.supported) workshopInvalid('workshop_unsupported_kind');
       if (!caps.licenses.contains(metadata.license) || metadata.size > caps.archiveBytes) workshopInvalid('workshop_bad_metadata');
       if (metadata.previewSource case final source?) {
@@ -272,7 +271,7 @@ class WorkshopClient {
     if (cursor != null) _submissionId(cursor);
     final headers = {
       ...await _identity(credential),
-      'X-Workshop-Supported-Kinds': 'pet,companion,theme',
+      'X-Workshop-Supported-Kinds': workshopSupportedKinds.join(','),
     };
     final map = workshopMap(await _json('GET', '/api/workshop/v1/submissions', headers: headers,
       maxBytes: 8 * 1024 * 1024, query: {
@@ -280,7 +279,11 @@ class WorkshopClient {
     }));
     final rows = map['submissions'], next = map['nextCursor'];
     if (rows is! List || rows.length > limit || next != null && (next is! String || !RegExp(r'^[a-f0-9]{32}$').hasMatch(next))) workshopInvalid();
-    final parsed = rows.map(WorkshopSubmission.fromJson).toList();
+    final parsed = rows.where((row) {
+      final kind = workshopMap(workshopMap(row)['metadata'])['kind'];
+      if (!workshopId(kind)) workshopInvalid();
+      return workshopSupportedKinds.contains(kind);
+    }).map(WorkshopSubmission.fromJson).toList();
     if (parsed.any((s) => s.ownerOrigin != credential.account)) workshopInvalid();
     return WorkshopSubmissionPage(List.unmodifiable(parsed), next as String?);
   }
@@ -332,7 +335,7 @@ class WorkshopClient {
   }
 
   Future<String> report({required String kind, required String id, required String version, required String reason, required WorkshopCredential credential}) async {
-    if (!const {'pet', 'companion', 'theme'}.contains(kind) || !workshopId(id) || WorkshopVersion.tryParse(version) == null) workshopInvalid('workshop_bad_request');
+    if (!workshopSupportedKinds.contains(kind) || !workshopId(id) || WorkshopVersion.tryParse(version) == null) workshopInvalid('workshop_bad_request');
     if (!workshopText(reason, 2000)) workshopInvalid('workshop_bad_reason');
     final result = await _json('POST', '/api/workshop/v1/reports', headers: await _identity(credential),
       body: {'kind': kind, 'id': id, 'version': version, 'reason': reason});

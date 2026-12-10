@@ -74,10 +74,15 @@ class LayerPackaging(unittest.TestCase):
         for path in (self.dsh, self.bridge):
             path.parent.mkdir(parents=True)
             path.write_text('synthetic engine input')
+        (self.root / 'bridge/package.json').write_text(json.dumps({'files': ['lib/index.js']}))
+        # A previous full installation in this directory must not enter either archive.
+        self.stale = self.root / 'bridge/lib/companion/obsolete.js'
+        self.stale.parent.mkdir()
+        self.stale.write_text('old bridge module')
         self.pnpm.mkdir(parents=True)
         for name in ('pnpm.mjs', 'pnpx.mjs'):
             (self.pnpm / name).write_text('pnpm fixture')
-        self.versions = dict(runtimeVersion='layer-fixture', abi='arm64-v8a', ubuntuVersion='24.04.5',
+        self.versions = dict(runtimeVersion='layer-fixture', runtimeFlavor='work-only', abi='arm64-v8a', ubuntuVersion='24.04.5',
                              nodeVersion='24', dshVersion='test', pnpmVersion='11', prootVersion='5',
                              tallocVersion='2', androidShmemVersion='0', dshGoBridge='fixture')
         self.jni = self.root / 'jni.json'
@@ -116,6 +121,22 @@ class LayerPackaging(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             return json.loads((out / 'manifest.json').read_text())
         return result
+
+    def test_work_bridge_ignores_an_old_install_in_the_source_directory(self):
+        bridge = self.root / 'dirty-bridge'
+        shutil.copytree(HERE / 'bridge/dsh-go-bridge', bridge, ignore=shutil.ignore_patterns('node_modules'))
+        def payload():
+            return {p.relative_to(bridge).as_posix() for p in rt.bridge_package_files(bridge)}
+        before = payload()
+        self.assertTrue({'lib/index.js', 'lib/native/routes.js', 'lib/session-deletion.js',
+                         'lib/plugin-config.js', 'lib/speech.js', 'cordis.patch.yml'} <= before)
+        for name in ('lib/companion/routes.js', 'lib/vendor/receipt-sheet/fflate.mjs',
+                     'node_modules/pdfjs-dist/package.json'):
+            self.assertNotIn(name, before)
+            path = bridge / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('old install')
+        self.assertEqual(payload(), before)
 
     def test_typescript_source_pruning_keeps_runtime_files_and_licenses(self):
         dropped = {'openai/src/client.ts', '@anthropic-ai/sdk/src/client.ts', '@js-temporal/polyfill/lib/instant.ts',
@@ -197,6 +218,11 @@ class LayerPackaging(unittest.TestCase):
         combined = {**base, **engine}
         runtime_path = 'etc/dsh-app/runtime.json'
         updated = json.loads(combined[runtime_path][3])
+        self.assertEqual(updated['runtimeFlavor'], 'work-only')
+        self.assertEqual(self.manifest(out)['runtimeFlavor'], updated['runtimeFlavor'])
+        self.assertIn('opt/dsh-go/dsh-go-bridge/lib/index.js', engine)
+        self.assertNotIn('opt/dsh-go/dsh-go-bridge/lib/companion/obsolete.js', combined)
+        self.assertNotIn(b'companion', combined['etc/dsh-app/dsh-web.patch.yml'][3])
         self.assertEqual(updated.pop('baseCompatibility'), report['baseCompatibility'])
         self.assertEqual(updated, json.loads(old[runtime_path][3]))
         self.assertEqual(combined[runtime_path][:3] + combined[runtime_path][4:],

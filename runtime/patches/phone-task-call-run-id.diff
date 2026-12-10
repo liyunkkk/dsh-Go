@@ -1,25 +1,25 @@
 --- a/node_modules/@deepseek-ai/dsh-tools/lib/pipeline.js
 +++ b/node_modules/@deepseek-ai/dsh-tools/lib/pipeline.js
-@@ -52,7 +52,7 @@
+@@ -51,7 +51,7 @@
  		phoneCaller = Object.freeze({ sessionId: agent.session.id, runId: `${epoch}:${input.log.turn}` });
  	}
  	if (maxParallelToolCalls !== void 0 && (!Number.isInteger(maxParallelToolCalls) || maxParallelToolCalls < 1)) throw new RangeError("maxParallelToolCalls must be a positive integer");
--	const settlement = new BatchSettlement(input, pipeline.tools.dshGoCompanionResults);
-+	const settlement = new BatchSettlement(input, pipeline.tools.dshGoCompanionResults, phoneCaller?.runId);
+-	const settlement = new BatchSettlement(input);
++	const settlement = new BatchSettlement(input, phoneCaller?.runId);
  	try {
  		const planned = toolCalls.map((block) => ({
  			block,
-@@ -204,14 +204,16 @@
+@@ -203,13 +203,15 @@
  	input;
  	results = [];
  	contexts = [];
--	constructor(input, companionResults) {
-+	constructor(input, companionResults, phoneRunId) {
+-	constructor(input) {
++	constructor(input, phoneRunId) {
  		this.input = input;
-+		this.phoneRunId = phoneRunId;
- 		this.companionResults = companionResults;
- 	}
+-	}
 -	start(block) {
++		this.phoneRunId = phoneRunId;
++	}
 +	start(block, skipped = false) {
  		if (this.input.log === void 0) return void 0;
  		const { agent, log: { turn, step } } = this.input;
@@ -28,7 +28,7 @@
  			turn,
  			step,
  			callId: block.id,
-@@ -260,7 +262,7 @@
+@@ -255,7 +257,7 @@
  					code: TOOL_ABORTED_BEFORE_DISPATCH
  				}
  			}

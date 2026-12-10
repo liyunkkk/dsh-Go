@@ -259,7 +259,7 @@ test('parallel skill read is not attributed until its complete result enters an 
   assert.equal(auxiliary.length, 1);
   assert.equal(auxiliary[0].provider, 'actual-provider');
   assert.equal(auxiliary[0].model, 'actual-model');
-  assert.equal(auxiliary[0].tools, undefined);
+  assert.deepEqual(auxiliary[0].tools, []);
   assert.equal(auxiliary[0].system, 'FIXED_SAFE_ABSTRACT_TRACE');
   assert.deepEqual(JSON.parse(auxiliary[0].messages[0].content[0].text),
     { goal: 'Original TASK words\nCase and newlines stay.', finalAnswer: 'Finished.' });

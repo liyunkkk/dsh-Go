@@ -69,7 +69,7 @@ void main() {
   });
 
   test('cachedCatalog restores display metadata with original time and a stale marker without HTTP', () async {
-    final metadata = {...workshopMeta(), 'description': 'A cached companion', 'tags': ['cat', 'small']};
+    final metadata = {...workshopMeta(), 'description': 'A cached pixel pet', 'tags': ['cat', 'small']};
     http.route = (_, _, _, _) => workshopJsonResponse(workshopCatalogJson(entries: [workshopEntryJson(metadata: metadata)]));
     final fresh = await client.catalog();
     final restoredFile = client.cacheFile.copySync('${temp.path}/cached-only.json');
@@ -80,9 +80,24 @@ void main() {
     expect(cached.fetchedAt, fresh.fetchedAt);
     expect(cached.refreshError, isNull);
     expect(cached.cacheIssue, isNull);
-    expect(cached.catalog.entries.single.metadata.description, 'A cached companion');
+    expect(cached.catalog.entries.single.metadata.description, 'A cached pixel pet');
     expect(cached.catalog.entries.single.metadata.tags, ['cat', 'small']);
     expect(offline.requests, isEmpty);
+  });
+
+  test('reading a mixed older catalog cache keeps ordinary entries without rewriting the cache file', () async {
+    final old = {'kind': 'companion', 'id': 'old'};
+    final raw = jsonEncode({
+      'schema': 1, 'origin': workshopTestOrigin.toString(), 'fetchedAt': workshopTestDate,
+      'catalog': workshopCatalogJson(entries: [old, workshopEntryJson()], withdrawn: [old]),
+    });
+    client.cacheFile.writeAsStringSync(raw);
+    final snapshot = (await client.cachedCatalog())!;
+    expect(snapshot.stale, isTrue);
+    expect(snapshot.catalog.entries.single.metadata.identity, 'pet/cat');
+    expect(snapshot.catalog.withdrawn, isEmpty);
+    expect(client.cacheFile.readAsStringSync(), raw);
+    expect(http.requests, isEmpty);
   });
 
   test('cachedCatalog reports cache issues and retries an initial storage read without HTTP', () async {
@@ -465,7 +480,7 @@ void main() {
 
   test('withdraw and report remain available while uploads are paused', () async {
     http.route = (_, url, _, _) {
-      if (url.path.endsWith('/capabilities')) return workshopJsonResponse(workshopCaps(uploads: false, companion: false));
+      if (url.path.endsWith('/capabilities')) return workshopJsonResponse(workshopCaps(uploads: false, theme: false));
       if (url.path.endsWith('/withdraw')) return workshopJsonResponse({'submission': workshopSubmissionJson(status: 'withdrawn')});
       return workshopJsonResponse({'reportId': workshopTestId}, status: 201);
     };
@@ -484,6 +499,23 @@ void main() {
     final page = await client.submissions(credential: credential, limit: 2, cursor: workshopTestId, status: WorkshopSubmissionStatus.rejected);
     expect(page.submissions.single.reviewReason, 'review reason');
     expect(page.nextCursor, isNull);
+  });
+
+  test('a personal submissions page preserves the cursor and ordinary works among retired kinds', () async {
+    final retained = workshopSubmissionJson(metadata: workshopMeta(kind: 'theme'));
+    http.route = (_, url, headers, _) {
+      if (url.path.endsWith('/capabilities')) return workshopJsonResponse(workshopCaps());
+      expect(headers['X-Workshop-Supported-Kinds'], 'pet,theme');
+      return workshopJsonResponse({'submissions': [
+        {'metadata': {'kind': 'companion'}}, retained, {'metadata': {'kind': 'future-kind'}},
+      ], 'nextCursor': workshopTestId});
+    };
+    final page = await client.submissions(credential: credential);
+    expect(page.submissions.single.metadata.kind, 'theme');
+    expect(page.nextCursor, workshopTestId);
+    http.route = (_, url, _, _) => url.path.endsWith('/capabilities') ? workshopJsonResponse(workshopCaps()) :
+      workshopJsonResponse({'submissions': [{'metadata': {'kind': 'pet'}}], 'nextCursor': null});
+    await expectLater(client.submissions(credential: credential), throwsA(isA<WorkshopException>()));
   });
 
   test('a legal 100-row multibyte submission page may exceed one MiB', () async {

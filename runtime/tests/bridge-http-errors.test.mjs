@@ -217,8 +217,7 @@ test('capabilities advertise implemented families independently of service avail
   assert.equal(response.status, 200);
   assert.deepEqual(response.body, {v: 1, bridge: version, capabilities: [
     'inventory', 'occupancy', 'native-ui', 'native-stream', 'native-media', 'native-files',
-    'plugin-config', 'session-deletion', 'companion', 'companion-prompt-context', 'companion-recall', 'companion-signals',
-    'speech',
+    'plugin-config', 'session-deletion', 'speech',
   ]});
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
@@ -228,6 +227,23 @@ test('capabilities advertise implemented families independently of service avail
   const wrongMethod = await request('/dsh-go/v1/capabilities', {method: 'POST'});
   assert.equal(wrongMethod.status, 405);
   assert.equal(wrongMethod.body.error.code, 'method-not-allowed');
+});
+
+test('removed feature routes fall through without touching host storage or mounting services', async t => {
+  const provided = [], injections = [];
+  apply({
+    on() {}, effect() {}, provide(key) { provided.push(key); },
+    inject(deps) { injections.push(...deps); },
+    get(name) { assert.notEqual(name, 'storageDomain'); },
+  }, {persist: false});
+  assert.deepEqual(provided, ['dshGo']);
+  assert.deepEqual(injections, ['webServer']);
+  const request = await fixture(t);
+  for (const path of ['companion', 'companion/tasks', 'companion/recall', 'tavern', 'whale-island']) {
+    const result = await request(`/dsh-go/v1/${path}`, {method: 'POST'});
+    assert.equal(result.status, 404, path);
+    assert.equal(result.body.error.code, 'route-not-found', path);
+  }
 });
 
 test('capabilities HEAD returns GET metadata without a response body', async t => {

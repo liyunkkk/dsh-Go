@@ -4,7 +4,7 @@ import Darwin
 import Flutter
 import Foundation
 
-/// The existing dsh/companion_voice contract. Text-to-speech and fetched clips
+/// The existing dsh/speech_output contract. Text-to-speech and fetched clips
 /// are separate output domains, as on Android. Admission and events run on
 /// MainActor and use the App's main-thread audio coordinator. Bounded file
 /// reading and decoder construction run away from it. No microphone, network,
@@ -18,7 +18,7 @@ final class IOSCompanionVoice {
 
   init(messenger: any FlutterBinaryMessenger,
        pipAudioConfigured _: @escaping @MainActor () -> Bool) {
-    channel = FlutterMethodChannel(name: "dsh/companion_voice", binaryMessenger: messenger)
+    channel = FlutterMethodChannel(name: "dsh/speech_output", binaryMessenger: messenger)
     // Keep the old initializer label for AppDelegate source compatibility.
     // A snapshot predicate no longer grants or revokes a shared audio lease.
     let lease = IOSCompanionAudioLease(coordinator: .shared)
@@ -586,7 +586,7 @@ final class IOSCompanionFileLoader: IOSCompanionClipLoading {
   // Replacing a Flutter engine cannot create another decoder while a cancelled
   // predecessor is still inside an OS read/constructor call.
   private static var physicalLoadPending = false
-  private static let sharedWorker = DispatchQueue(label: "dsh.companion-voice.read", qos: .userInitiated)
+  private static let sharedWorker = DispatchQueue(label: "dsh.speech-output.read", qos: .userInitiated)
   private let cachesPath: String?
   private let worker: DispatchQueue
 
@@ -635,7 +635,7 @@ final class IOSCompanionFileLoader: IOSCompanionClipLoading {
     let canonical = rootURL.resolvingSymlinksInPath().path
     let parent = given.deletingLastPathComponent().path
     let kind = given.pathExtension.lowercased()
-    let leaf = "companion-voice-\(id).\(kind)"
+    let leaf = "speech-output-\(id).\(kind)"
     guard ["wav", "mp3", "m4a", "flac", "ogg", "bin"].contains(kind),
       given.lastPathComponent == leaf, parent == rootURL.path || parent == canonical,
       IOSCompanionVoiceEngine.identifier(id) == id

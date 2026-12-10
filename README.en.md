@@ -2,6 +2,8 @@
   <a href="README.md">简体中文</a> · <b>English</b>
 </p>
 
+**This is the [work-only edition](docs/work-only.md).** It keeps Agent chat, tools and local or remote workspaces. Companion Room (including the Porch), Tavern and 3D Whale Island are excluded from its sources and Android package. Upstream releases and the earlier build #22 are full editions.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-en-dark.webp">

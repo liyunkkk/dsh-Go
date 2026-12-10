@@ -1354,10 +1354,8 @@ class ChatController extends Notifier<ChatState> {
   ///
   /// [verbatim] sends [text] exactly as given (trimmed only to decide it is
   /// empty): the pending bubble, the retry key and the prompt all carry it.
-  /// [beforeDeliver] runs once this send has chosen its request id (a retry of
-  /// an unsettled send keeps the old one) and before anything goes out, for a
-  /// side channel keyed by that id (伙伴小屋's context). Its failure fails the
-  /// send like any other; false drops the send quietly.
+  /// [beforeDeliver] receives the request id before anything goes out, including
+  /// a retry’s original id. Returning false cancels this delivery.
   Future<bool> send(
     String text, {
     List<DraftAttachment> attachments = const [],
@@ -1415,8 +1413,7 @@ class ChatController extends Notifier<ChatState> {
         final go = await beforeDeliver(requestId);
         if (!_currentOperation(operation)) return retire();
         if (!go) {
-          // The caller let it go (伙伴小屋 left this conversation meanwhile):
-          // nothing went out, so nothing waits and nothing failed.
+          // The caller cancelled before delivery; nothing is pending or failed.
           _pending = List.unmodifiable(_pending.where((p) => p.requestId != requestId));
           state = state.copyWith(pending: _placePending());
           return false;

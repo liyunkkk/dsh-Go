@@ -24,11 +24,7 @@
  	const raw = event?.response?.usage ?? event?.usage ?? event?.choices?.[0]?.usage ??
  		(event?.type === "message_start" ? event.message?.usage : undefined);
  	function field(key, value) {
-@@ -1478,14 +1493,6 @@
- 		field("outputTokens", bedrock.outputTokens);
- 		field("cacheReadTokens", bedrock.cacheReadInputTokens);
- 		field("cacheWriteTokens", bedrock.cacheWriteInputTokens);
--	}
+@@ -1482,13 +1497,22 @@
 -	if (event?.usageMetadata != null) {
 -		const metadata = event.usageMetadata;
 -		if (metadata.promptTokenCount !== undefined) evidence.hasNormalizedInput = true;
@@ -36,13 +32,8 @@
 -			const parts = [metadata.candidatesTokenCount, metadata.thoughtsTokenCount].filter(n => n !== undefined);
 -			field("outputTokens", parts.every(n => Number.isSafeInteger(n) && n >= 0) ? parts.reduce((a, b) => a + b, 0) : -1);
 -		}
- 	}
- }
- // SDKs can infer an empty stop at EOF or discard unsupported output blocks.
-@@ -1582,7 +1589,24 @@
- 		&& Object.entries(delta).every(([key, value]) => value == null || key === "role" && value === "assistant" || key === "content" && value === "");
- 	if (evidence.clean && choice.finish_reason === "stop") evidence.stop = "stop";
- }
+-	}
++}
 +function mapGoogleUsage(counts) {
 +	const { promptTokenCount: prompt, cachedContentTokenCount: cache, candidatesTokenCount: candidates, thoughtsTokenCount: thoughts } = counts;
 +	const read = cache ?? 0;
@@ -58,18 +49,12 @@
 +	if (candidates !== undefined || thoughts !== undefined) reported.outputTokens = output;
 +	return { inputTokens: input, outputTokens: output, reported, totalTokens: counts.totalTokenCount ?? 0,
 +		...read > 0 ? { cacheReadTokens: read } : {} };
-+}
+ }
  function mapUsage(usage, evidence) {
 +	if (evidence.google) return mapGoogleUsage(evidence.google);
  	const { hasNormalizedInput, ...reported } = evidence;
  	if (hasNormalizedInput) {
  		reported.inputTokens = usage.input;
-@@ -2275,7 +2299,7 @@
- 				const usageEvidence = {};
- 				const empty = { clean: model.api === "openai-completions" || model.api === "openai-responses" || model.api === "anthropic-messages" || model.api === "google-generative-ai", stop: null };
- 				const observe = event => {
--					observedPiUsage(event, usageEvidence);
-+					observedPiUsage(event, usageEvidence, model.api);
- 					observeEmptyStop(event, empty, model.api);
- 				};
- 				if (model.api === "anthropic-messages") observe[Symbol.for("dsh-go.unverifiedAnthropicFrame")] = (title, data) => {
+@@ -2086,1 +2110,1 @@
+-					onProviderStreamEvent: event => observedPiUsage(event, usageEvidence),
++					onProviderStreamEvent: event => observedPiUsage(event, usageEvidence, model.api),

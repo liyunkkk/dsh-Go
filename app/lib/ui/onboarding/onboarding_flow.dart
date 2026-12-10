@@ -35,7 +35,6 @@ class OnboardingFlow extends StatefulWidget {
     this.chooseRuntime = false,
     this.onRemote,
     this.onLocal,
-    this.onTavern,
     this.onAppearanceDone,
     this.onAccessDone,
     this.onFinished,
@@ -57,9 +56,6 @@ class OnboardingFlow extends StatefulWidget {
   /// Picked 「本机」: the caller starts the unpack and moves on to
   /// [OnboardingStep.appearance]. Null: the runtime page installs itself.
   final VoidCallback? onLocal;
-
-  /// Picked 和角色聊天: 酒馆, with nothing installed and no key asked for yet.
-  final VoidCallback? onTavern;
 
   final VoidCallback? onAppearanceDone;
 
@@ -95,7 +91,6 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         choose: widget.chooseRuntime,
         onRemote: widget.onRemote,
         onLocal: widget.onLocal,
-        onTavern: widget.onTavern,
       ),
       OnboardingStep.appearance => AppearanceStepPage(onDone: widget.onAppearanceDone ?? () {}),
       OnboardingStep.access => AccessStepPage(onDone: widget.onAccessDone ?? () {}),

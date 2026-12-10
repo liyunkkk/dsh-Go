@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:dsh_app/companion/companion_voice_source.dart';
+import 'package:dsh_app/speech/voice_source.dart';
 import 'package:dsh_app/speech/deepseek_speech.dart';
 import 'package:dsh_app/speech/speech_audio.dart';
 import 'package:dsh_app/speech/speech_settings.dart';
@@ -295,7 +295,10 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('背景: the water by default; a picture once picked; her only when she lives here', (tester) async {
+  testWidgets('a retired backdrop falls back to sea without losing the call controls', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'speech_call_v1': '{"backdrop":"companion","image":"/saved/picture.png","speaker":false}',
+    });
     final (audio, _) = await pumpCall(tester, extra: [callBackdropPickerProvider.overrideWithValue(() async => null)]);
     await tester.tap(find.byKey(const ValueKey('call-backdrop')));
     await tester.pump(const Duration(milliseconds: 600));
@@ -317,11 +320,14 @@ void main() {
     expect(audio.calls, contains('callPause:patient'));
     expect(find.text('深海'), findsOneWidget);
     expect(find.text('选一张图'), findsOneWidget);
-    // No companion pack in tests: her card is there but can't be chosen.
-    await tester.tap(find.byKey(const ValueKey('backdrop-companion')));
-    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const ValueKey('backdrop-sea')), findsOneWidget);
+    expect(find.byKey(const ValueKey('backdrop-image')), findsOneWidget);
+    expect(find.byKey(const ValueKey('backdrop-companion')), findsNothing);
     final container = ProviderScope.containerOf(tester.element(find.byType(VoiceCallPage)));
-    expect(container.read(callSettingsProvider).backdrop, CallBackdrop.sea);
+    final restored = container.read(callSettingsProvider);
+    expect(restored.backdrop, CallBackdrop.sea);
+    expect(restored.image, '/saved/picture.png');
+    expect(restored.speaker, isFalse);
     await tester.tapAt(const Offset(20, 20));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.byKey(const ValueKey('call-hang-up')));
@@ -628,7 +634,7 @@ class _SlowVoice extends SpeechVoiceSettingsController {
   final Future<void> _gate;
 
   @override
-  Future<CompanionVoiceSettings> ready() async {
+  Future<SpeechVoiceSettings> ready() async {
     await _gate;
     return super.ready();
   }

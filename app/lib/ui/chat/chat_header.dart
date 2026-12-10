@@ -61,7 +61,6 @@ class ChatHeader extends ConsumerStatefulWidget {
     this.detail,
     this.trailing,
     this.onOpenDrawer,
-    this.back,
     this.onTitleTap,
     this.onNewChat,
     this.onCall,
@@ -83,8 +82,6 @@ class ChatHeader extends ConsumerStatefulWidget {
   final Widget? trailing;
   final VoidCallback? onOpenDrawer;
 
-  /// Set when the chat was opened over another page: 「‹」 back to it.
-  final HeaderBack? back;
   final VoidCallback? onTitleTap;
   final VoidCallback? onNewChat;
 
@@ -217,7 +214,6 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                 children: [
                   // A subagent conversation shows 「‹ 上级对话」 here.
                   HeaderLeadSlot(
-                    back: widget.back,
                     menu: !(chrome?.showsMenuKey ?? true)
                         ? const SizedBox.shrink()
                         : SizedBox.square(

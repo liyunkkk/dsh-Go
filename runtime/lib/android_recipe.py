@@ -53,15 +53,14 @@ def recipe_inputs(runtime, version):
     # image. Keep sha256sum's own filename escaping.
     paths = {"patches/" + name for name in names}
     paths.update(("patches/pins.json", "patches/series"))
-    for directory in ("bridge", "boot", "direct", "session-deletion"):
+    paths.update(path.relative_to(runtime).as_posix()
+                 for path in rtbuild.bridge_package_files(runtime / 'bridge/dsh-go-bridge'))
+    for directory in ("boot", "direct", "session-deletion"):
         root = runtime / directory
         if not root.is_dir():
             raise FileNotFoundError(root)
-        # Installed bridge dependencies are determined by its committed npm lock,
-        # not by whether this checkout has already run npm ci.
         paths.update(path.relative_to(runtime).as_posix() for path in root.rglob("*")
-                     if path.is_file() and not path.is_symlink()
-                     and (directory != 'bridge' or 'node_modules' not in path.relative_to(root).parts))
+                     if path.is_file() and not path.is_symlink())
 
     # Absent from the baseline recipe. Preserve it, but never hide a changed helper.
     if digest(runtime / "lib/android_recipe.py") != compatibility["helperSha256"]:

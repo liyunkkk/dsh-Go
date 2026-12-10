@@ -28,8 +28,7 @@ class SpeechChannelContract(unittest.TestCase):
         exceptions = {
             'dsh/attachment-files', 'dsh/authorized-workspaces', 'dsh/dynamic_color', 'dsh/media_video',
             'dsh/paste', 'dsh/phone/preview', 'dsh/phone/operator', 'dsh/picture_shortcut',
-            'dsh/secrets', 'dsh/streaming_asr', 'dsh/update', 'dsh/web-files', 'dsh/companion_reminders', 'dsh/companion_maps', 'dsh/companion_embeddings',
-            'dsh/companion/always_on', 'dsh/companion_screen/state', 'dsh/companion', 'dsh/phone/trace',
+            'dsh/secrets', 'dsh/streaming_asr', 'dsh/update', 'dsh/web-files', 'dsh/phone/trace',
         }
         self.assertFalse(dart_channels - ios_channels - exceptions,
                          sorted(dart_channels - ios_channels - exceptions))
@@ -49,6 +48,16 @@ class SpeechChannelContract(unittest.TestCase):
         ios_methods = set(re.findall(r'case "([A-Za-z]+)"', native))
         self.assertTrue({'open', 'write', 'callStart'} <= dart_methods)
         self.assertFalse(dart_methods - ios_methods, sorted(dart_methods - ios_methods))
+
+    def test_speech_output_matches_the_dart_writer_and_app_registration(self):
+        dart = (ROOT / 'app/lib/speech/speaker.dart').read_text()
+        swift = (ROOT / 'app/ios/Runner/IOSCompanionVoice.swift').read_text()
+        delegate = (ROOT / 'app/ios/Runner/AppDelegate.swift').read_text()
+        self.assertIn("MethodChannel('dsh/speech_output')", dart)
+        self.assertIn('FlutterMethodChannel(name: "dsh/speech_output"', swift)
+        self.assertIn('IOSCompanionVoice(messenger: registrar.messenger()', delegate)
+        self.assertIn('/speech-output-$id.${audio.ext}', dart)
+        self.assertIn(r'let leaf = "speech-output-\(id).\(kind)"', swift)
 
     def test_gallery_video_save_has_a_native_handler(self):
         dart = (ROOT / 'app/lib/media/gallery.dart').read_text()
@@ -123,6 +132,16 @@ class IOSProjectSourceContract(unittest.TestCase):
         protection = find('PBXFileReference', 'path', 'IOSBackgroundProtection.swift')
         self.assertIn(protection, app_sources)
         self.assertNotIn(protection, unit_sources)
+
+        # The signing identity is unchanged: Runner and the embedded extension
+        # must both own the attributes and stop intent, but only the latter draws them.
+        activity_sources = source_files('CompanionWidget')
+        shared = find('PBXFileReference', 'path', 'LiveActivityShared.swift')
+        renderer = find('PBXFileReference', 'path', 'LiveActivityWidget.swift')
+        self.assertIn(shared, app_sources & activity_sources)
+        self.assertIn(renderer, activity_sources)
+        self.assertNotIn(renderer, app_sources)
+        self.assertIn(find('PBXFileReference', 'path', 'IOSLiveActivity.swift'), app_sources)
 
 
 if __name__ == '__main__':

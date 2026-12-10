@@ -13,7 +13,7 @@
  //#region lib/types/inbox.js
  /**
  * Driver-owned durable agent inbox projection and command facade.
-@@ -718,6 +724,10 @@
+@@ -715,5 +721,9 @@
  		/* v8 ignore next -- private callers establish the running phase before proposing a step */
  		if (this.phase.kind !== "running") throw new Error(`agent "${this.id}": pre-step outside running phase`);
  		const signal = this.phase.abort.signal;
@@ -22,12 +22,10 @@
 +			do { await lifecycle.gate(this.session.id, signal); } while (!lifecycle.admit(this.session.id, signal));
 +		}
  		const claimed = this.inbox.claim(target, position.turn);
- 		const recall = await dshGoRecall.prepare(this.loopCtx, this, position, claimed, signal);
  		const selection = this.model.current();
-@@ -1833,8 +1843,14 @@
+@@ -1820,7 +1830,13 @@
  					fused.throwIfAborted();
  					const persisted = coldRead.events;
- 					dshGoRecall.guardSession(this.runtime.ctx, { sessionId: id, operation: "resume", recallHistory: dshGoRecall.hasHistory(persisted) });
 -					const closers = interruptedTurnClosers(persisted);
 +					const lifecycle = ohosLifecycle();
 +					const originalClosers = interruptedTurnClosers(persisted);
@@ -40,7 +38,7 @@
  					preparation = SessionPreparation.create(this.runtime.ctx.sessions.prepare(id, {
  						seed: [...persisted, ...closers],
  						meta: structuredClone(handle.header),
-@@ -1872,4 +1888,4 @@
+@@ -1858,4 +1874,4 @@
  	}
  };
  //#endregion
@@ -131,7 +129,7 @@
  		return;
 --- a/node_modules/@deepseek-ai/dsh-tools/lib/pipeline.js
 +++ b/node_modules/@deepseek-ai/dsh-tools/lib/pipeline.js
-@@ -5,6 +5,10 @@
+@@ -4,6 +4,10 @@
  import { assertNever, deepFreeze, snapshotJsonValue } from "@deepseek-ai/dsh-util-values";
  import { randomUUID } from "node:crypto";
  import { emitAgentEvent } from "@deepseek-ai/dsh-agent";
@@ -142,7 +140,7 @@
  //#region lib/types/batch.js
  /**
  * Schedules one assistant step's tool calls. Exclusive calls form barriers;
-@@ -103,6 +107,10 @@
+@@ -102,6 +106,10 @@
  * for the owning step to record recovery results.
  */
  async function runGroup(pipeline, settlement, maxParallelToolCalls, group, mode, signal) {
@@ -153,7 +151,7 @@
  	const slots = group.map(() => void 0);
  	const callSeqs = group.map(() => void 0);
  	let nextToStart = 0;
-@@ -119,14 +127,20 @@
+@@ -118,14 +126,20 @@
  			const slot = slots[committed];
  			if (slot === void 0) break;
  			const call = group[committed];
@@ -176,7 +174,7 @@
  		const call = group[index];
  		callSeqs[index] = settlement.start(call.block);
  		started++;
-@@ -134,11 +148,14 @@
+@@ -133,11 +147,14 @@
  		if (call.exec.name === "mcp__phone__task" && call.exec.phoneCaller !== void 0) {
  			call.exec = { ...call.exec, phoneCaller: Object.freeze({ ...call.exec.phoneCaller, dispatchSeq }) };
  		}
@@ -193,7 +191,7 @@
  					slots[index] = {
  						...outcome,
  						exec: prepared.exec
-@@ -185,6 +202,7 @@
+@@ -184,6 +201,7 @@
  	} catch (error) {
  		schedulerFailure ??= { error };
  		await Promise.allSettled(inFlight.values());
@@ -201,7 +199,7 @@
  		throw schedulerFailure.error;
  	}
  	if (aborted) {
-@@ -225,12 +243,12 @@
+@@ -223,10 +241,10 @@
  			arguments: block.arguments
  		}).seq;
  	}
@@ -209,10 +207,8 @@
 +	commit(block, result, callSeq, durableSessionData) {
  		if (this.input.log !== void 0) {
  			const { agent, log: { turn, step } } = this.input;
- 			const session = agent.session;
- 			result = this.companionResults?.beforeCommit(agent, session, block, result) ?? result;
--			const event = session.append("tool/result", {
-+			const event = session.append("tool/result", durableSessionData !== void 0 ? durableSessionData : {
+-			agent.session.append("tool/result", {
++			agent.session.append("tool/result", durableSessionData !== void 0 ? durableSessionData : {
  				turn,
  				step,
  				message: createToolResultMessage({

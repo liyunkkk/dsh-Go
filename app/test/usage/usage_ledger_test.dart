@@ -239,7 +239,7 @@ void main() {
         rom: 'originos 5.0',
       );
       final record = UsageDayRecord(
-        counts: {UsageCount.turns: 2, UsageCount.tavern: 9000, UsageCount.room: 2, UsageCount.call: 1},
+        counts: {UsageCount.turns: 9000, UsageCount.call: 1},
         tokensIn: 3000000000,
         tokensOut: 4567,
       );
@@ -257,14 +257,14 @@ void main() {
       expect(usageProblem(v3, now), isNull);
       // Each at most its ceiling.
       expect(v3['counts'], {
-        'turns': 2,
+        'turns': 5000,
         'voice': 0,
         'phone': 0,
         'share': 0,
         'gen': 0,
         'plugins': 0,
-        'tavern': 5000,
-        'room': 2,
+        'tavern': 0,
+        'room': 0,
         'call': 1,
         'tok_in': 2000000000,
         'tok_out': 4567,

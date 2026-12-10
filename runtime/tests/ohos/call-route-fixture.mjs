@@ -142,10 +142,10 @@ export function routeFixture(options = {}) {
   }
   return { trace, events, renderers, capturers, engines, screen, session,
     change(next) { Object.assign(options, next); },
-    speech: (method, args) => request('dsh/speech', method, args), tts: (method, args) => request('dsh/companion_voice', method, args),
+    speech: (method, args) => request('dsh/speech', method, args), tts: (method, args) => request('dsh/speech_output', method, args),
     identities() { return [...inputs].map(([path, sha256]) => ({ path, sha256, afterSha256: hash(path), unchanged: hash(path) === sha256 })); },
     async close() {
-      await request('dsh/companion_voice', 'stop'); await request('dsh/speech', 'callStop'); await request('dsh/speech', 'stop');
+      await request('dsh/speech_output', 'stop'); await request('dsh/speech', 'callStop'); await request('dsh/speech', 'stop');
       assert(capturers.every(c => c.releases === 1)); assert(renderers.every(r => r.releases === 1)); assert(engines.every(e => e.closed));
       assert.equal(screen.keep, false);
     }

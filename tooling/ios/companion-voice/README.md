@@ -1,7 +1,7 @@
-# iOS 伙伴配音
+# iOS 通用语音输出
 
-这是现有 `dsh/companion_voice` 的 iOS 实现，最低 iOS 15。Dart 的默认关闭、
-用户选择声音源、请求外部语音服务、临时音频文件管理和同一句系统朗读回退沿用原合同。
+`dsh/speech_output` 为 Agent 朗读、通话和试听提供系统语音及临时音频播放，最低 iOS 15。
+原生类型名 `IOSCompanionVoice` 和 XCTest 选择器保留兼容。Dart 负责选择声音源、请求外部语音服务、管理临时文件，并在外部声音失败时回退到同一句系统朗读。
 本增量不增加界面、小组件、录音、网络请求或原生声音缓存。
 
 **验证状态：本次 Linux 环境没有 Swift 编译器、Apple SDK、模拟器或 iPhone。
@@ -32,7 +32,7 @@ AppDelegate 的持有属性、Runner / RunnerTests 的 Xcode 注册和现有 iOS
 
 ## 通道合同
 
-所有方法和回调使用 MethodChannel `dsh/companion_voice`。
+所有方法和回调使用 MethodChannel `dsh/speech_output`。
 
 | 方法 | 参数 | 结果及行为 |
 |---|---|---|
@@ -84,7 +84,7 @@ ID 必须是 1–128 个 ASCII 字母、数字、下划线或连字符，保留�
 ## 本地音频边界
 
 原生只接受系统缓存目录的 canonical anchor 下这一叶子名称：
-`companion-voice-<exact-id>.<kind>`。`kind` 为 Dart 现有的小写
+`speech-output-<exact-id>.<kind>`。`kind` 为 Dart 现有的小写
 `wav / mp3 / m4a / flac / ogg / bin`。通过目录 descriptor 和 `openat` 读取；
 拒绝最终叶子符号链接、目录、空文件、超限文件和不符合名称/目录的路径。
 原生不从 URL 下载，不复制到新缓存，不持久化，不删除或覆盖 Dart 原文件。
@@ -187,7 +187,7 @@ timer 没有实时保证；再次可运行时先按跨睡眠单调时钟检查�
 
 | 通道 | 变化及现有消费者行为 |
 |---|---|
-| `dsh/companion_voice` | route loss、reset、录音/媒体抢占结清已接受项，仍使用既有 `stopped` 与 `route-lost / media-reset / audio-replaced`；未接受 play 只返回 false，同 ID TTS fallback 仍可尝试新准入。 |
+| `dsh/speech_output` | route loss、reset、录音/媒体抢占结清已接受项，仍使用既有 `stopped` 与 `route-lost / media-reset / audio-replaced`；未接受 play 只返回 false，同 ID TTS fallback 仍可尝试新准入。 |
 | `dsh/native-media` | play 在音频取得失败或读取期间环境失效时返回既有 `audio`；pause/resume 租约无效也返回 `audio`。正在持有 player 的成员撤销时发送既有 `audio.stopped`、reason=`interrupted`，先停止输出再释放。Dart 的 play 异常分支归为 `audio.error` / media；pause/resume 异常可撤销 owner，终态可隐藏字幕。 |
 | `dsh/voice` / `voice/events` | 路由丢失、reset、音频撤销触发当前 session 的 error 后 end：系统识别仍用 3，recorder 仍用 100。开始时取得失败仍返回既有 `FlutterError("audio")` 与对应数值。旧 sessionId 的迟到事件被丢弃；Dart 可走既有自动 fallback。 |
 | `dsh/pet_overlay` | 仅 oldDeviceUnavailable 不再生成 `overlay_audio_interrupted`；真正 interruption 仍映射该码，reset 为 `overlay_media_reset`，抢占/可观察替换为 `overlay_audio_replaced`，外来 spokenAudio/moviePlayback 阻塞新 PiP 为 `overlay_audio_busy`。 |
@@ -224,7 +224,7 @@ Apple CI 在原 12 个 `-only-testing` selector（其中含 Companion）基础�
 首次 Apple 验收还须记录：
 
 1. 新装默认静音；ready 中文/英文不发声、不出现麦克风提示；不存在的语言明确 false。
-2. 用户开启后，实际可听的中英文 FIFO、flush、stop；emoji/组合字符 range 与 Dart 嘴型对齐。
+2. 用户开启后，实际可听的中英文 FIFO、flush、stop；emoji / 组合字符的 range 与 Dart 文本下标对齐。
 3. Dart 真实本地 WAV/MP3/M4A 与实际不支持的样本；失败后同 ID TTS 回退只有自身终态。
    不把一次成功扩大成全部后缀/编码支持。
 4. 配音 / PiP 两种先后与离开次序；PiP 离开不结束仍在播的配音，配音结束不触发 PiP recover。

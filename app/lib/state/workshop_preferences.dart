@@ -177,12 +177,24 @@ class PrefsWorkshopPreferences implements WorkshopPreferences, WorkshopPendingRe
     return decoded;
   }
 
+  // Keep a retired-kind draft in place. New, supported submissions for the
+  // same account use another slot; no old journal or exported file is erased.
+  static String _pendingSlot(Map<String, Object?> records, String scope) {
+    final workSlot = 'work:$scope';
+    if (records.containsKey(workSlot)) return workSlot;
+    if (records[scope] case {'metadata': {'kind': final String kind}}) {
+      if (workshopId(kind) && !workshopSupportedKinds.contains(kind)) return workSlot;
+    }
+    return scope;
+  }
+
   @override
   Future<WorkshopPendingSubmission?> pendingSubmission(String scope) {
     _fingerprint(scope);
     return _exclusive((prefs) async {
       final all = _pending(prefs);
-      return !all.containsKey(scope) ? null : WorkshopPendingSubmission.fromJson(all[scope]);
+      final slot = _pendingSlot(all, scope);
+      return !all.containsKey(slot) ? null : WorkshopPendingSubmission.fromJson(all[slot]);
     });
   }
 
@@ -192,14 +204,15 @@ class PrefsWorkshopPreferences implements WorkshopPreferences, WorkshopPendingRe
     final checked = WorkshopPendingSubmission.fromJson(pending.toJson());
     return _exclusive((prefs) async {
       final all = _pending(prefs);
-      if (all.containsKey(scope)) {
-        final old = WorkshopPendingSubmission.fromJson(all[scope]);
+      final slot = _pendingSlot(all, scope);
+      if (all.containsKey(slot)) {
+        final old = WorkshopPendingSubmission.fromJson(all[slot]);
         if (old.requestId != checked.requestId) workshopInvalid('workshop_pending_submission');
         if (jsonEncode(old.metadata.toJson()) != jsonEncode(checked.metadata.toJson())) {
           workshopInvalid('workshop_request_id_reused');
         }
       }
-      all[scope] = checked.toJson();
+      all[slot] = checked.toJson();
       if (!await prefs.setString(_pendingKey, jsonEncode(all))) workshopInvalid('workshop_preferences');
     });
   }
@@ -209,8 +222,9 @@ class PrefsWorkshopPreferences implements WorkshopPreferences, WorkshopPendingRe
     _fingerprint(scope);
     return _exclusive((prefs) async {
       final all = _pending(prefs);
-      if (!all.containsKey(scope) || WorkshopPendingSubmission.fromJson(all[scope]).requestId != expectedRequestId) return;
-      all.remove(scope);
+      final slot = _pendingSlot(all, scope);
+      if (!all.containsKey(slot) || WorkshopPendingSubmission.fromJson(all[slot]).requestId != expectedRequestId) return;
+      all.remove(slot);
       if (!await prefs.setString(_pendingKey, jsonEncode(all))) workshopInvalid('workshop_preferences');
     });
   }
@@ -254,9 +268,10 @@ class PrefsWorkshopPreferences implements WorkshopPreferences, WorkshopPendingRe
       if (all == null) {
         return _PrefsPendingRecoverySnapshot(scope, version, WorkshopPendingAbandonRange.allLocalAccounts);
       }
-      final hadRecord = all.containsKey(scope);
-      final remaining = hadRecord ? jsonEncode({...all}..remove(scope)) : null;
-      return _PrefsPendingRecoverySnapshot(scope, version, WorkshopPendingAbandonRange.currentAccount,
+      final slot = _pendingSlot(all, scope);
+      final hadRecord = all.containsKey(slot);
+      final remaining = hadRecord ? jsonEncode({...all}..remove(slot)) : null;
+      return _PrefsPendingRecoverySnapshot(slot, version, WorkshopPendingAbandonRange.currentAccount,
         hadRecord: hadRecord, remaining: remaining);
     });
   }
