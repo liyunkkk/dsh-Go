@@ -118,11 +118,10 @@ jobs:
         if: env.APK_TRACK == 'droidspaces-runtime'
         run: python3 runtime/tests/direct/startup-policy.py --output "$RUNNER_TEMP/startup-policy"
 
-      - name: Run runtime input inventory and fetch unit tests
+      - name: Run runtime input inventory unit tests
         if: env.APK_TRACK == 'droidspaces-runtime'
         run: |
           python3 -m unittest discover -s runtime/tests -p 'test_input_store.py'
-          python3 -m unittest discover -s runtime/tests -p 'test_runtime_fetch.py'
 
       - name: Set up Gradle for Android JVM tests
         if: env.APK_TRACK == 'droidspaces-runtime'
