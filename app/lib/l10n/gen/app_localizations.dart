@@ -22757,13 +22757,13 @@ abstract class L10n {
   /// No description provided for @phoneDroidspacesHint.
   ///
   /// In zh, this message translates to:
-  /// **'需 Root 与 Droidspaces，默认关闭，下次启动生效，与「直接启动」「tawcroot」「Root chroot」互斥。复用手机已运行的 Droidspaces 原生 Linux 容器，仅同步 DSH 运行时栈与配置，零 PRoot 损耗；启动失败会自动回退兼容启动。'**
+  /// **'下次启动使用所选环境。Droidspaces 需要 Root 和以 --net=host 运行的容器。切换不是迁移：原环境的对话、设置、插件和私有工作区都留在原处。要使用、重置或恢复原环境，先停止引擎并切回。要继续用共享项目，在新环境添加工作区时选择两边都能访问的原目录，不会自动复制文件。'**
   String get phoneDroidspacesHint;
 
   /// No description provided for @phoneDroidspacesFailedHint.
   ///
   /// In zh, this message translates to:
-  /// **'Droidspaces 容器启动失败（可能未授 Root、目标容器未运行或同步异常），已改用兼容启动。停止引擎后打开或先点下方「保存并探测」重试。'**
+  /// **'Droidspaces 未能启动。请检查 Root、容器运行状态和 --net=host，停止引擎后再试。原环境的数据仍在。'**
   String get phoneDroidspacesFailedHint;
 
   /// No description provided for @phoneDroidspacesUnavailable.
@@ -22787,7 +22787,7 @@ abstract class L10n {
   /// No description provided for @phoneDroidspacesUnsupported.
   ///
   /// In zh, this message translates to:
-  /// **'这次的启动参数 Droidspaces 还不支持，暂用兼容启动'**
+  /// **'Droidspaces 不支持此操作。要使用内置环境的功能，请先停止引擎并切回。'**
   String get phoneDroidspacesUnsupported;
 
   /// No description provided for @phoneDroidspacesConfigTitle.
@@ -22811,7 +22811,7 @@ abstract class L10n {
   /// No description provided for @phoneDroidspacesWorkdirLabel.
   ///
   /// In zh, this message translates to:
-  /// **'默认工作目录（容器内）'**
+  /// **'工作目录（容器内的绝对路径）'**
   String get phoneDroidspacesWorkdirLabel;
 
   /// No description provided for @phoneDroidspacesBinLabel.
@@ -22823,7 +22823,7 @@ abstract class L10n {
   /// No description provided for @phoneDroidspacesProbeAction.
   ///
   /// In zh, this message translates to:
-  /// **'保存并探测'**
+  /// **'探测已保存目标'**
   String get phoneDroidspacesProbeAction;
 
   /// No description provided for @phoneDroidspacesProbing.
@@ -22871,13 +22871,13 @@ abstract class L10n {
   /// No description provided for @phoneDroidspacesNatWarning.
   ///
   /// In zh, this message translates to:
-  /// **'当前容器非 --net=host 模式，建议改为 host 网络以保证手机操控与登录桥接稳定。'**
+  /// **'当前仅支持 --net=host。请用 host 网络启动容器后重新探测。'**
   String get phoneDroidspacesNatWarning;
 
   /// No description provided for @phoneDroidspacesProbePrompt.
   ///
   /// In zh, this message translates to:
-  /// **'点击下方「保存并探测」检查本机 Droidspaces 容器'**
+  /// **'探测只检查已保存的目标；更改目标或工作目录后，点「保存」才会生效。'**
   String get phoneDroidspacesProbePrompt;
 
   /// No description provided for @phoneActualLaunchMode.

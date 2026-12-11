@@ -12225,11 +12225,10 @@ class L10nZh extends L10n {
 
   @override
   String get phoneDroidspacesHint =>
-      '需 Root 与 Droidspaces，默认关闭，下次启动生效，与「直接启动」「tawcroot」「Root chroot」互斥。复用手机已运行的 Droidspaces 原生 Linux 容器，仅同步 DSH 运行时栈与配置，零 PRoot 损耗；启动失败会自动回退兼容启动。';
+      '下次启动使用所选环境。Droidspaces 需要 Root 和以 --net=host 运行的容器。切换不是迁移：原环境的对话、设置、插件和私有工作区都留在原处。要使用、重置或恢复原环境，先停止引擎并切回。要继续用共享项目，在新环境添加工作区时选择两边都能访问的原目录，不会自动复制文件。';
 
   @override
-  String get phoneDroidspacesFailedHint =>
-      'Droidspaces 容器启动失败（可能未授 Root、目标容器未运行或同步异常），已改用兼容启动。停止引擎后打开或先点下方「保存并探测」重试。';
+  String get phoneDroidspacesFailedHint => 'Droidspaces 未能启动。请检查 Root、容器运行状态和 --net=host，停止引擎后再试。原环境的数据仍在。';
 
   @override
   String get phoneDroidspacesUnavailable => '缺少系统 sh/tar 工具，当前设备无法启用 Droidspaces 启动。';
@@ -12241,7 +12240,7 @@ class L10nZh extends L10n {
   String get phoneDroidspacesLaunchFailed => 'Droidspaces 容器未启动成功';
 
   @override
-  String get phoneDroidspacesUnsupported => '这次的启动参数 Droidspaces 还不支持，暂用兼容启动';
+  String get phoneDroidspacesUnsupported => 'Droidspaces 不支持此操作。要使用内置环境的功能，请先停止引擎并切回。';
 
   @override
   String get phoneDroidspacesConfigTitle => 'Droidspaces 容器配置';
@@ -12253,13 +12252,13 @@ class L10nZh extends L10n {
   String get phoneDroidspacesUserLabel => '容器内用户（留空默认 root）';
 
   @override
-  String get phoneDroidspacesWorkdirLabel => '默认工作目录（容器内）';
+  String get phoneDroidspacesWorkdirLabel => '工作目录（容器内的绝对路径）';
 
   @override
   String get phoneDroidspacesBinLabel => 'Droidspaces CLI 路径';
 
   @override
-  String get phoneDroidspacesProbeAction => '保存并探测';
+  String get phoneDroidspacesProbeAction => '探测已保存目标';
 
   @override
   String get phoneDroidspacesProbing => '探测中…';
@@ -12283,10 +12282,10 @@ class L10nZh extends L10n {
   String get phoneDroidspacesNeedsSyncStatus => '容器运行中，待同步 DSH 引擎（启动时会自动同步）';
 
   @override
-  String get phoneDroidspacesNatWarning => '当前容器非 --net=host 模式，建议改为 host 网络以保证手机操控与登录桥接稳定。';
+  String get phoneDroidspacesNatWarning => '当前仅支持 --net=host。请用 host 网络启动容器后重新探测。';
 
   @override
-  String get phoneDroidspacesProbePrompt => '点击下方「保存并探测」检查本机 Droidspaces 容器';
+  String get phoneDroidspacesProbePrompt => '探测只检查已保存的目标；更改目标或工作目录后，点「保存」才会生效。';
 
   @override
   String get phoneActualLaunchMode => '当前运行方式';

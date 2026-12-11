@@ -12895,11 +12895,11 @@ class L10nEn extends L10n {
 
   @override
   String get phoneDroidspacesHint =>
-      'Requires Root and Droidspaces; off by default and applies on the next start. Mutually exclusive with direct launch, tawcroot and Root chroot. Reuses an existing running Droidspaces native Linux container, syncing only DSH’s runtime stack and overlays with zero PRoot overhead. Falls back to compatible launch automatically on failure.';
+      'The next start uses the selected environment. Droidspaces requires Root and a running container with --net=host. Switching does not migrate data: your chats, settings, plugins and private workspaces stay in the old environment. Stop the engine and switch back to use, reset or recover that environment. To reuse a shared project, add the same folder as a workspace if both environments can access it. No files are copied automatically.';
 
   @override
   String get phoneDroidspacesFailedHint =>
-      'Droidspaces launch didn’t start (Root may be denied, target container stopped, or sync failed), so compatible launch is in use. Stop the engine and re-enable or probe below to retry.';
+      'Droidspaces didn’t start. Check Root access, that the container is running, and --net=host. Stop the engine before retrying. Data in the old environment is still there.';
 
   @override
   String get phoneDroidspacesUnavailable =>
@@ -12913,7 +12913,7 @@ class L10nEn extends L10n {
 
   @override
   String get phoneDroidspacesUnsupported =>
-      'This start’s settings aren’t supported by Droidspaces yet, compatible launch for now';
+      'This operation is unavailable in Droidspaces. Stop the engine and switch back to use the built-in environment’s features.';
 
   @override
   String get phoneDroidspacesConfigTitle => 'Droidspaces container settings';
@@ -12925,13 +12925,13 @@ class L10nEn extends L10n {
   String get phoneDroidspacesUserLabel => 'Container user (blank for root)';
 
   @override
-  String get phoneDroidspacesWorkdirLabel => 'Default working directory (in container)';
+  String get phoneDroidspacesWorkdirLabel => 'Working directory (absolute path in container)';
 
   @override
   String get phoneDroidspacesBinLabel => 'Droidspaces CLI path';
 
   @override
-  String get phoneDroidspacesProbeAction => 'Save & probe';
+  String get phoneDroidspacesProbeAction => 'Probe saved target';
 
   @override
   String get phoneDroidspacesProbing => 'Probing…';
@@ -12956,11 +12956,11 @@ class L10nEn extends L10n {
 
   @override
   String get phoneDroidspacesNatWarning =>
-      'Container is not in --net=host mode; --net=host is recommended for Phone Control and auth bridges.';
+      'Only --net=host is supported. Start the container with host networking, then probe again.';
 
   @override
   String get phoneDroidspacesProbePrompt =>
-      'Tap "Save & probe" below to detect running Droidspaces containers';
+      'Probe checks the saved target only. Choose Save to apply changes to the target or working directory.';
 
   @override
   String get phoneActualLaunchMode => 'Current launch';
