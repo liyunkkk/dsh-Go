@@ -562,17 +562,27 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     // ── Engine lifecycle (RuntimeController's worker thread) ───────────────────────
 
+    @Volatile private var onBridgeConfigUpdated: ((PhoneGuest.Endpoint) -> Unit)? = null
+
     /**
      * Before a normal DSH launch, mounts the bridge even with control off: diagnostics is independent.
      * Other tools still require the control switch. Safe mode mounts no phone tools.
      */
-    fun prepareLaunch(rootfs: File, safe: Boolean, log: (String) -> Unit): Boolean {
+    fun prepareLaunch(
+        rootfs: File,
+        safe: Boolean,
+        extraAllowedUid: Int? = null,
+        forceTcp: Boolean = false,
+        onConfigUpdated: ((PhoneGuest.Endpoint) -> Unit)? = null,
+        log: (String) -> Unit,
+    ): Boolean {
         logger = log
         tasks.invalidateOwners()
         retireSkills()
         stopBridge()
         sessions.beginCallerLaunch()
         this.rootfs = rootfs
+        this.onBridgeConfigUpdated = onConfigUpdated
         if (safe) {
             PhoneGuest.clearConfig(rootfs)
             if (isEnabled()) log("[dsh-app] phone control stays off in safe mode")
@@ -582,9 +592,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         return try {
             PhoneGuest.writeFiles(rootfs, app.assets.open("phone/skills.mjs").bufferedReader().use { it.readText() })
             tasks.clearStop()
-            val withTcp = prefs.getBoolean(K_TCP_FALLBACK, false)
+            val withTcp = forceTcp || prefs.getBoolean(K_TCP_FALLBACK, false)
             synchronized(bridge) {
-                val ep = bridge.start(withTcp = withTcp)
+                val ep = bridge.start(withTcp = withTcp, extraAllowedUid = extraAllowedUid)
                 PhoneGuest.writeConfig(rootfs, ep)
             }
             refreshScreenOff()
@@ -631,6 +641,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
                 logger("[dsh-app] phone control: DSH did not reach the unix socket; adding the loopback fallback")
                 val next = bridge.addTcp() ?: return
                 rootfs?.let { PhoneGuest.writeConfig(it, next) }
+                onBridgeConfigUpdated?.invoke(next)
             }
             prefs.edit().putBoolean(K_TCP_FALLBACK, true).apply()
         } catch (e: Exception) {
@@ -640,6 +651,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     }
 
     fun onEngineStopped() {
+        onBridgeConfigUpdated = null
         tasks.invalidateOwners()
         retireSkills()
         stopBridge()

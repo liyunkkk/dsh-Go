@@ -206,6 +206,11 @@ class RuntimeStatus {
     this.chrootEngineEnabled = false,
     this.chrootEngineAvailable = false,
     this.chrootEngineActive = false,
+    this.droidspacesEngineEnabled = false,
+    this.droidspacesEngineAvailable = false,
+    this.droidspacesEngineActive = false,
+    this.droidspacesConfig = const DroidspacesConfig(),
+    this.droidspacesProbe,
     this.currentExecutionMode,
     this.launchSelectedMode,
     this.launchSpawned = false,
@@ -297,6 +302,13 @@ class RuntimeStatus {
   final bool chrootEngineAvailable;
   final bool chrootEngineActive;
 
+  /// Optional Droidspaces container launch (off by default, mutually exclusive with Direct, tawcroot and chroot).
+  final bool droidspacesEngineEnabled;
+  final bool droidspacesEngineAvailable;
+  final bool droidspacesEngineActive;
+  final DroidspacesConfig droidspacesConfig;
+  final DroidspacesProbe? droidspacesProbe;
+
   /// Native process observation, never inferred from the saved direct preference.
   final String? currentExecutionMode;
 
@@ -339,6 +351,10 @@ class RuntimeStatus {
     'chrootEngineEnabled': chrootEngineEnabled,
     'chrootEngineAvailable': chrootEngineAvailable,
     'chrootEngineActive': chrootEngineActive,
+    'droidspacesEngineEnabled': droidspacesEngineEnabled,
+    'droidspacesEngineAvailable': droidspacesEngineAvailable,
+    'droidspacesEngineActive': droidspacesEngineActive,
+    'droidspacesContainer': droidspacesConfig.containerName,
     'currentExecutionMode': currentExecutionMode,
     'launchSelectedMode': launchSelectedMode,
     'launchSpawned': launchSpawned,
@@ -401,6 +417,11 @@ class RuntimeStatus {
     chrootEngineEnabled: map['chrootEngineEnabled'] == true,
     chrootEngineAvailable: map['chrootEngineAvailable'] == true,
     chrootEngineActive: map['chrootEngineActive'] == true,
+    droidspacesEngineEnabled: map['droidspacesEngineEnabled'] == true,
+    droidspacesEngineAvailable: map['droidspacesEngineAvailable'] == true,
+    droidspacesEngineActive: map['droidspacesEngineActive'] == true,
+    droidspacesConfig: DroidspacesConfig.fromMap(map['droidspacesConfig']),
+    droidspacesProbe: DroidspacesProbe.fromMap(map['droidspacesProbe']),
     currentExecutionMode: map['currentExecutionMode'] as String?,
     launchSelectedMode: map['launchSelectedMode'] as String?,
     launchSpawned: map['launchSpawned'] == true,
@@ -413,6 +434,127 @@ class RuntimeStatus {
     rootMaintenanceEnabled: map['rootMaintenanceEnabled'] == true,
     documentsAuthority: map['documentsAuthority'] as String?,
   );
+}
+
+class DroidspacesConfig {
+  const DroidspacesConfig({
+    this.containerName = 'ubuntu',
+    this.user = '',
+    this.binaryPath = '/data/local/Droidspaces/bin/droidspaces',
+    this.workdir = '/root/workspace',
+  });
+
+  final String containerName;
+  final String user;
+  final String binaryPath;
+  final String workdir;
+
+  factory DroidspacesConfig.fromMap(Object? raw) {
+    if (raw is! Map) return const DroidspacesConfig();
+    return DroidspacesConfig(
+      containerName: (raw['containerName'] as String?)?.trim().isNotEmpty == true
+          ? (raw['containerName'] as String).trim()
+          : 'ubuntu',
+      user: (raw['user'] as String?)?.trim() ?? '',
+      binaryPath: (raw['binaryPath'] as String?)?.trim().isNotEmpty == true
+          ? (raw['binaryPath'] as String).trim()
+          : '/data/local/Droidspaces/bin/droidspaces',
+      workdir: (raw['workdir'] as String?)?.trim().isNotEmpty == true
+          ? (raw['workdir'] as String).trim()
+          : '/root/workspace',
+    );
+  }
+}
+
+class DroidspacesContainerInfo {
+  const DroidspacesContainerInfo({
+    required this.name,
+    this.os = '',
+    this.ip = '',
+    this.pid = 0,
+    this.uptime = '',
+    this.ramUsedKb = 0,
+  });
+
+  final String name;
+  final String os;
+  final String ip;
+  final int pid;
+  final String uptime;
+  final int ramUsedKb;
+
+  String get ramLabel {
+    if (ramUsedKb <= 0) return '';
+    final mb = (ramUsedKb / 1024).round();
+    return '${mb}MB';
+  }
+
+  static DroidspacesContainerInfo? fromMap(Object? raw) {
+    if (raw is! Map) return null;
+    final name = (raw['name'] as String?)?.trim() ?? '';
+    if (name.isEmpty) return null;
+    return DroidspacesContainerInfo(
+      name: name,
+      os: (raw['os'] as String?)?.trim() ?? '',
+      ip: (raw['ip'] as String?)?.trim() ?? '',
+      pid: (raw['pid'] as num?)?.toInt() ?? 0,
+      uptime: (raw['uptime'] as String?)?.trim() ?? '',
+      ramUsedKb: (raw['ramUsedKb'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class DroidspacesProbe {
+  const DroidspacesProbe({
+    this.suAvailable = false,
+    this.binaryFound = false,
+    this.containers = const [],
+    this.containerName = 'ubuntu',
+    this.containerRunning = false,
+    this.containerIp,
+    this.netHost = true,
+    this.engineInstalled = false,
+    this.engineVersion,
+    this.engineUpToDate = false,
+    this.error,
+  });
+
+  final bool suAvailable;
+  final bool binaryFound;
+  final List<DroidspacesContainerInfo> containers;
+  final String containerName;
+  final bool containerRunning;
+  final String? containerIp;
+  final bool netHost;
+  final bool engineInstalled;
+  final String? engineVersion;
+  final bool engineUpToDate;
+  final String? error;
+
+  static DroidspacesProbe? fromMap(Object? raw) {
+    if (raw is! Map) return null;
+    final list = <DroidspacesContainerInfo>[];
+    final rawContainers = raw['containers'];
+    if (rawContainers is List) {
+      for (final item in rawContainers) {
+        final parsed = DroidspacesContainerInfo.fromMap(item);
+        if (parsed != null) list.add(parsed);
+      }
+    }
+    return DroidspacesProbe(
+      suAvailable: raw['suAvailable'] == true,
+      binaryFound: raw['binaryFound'] == true,
+      containers: list,
+      containerName: (raw['containerName'] as String?)?.trim() ?? 'ubuntu',
+      containerRunning: raw['containerRunning'] == true,
+      containerIp: raw['containerIp'] as String?,
+      netHost: raw['netHost'] != false,
+      engineInstalled: raw['engineInstalled'] == true,
+      engineVersion: raw['engineVersion'] as String?,
+      engineUpToDate: raw['engineUpToDate'] == true,
+      error: raw['error'] as String?,
+    );
+  }
 }
 
 /// What "恢复上次正常的配置" would change in the main profile.
@@ -750,6 +892,29 @@ class RuntimeBridge {
   Future<void> setDirectEngine(bool enabled) => _methods.invokeMethod<void>('setDirectEngine', {'enabled': enabled});
   Future<void> setTawcEngine(bool enabled) => _methods.invokeMethod<void>('setTawcEngine', {'enabled': enabled});
   Future<void> setChrootEngine(bool enabled) => _methods.invokeMethod<void>('setChrootEngine', {'enabled': enabled});
+  Future<void> setDroidspacesEngine(bool enabled) =>
+      _methods.invokeMethod<void>('setDroidspacesEngine', {'enabled': enabled});
+
+  Future<DroidspacesConfig> setDroidspacesConfig({
+    String? containerName,
+    String? user,
+    String? binaryPath,
+    String? workdir,
+  }) async {
+    final map = await _methods.invokeMapMethod<Object?, Object?>('setDroidspacesConfig', {
+      if (containerName != null) 'containerName': containerName,
+      if (user != null) 'user': user,
+      if (binaryPath != null) 'binaryPath': binaryPath,
+      if (workdir != null) 'workdir': workdir,
+    });
+    return DroidspacesConfig.fromMap(map);
+  }
+
+  Future<DroidspacesProbe?> probeDroidspaces() async =>
+      DroidspacesProbe.fromMap(await _methods.invokeMapMethod<Object?, Object?>('probeDroidspaces'));
+
+  Future<DroidspacesProbe?> syncDroidspacesEngine({bool force = true}) async =>
+      DroidspacesProbe.fromMap(await _methods.invokeMapMethod<Object?, Object?>('syncDroidspacesEngine', {'force': force}));
 
   /// Output around the last failure, tokens masked.
   Future<List<String>> failureLog() async => (await _methods.invokeListMethod<String>('failureLog')) ?? const [];

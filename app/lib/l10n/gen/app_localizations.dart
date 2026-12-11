@@ -22748,6 +22748,138 @@ abstract class L10n {
   /// **'这次的启动参数 chroot 还不支持，暂用兼容启动'**
   String get phoneChrootUnsupported;
 
+  /// No description provided for @phoneDroidspacesEngine.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces 容器启动'**
+  String get phoneDroidspacesEngine;
+
+  /// No description provided for @phoneDroidspacesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'需 Root 与 Droidspaces，默认关闭，下次启动生效，与「直接启动」「tawcroot」「Root chroot」互斥。复用手机已运行的 Droidspaces 原生 Linux 容器，仅同步 DSH 运行时栈与配置，零 PRoot 损耗；启动失败会自动回退兼容启动。'**
+  String get phoneDroidspacesHint;
+
+  /// No description provided for @phoneDroidspacesFailedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces 容器启动失败（可能未授 Root、目标容器未运行或同步异常），已改用兼容启动。停止引擎后打开或先点下方「保存并探测」重试。'**
+  String get phoneDroidspacesFailedHint;
+
+  /// No description provided for @phoneDroidspacesUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'缺少系统 sh/tar 工具，当前设备无法启用 Droidspaces 启动。'**
+  String get phoneDroidspacesUnavailable;
+
+  /// No description provided for @phoneLaunchDroidspaces.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces 容器'**
+  String get phoneLaunchDroidspaces;
+
+  /// No description provided for @phoneDroidspacesLaunchFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces 容器未启动成功'**
+  String get phoneDroidspacesLaunchFailed;
+
+  /// No description provided for @phoneDroidspacesUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'这次的启动参数 Droidspaces 还不支持，暂用兼容启动'**
+  String get phoneDroidspacesUnsupported;
+
+  /// No description provided for @phoneDroidspacesConfigTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces 容器配置'**
+  String get phoneDroidspacesConfigTitle;
+
+  /// No description provided for @phoneDroidspacesContainerLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器名称'**
+  String get phoneDroidspacesContainerLabel;
+
+  /// No description provided for @phoneDroidspacesUserLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器内用户（留空默认 root）'**
+  String get phoneDroidspacesUserLabel;
+
+  /// No description provided for @phoneDroidspacesWorkdirLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认工作目录（容器内）'**
+  String get phoneDroidspacesWorkdirLabel;
+
+  /// No description provided for @phoneDroidspacesBinLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces CLI 路径'**
+  String get phoneDroidspacesBinLabel;
+
+  /// No description provided for @phoneDroidspacesProbeAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存并探测'**
+  String get phoneDroidspacesProbeAction;
+
+  /// No description provided for @phoneDroidspacesProbing.
+  ///
+  /// In zh, this message translates to:
+  /// **'探测中…'**
+  String get phoneDroidspacesProbing;
+
+  /// No description provided for @phoneDroidspacesSyncAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步引擎到容器'**
+  String get phoneDroidspacesSyncAction;
+
+  /// No description provided for @phoneDroidspacesSyncing.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步中…'**
+  String get phoneDroidspacesSyncing;
+
+  /// No description provided for @phoneDroidspacesSyncedNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'已将 DSH 引擎同步到 Droidspaces 容器'**
+  String get phoneDroidspacesSyncedNotice;
+
+  /// No description provided for @phoneDroidspacesSyncFailedNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步引擎到容器失败'**
+  String get phoneDroidspacesSyncFailedNotice;
+
+  /// No description provided for @phoneDroidspacesReadyStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器已就绪（引擎已同步）'**
+  String get phoneDroidspacesReadyStatus;
+
+  /// No description provided for @phoneDroidspacesNeedsSyncStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器运行中，待同步 DSH 引擎（启动时会自动同步）'**
+  String get phoneDroidspacesNeedsSyncStatus;
+
+  /// No description provided for @phoneDroidspacesNatWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前容器非 --net=host 模式，建议改为 host 网络以保证手机操控与登录桥接稳定。'**
+  String get phoneDroidspacesNatWarning;
+
+  /// No description provided for @phoneDroidspacesProbePrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击下方「保存并探测」检查本机 Droidspaces 容器'**
+  String get phoneDroidspacesProbePrompt;
+
   /// No description provided for @phoneActualLaunchMode.
   ///
   /// In zh, this message translates to:

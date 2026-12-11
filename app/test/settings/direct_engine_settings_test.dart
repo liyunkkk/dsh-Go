@@ -36,6 +36,39 @@ class _Bridge extends RuntimeBridge {
   final tawcChanges = <bool>[];
   @override
   Future<void> setTawcEngine(bool enabled) async => tawcChanges.add(enabled);
+
+  final droidspacesChanges = <bool>[];
+  @override
+  Future<void> setDroidspacesEngine(bool enabled) async => droidspacesChanges.add(enabled);
+
+  DroidspacesConfig? lastSavedConfig;
+  @override
+  Future<DroidspacesConfig> setDroidspacesConfig({
+    String? containerName,
+    String? user,
+    String? binaryPath,
+    String? workdir,
+  }) async {
+    final cfg = DroidspacesConfig(
+      containerName: containerName ?? 'ubuntu',
+      user: user ?? '',
+      binaryPath: binaryPath ?? '/data/local/Droidspaces/bin/droidspaces',
+      workdir: workdir ?? '/root/workspace',
+    );
+    lastSavedConfig = cfg;
+    return cfg;
+  }
+
+  DroidspacesProbe? probeResponse;
+  @override
+  Future<DroidspacesProbe?> probeDroidspaces() async => probeResponse;
+
+  int syncCalls = 0;
+  @override
+  Future<DroidspacesProbe?> syncDroidspacesEngine({bool force = true}) async {
+    syncCalls++;
+    return probeResponse;
+  }
 }
 
 void main() {
@@ -283,8 +316,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  Finder switchTileFinder(String title) =>
+      find.ancestor(of: find.text(title), matching: find.byType(SettingsSwitchTile));
+
   SettingsSwitchTile tawcTile(WidgetTester tester) =>
-      tester.widget<SettingsSwitchTile>(find.byType(SettingsSwitchTile).last);
+      tester.widget<SettingsSwitchTile>(switchTileFinder(lookupL10n(AppLocale.zhCN).phoneTawcEngine));
+
+  SettingsSwitchTile droidspacesTile(WidgetTester tester) =>
+      tester.widget<SettingsSwitchTile>(switchTileFinder(lookupL10n(AppLocale.zhCN).phoneDroidspacesEngine));
 
   testWidgets('tawcroot switch is off by default and turns on through the bridge', (tester) async {
     final bridge = _Bridge();
@@ -292,7 +331,7 @@ void main() {
     final l10n = lookupL10n(AppLocale.zhCN);
     expect(tawcTile(tester).value, isFalse);
     expect(tawcTile(tester).subtitle, l10n.phoneTawcHint);
-    await tester.tap(find.byType(Switch).last);
+    await tester.tap(find.descendant(of: switchTileFinder(l10n.phoneTawcEngine), matching: find.byType(Switch)));
     await tester.pumpAndSettle();
     expect(bridge.tawcChanges, [true]);
     expect(bridge.changes, isEmpty);
@@ -314,6 +353,83 @@ void main() {
     await tester.pumpAndSettle();
     expect(tawcTile(tester).subtitle, l10n.phoneTawcFailedHint);
     expect(tawcTile(tester).onChanged, isNotNull);
+  });
+
+  testWidgets('droidspaces switch toggles and shows container settings when enabled', (tester) async {
+    final l10n = lookupL10n(AppLocale.zhCN);
+    final bridge = _Bridge()
+      ..probeResponse = const DroidspacesProbe(
+        suAvailable: true,
+        binaryFound: true,
+        containerRunning: true,
+        engineInstalled: true,
+        engineUpToDate: true,
+        containers: [DroidspacesContainerInfo(name: 'ubuntu', os: 'Ubuntu 24.04')],
+      );
+    final runtime = _Runtime(const RuntimeStatus(phase: RuntimePhase.installed, droidspacesEngineAvailable: true));
+    await show(tester, runtime, bridge);
+    expect(droidspacesTile(tester).value, isFalse);
+    expect(find.text(l10n.phoneDroidspacesConfigTitle), findsNothing);
+    await tester.tap(find.descendant(of: switchTileFinder(l10n.phoneDroidspacesEngine), matching: find.byType(Switch)));
+    await tester.pumpAndSettle();
+    expect(bridge.droidspacesChanges, [true]);
+
+    runtime.update(
+      const RuntimeStatus(
+        phase: RuntimePhase.installed,
+        droidspacesEngineAvailable: true,
+        droidspacesEngineEnabled: true,
+        droidspacesProbe: DroidspacesProbe(
+          suAvailable: true,
+          binaryFound: true,
+          containerRunning: true,
+          netHost: false,
+          engineInstalled: true,
+          engineUpToDate: false,
+          containers: [DroidspacesContainerInfo(name: 'ubuntu', os: 'Ubuntu 24.04')],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.phoneDroidspacesConfigTitle), findsOneWidget);
+    expect(find.text(l10n.phoneDroidspacesNatWarning), findsOneWidget);
+  });
+
+  test('droidspaces status and probe parse cleanly from native map', () {
+    final status = RuntimeStatus.fromMap({
+      'phase': 'running',
+      'droidspacesEngineEnabled': true,
+      'droidspacesEngineAvailable': true,
+      'droidspacesEngineActive': true,
+      'currentExecutionMode': 'droidspaces',
+      'droidspacesConfig': {
+        'containerName': 'ubuntu',
+        'user': 'dev',
+        'binaryPath': '/data/local/Droidspaces/bin/droidspaces',
+        'workdir': '/root/workspace',
+      },
+      'droidspacesProbe': {
+        'suAvailable': true,
+        'binaryFound': true,
+        'containerName': 'ubuntu',
+        'containerRunning': true,
+        'containerIp': '127.0.0.1',
+        'netHost': true,
+        'engineInstalled': true,
+        'engineVersion': 'r15-test',
+        'engineUpToDate': true,
+        'containers': [
+          {'name': 'ubuntu', 'os': 'Ubuntu 24.04', 'ip': '', 'pid': 1234, 'ramUsedKb': 102400},
+        ],
+      },
+    });
+    expect(status.droidspacesEngineEnabled, isTrue);
+    expect(status.droidspacesEngineActive, isTrue);
+    expect(status.droidspacesConfig.containerName, 'ubuntu');
+    expect(status.droidspacesConfig.user, 'dev');
+    expect(status.droidspacesProbe?.containerRunning, isTrue);
+    expect(status.droidspacesProbe?.engineUpToDate, isTrue);
+    expect(status.droidspacesProbe?.containers.single.ramLabel, '100MB');
   });
 
   for (final locale in AppLocale.supported) {

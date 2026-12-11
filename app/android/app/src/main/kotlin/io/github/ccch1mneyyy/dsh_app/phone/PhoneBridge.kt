@@ -50,6 +50,7 @@ class PhoneBridge(
 ) {
     class EndWork(val reply: String, val finish: () -> Unit)
     @Volatile private var running = false
+    @Volatile private var extraAllowedUid: Int? = null
     private var local: LocalServerSocket? = null
     private var tcp: ServerSocket? = null
     private val open = Collections.synchronizedSet(HashSet<Closeable>())
@@ -78,8 +79,9 @@ class PhoneBridge(
 
     /** Binds a fresh abstract socket (and TCP when [withTcp]); returns what the relay needs. */
     @Synchronized
-    fun start(withTcp: Boolean): PhoneGuest.Endpoint {
+    fun start(withTcp: Boolean, extraAllowedUid: Int? = null): PhoneGuest.Endpoint {
         stop()
+        this.extraAllowedUid = extraAllowedUid
         val token = hex(32)
         var name: String? = null
         var lastError: Exception? = null
@@ -127,6 +129,7 @@ class PhoneBridge(
     fun stop() {
         if (!running && local == null && tcp == null) return
         running = false
+        extraAllowedUid = null
         endpoint = null
         local?.let { s ->
             // close() alone doesn't wake accept() on every Android version: shut the fd down first.
@@ -143,6 +146,9 @@ class PhoneBridge(
     }
 
     private fun current(token: String): Boolean = running && endpoint?.token == token
+
+    private fun isAllowedPeerUid(uid: Int): Boolean =
+        uid == Process.myUid() || (extraAllowedUid != null && uid == extraAllowedUid)
 
     private fun acceptLocal(s: LocalServerSocket, token: String) {
         while (current(token)) {
@@ -161,7 +167,7 @@ class PhoneBridge(
             } catch (_: Exception) {
                 -1
             }
-            if (uid != Process.myUid()) {
+            if (!isAllowedPeerUid(uid)) {
                 log("[dsh-app] phone bridge: refused a connection from uid $uid")
                 runCatching { sock.close() }
                 continue
@@ -183,7 +189,7 @@ class PhoneBridge(
                 return
             }
             val uid = loopbackPeerUid(sock.port, s.localPort)
-            if (uid != null && uid != Process.myUid()) {
+            if (uid != null && !isAllowedPeerUid(uid)) {
                 log("[dsh-app] phone bridge: refused a tcp connection from uid $uid")
                 runCatching { sock.close() }
                 continue

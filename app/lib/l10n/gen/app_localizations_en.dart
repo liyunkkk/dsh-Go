@@ -12891,6 +12891,78 @@ class L10nEn extends L10n {
       'This start’s settings aren’t supported by chroot yet, compatible launch for now';
 
   @override
+  String get phoneDroidspacesEngine => 'Droidspaces container launch';
+
+  @override
+  String get phoneDroidspacesHint =>
+      'Requires Root and Droidspaces; off by default and applies on the next start. Mutually exclusive with direct launch, tawcroot and Root chroot. Reuses an existing running Droidspaces native Linux container, syncing only DSH’s runtime stack and overlays with zero PRoot overhead. Falls back to compatible launch automatically on failure.';
+
+  @override
+  String get phoneDroidspacesFailedHint =>
+      'Droidspaces launch didn’t start (Root may be denied, target container stopped, or sync failed), so compatible launch is in use. Stop the engine and re-enable or probe below to retry.';
+
+  @override
+  String get phoneDroidspacesUnavailable =>
+      'Required system sh/tar tools are missing; Droidspaces launch is unavailable on this device.';
+
+  @override
+  String get phoneLaunchDroidspaces => 'Droidspaces container';
+
+  @override
+  String get phoneDroidspacesLaunchFailed => 'Droidspaces container failed to start';
+
+  @override
+  String get phoneDroidspacesUnsupported =>
+      'This start’s settings aren’t supported by Droidspaces yet, compatible launch for now';
+
+  @override
+  String get phoneDroidspacesConfigTitle => 'Droidspaces container settings';
+
+  @override
+  String get phoneDroidspacesContainerLabel => 'Container name';
+
+  @override
+  String get phoneDroidspacesUserLabel => 'Container user (blank for root)';
+
+  @override
+  String get phoneDroidspacesWorkdirLabel => 'Default working directory (in container)';
+
+  @override
+  String get phoneDroidspacesBinLabel => 'Droidspaces CLI path';
+
+  @override
+  String get phoneDroidspacesProbeAction => 'Save & probe';
+
+  @override
+  String get phoneDroidspacesProbing => 'Probing…';
+
+  @override
+  String get phoneDroidspacesSyncAction => 'Sync engine to container';
+
+  @override
+  String get phoneDroidspacesSyncing => 'Syncing…';
+
+  @override
+  String get phoneDroidspacesSyncedNotice => 'Synced DSH engine into Droidspaces container';
+
+  @override
+  String get phoneDroidspacesSyncFailedNotice => 'Failed to sync engine into container';
+
+  @override
+  String get phoneDroidspacesReadyStatus => 'Container ready (engine synced)';
+
+  @override
+  String get phoneDroidspacesNeedsSyncStatus => 'Container running; DSH engine will sync on start or below';
+
+  @override
+  String get phoneDroidspacesNatWarning =>
+      'Container is not in --net=host mode; --net=host is recommended for Phone Control and auth bridges.';
+
+  @override
+  String get phoneDroidspacesProbePrompt =>
+      'Tap "Save & probe" below to detect running Droidspaces containers';
+
+  @override
   String get phoneActualLaunchMode => 'Current launch';
 
   @override

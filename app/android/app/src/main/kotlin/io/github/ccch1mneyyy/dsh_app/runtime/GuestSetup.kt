@@ -162,6 +162,75 @@ object GuestSetup {
         return file
     }
 
+    /** Renders the managed $DSH_HOME/AGENTS.md body for the active runtime mode. */
+    fun renderAgentsMd(
+        rootfs: File,
+        phoneStorage: Boolean,
+        phoneControl: Boolean = false,
+        visualReplies: Boolean = true,
+        directEngine: Boolean = false,
+        droidspacesContainer: String? = null,
+        droidspacesWorkdir: String? = null,
+        nativeLocale: String = "zh-CN",
+    ): String {
+        val english = nativeLocale == "en"
+        val instructions = if (english) AGENTS_MD_EN else AGENTS_MD
+        val environment = when {
+            droidspacesContainer != null -> {
+                val dsEnv = if (english) {
+                    instructions.replace(
+                        DIRECT_ENVIRONMENT_FROM_EN,
+                        "native Droidspaces Linux container ($droidspacesContainer, root kernel namespaces, zero PRoot overhead)",
+                    )
+                } else {
+                    // l10n:keep agent prompt
+                    instructions.replace(
+                        "Ubuntu 24.04 环境里（proot，免 Root）",
+                        "Droidspaces 原生 Linux 容器（$droidspacesContainer，Root 内核命名空间，无 PRoot 损耗）里",
+                    )
+                }
+                val workdir = droidspacesWorkdir?.takeIf { it.startsWith("/") } ?: DroidspacesRuntime.DEFAULT_WORKDIR
+                dsEnv.replace("`/root/workspace`", "`$workdir`")
+            }
+            directEngine -> {
+                val directInstructions = if (english) {
+                    instructions.replace(DIRECT_ENVIRONMENT_FROM_EN, DIRECT_ENVIRONMENT_TO_EN)
+                } else {
+                    // l10n:keep agent prompt
+                    instructions.replace("Ubuntu 24.04 环境里（proot，免 Root）", "Ubuntu 24.04 运行环境里（引擎直接启动，bash/git/python/apt 工具仍经 proot）")
+                }
+                val pathNote = if (english) DIRECT_PATH_NOTE_EN else {
+                    // l10n:keep agent prompt
+                    "\n- 文件工具、会话目录、@ 引用、AGENTS 和 skills 使用同一个完整绝对路径；该路径在 shell 内也同名可见。旧的 `/root` 路径仍可用于文件工具。shell 的输出不改写，不要删除路径的前缀。\n"
+                }
+                directInstructions.replace("`/root/workspace`", "`${rootfs.canonicalPath}/root/workspace`") + pathNote
+            }
+            else -> instructions
+        }
+        return environment.replace(
+            "{STORAGE_LINE}",
+            if (phoneStorage) {
+                if (english) STORAGE_GRANTED_EN else {
+                    // l10n:keep agent prompt
+                    "用户已授权访问手机存储：手机内部存储挂载在 `/sdcard`（`/root/手机存储` 是它的快捷方式；相册在 `/sdcard/DCIM`，下载在 `/sdcard/Download`）。改动或删除用户文件前先说明并确认；给用户的产出文件放到 `/sdcard/Download/DSH-Go/`。"
+                }
+            } else {
+                if (english) STORAGE_UNAVAILABLE_EN else {
+                    // l10n:keep agent prompt
+                    "手机相册、下载等用户文件不在这个环境里，看不到；如需访问，请用户在 App 设置里打开「访问手机文件」。"
+                }
+            },
+        ) + (if (visualReplies) {
+            if (english) DSH_UI_SECTION_EN else DSH_UI_SECTION
+        } else "") + (if (phoneControl) {
+            if (english) PhoneGuest.AGENTS_SECTION_EN else PhoneGuest.AGENTS_SECTION
+        } else "") + (if (english) DIAGNOSTICS_SECTION_EN else DIAGNOSTICS_SECTION).replace(
+            "{PATH}",
+            if (directEngine) "${rootfs.canonicalPath}/root/.dsh/dsh-app/diagnostics.md"
+            else "\$DSH_HOME/dsh-app/diagnostics.md",
+        )
+    }
+
     /** Global DSH instructions ($DSH_HOME/AGENTS.md); left alone once the user removes the marker. */
     fun writeAgentsMd(
         rootfs: File,
@@ -179,42 +248,13 @@ object GuestSetup {
             val existing = source?.readText()
             if (Files.exists(file.toPath(), LinkOption.NOFOLLOW_LINKS) &&
                 existing?.startsWith(AGENTS_MARKER) != true) return
-            val english = nativeLocale == "en"
-            val instructions = if (english) AGENTS_MD_EN else AGENTS_MD
-            val environment = if (directEngine) {
-                val directInstructions = if (english) {
-                    instructions.replace(DIRECT_ENVIRONMENT_FROM_EN, DIRECT_ENVIRONMENT_TO_EN)
-                } else {
-                    // l10n:keep agent prompt
-                    instructions.replace("Ubuntu 24.04 环境里（proot，免 Root）", "Ubuntu 24.04 运行环境里（引擎直接启动，bash/git/python/apt 工具仍经 proot）")
-                }
-                val pathNote = if (english) DIRECT_PATH_NOTE_EN else {
-                    // l10n:keep agent prompt
-                    "\n- 文件工具、会话目录、@ 引用、AGENTS 和 skills 使用同一个完整绝对路径；该路径在 shell 内也同名可见。旧的 `/root` 路径仍可用于文件工具。shell 的输出不改写，不要删除路径的前缀。\n"
-                }
-                directInstructions.replace("`/root/workspace`", "`${rootfs.canonicalPath}/root/workspace`") + pathNote
-            } else instructions
-            val text = environment.replace(
-                "{STORAGE_LINE}",
-                if (phoneStorage) {
-                    if (english) STORAGE_GRANTED_EN else {
-                        // l10n:keep agent prompt
-                        "用户已授权访问手机存储：手机内部存储挂载在 `/sdcard`（`/root/手机存储` 是它的快捷方式；相册在 `/sdcard/DCIM`，下载在 `/sdcard/Download`）。改动或删除用户文件前先说明并确认；给用户的产出文件放到 `/sdcard/Download/DSH-Go/`。"
-                    }
-                } else {
-                    if (english) STORAGE_UNAVAILABLE_EN else {
-                        // l10n:keep agent prompt
-                        "手机相册、下载等用户文件不在这个环境里，看不到；如需访问，请用户在 App 设置里打开「访问手机文件」。"
-                    }
-                },
-            ) + (if (visualReplies) {
-                if (english) DSH_UI_SECTION_EN else DSH_UI_SECTION
-            } else "") + (if (phoneControl) {
-                if (english) PhoneGuest.AGENTS_SECTION_EN else PhoneGuest.AGENTS_SECTION
-            } else "") + (if (english) DIAGNOSTICS_SECTION_EN else DIAGNOSTICS_SECTION).replace(
-                "{PATH}",
-                if (directEngine) "${rootfs.canonicalPath}/root/.dsh/dsh-app/diagnostics.md"
-                else "\$DSH_HOME/dsh-app/diagnostics.md",
+            val text = renderAgentsMd(
+                rootfs = rootfs,
+                phoneStorage = phoneStorage,
+                phoneControl = phoneControl,
+                visualReplies = visualReplies,
+                directEngine = directEngine,
+                nativeLocale = nativeLocale,
             )
             file.parentFile?.mkdirs()
             // Read shared contents, but publish changes at their guest name.

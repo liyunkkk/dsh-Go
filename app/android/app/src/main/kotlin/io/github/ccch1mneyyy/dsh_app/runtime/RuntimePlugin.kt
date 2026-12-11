@@ -244,6 +244,37 @@ class RuntimePlugin :
                     result.error("launch_method_unavailable", error.message, null)
                 }
             }
+            "setDroidspacesEngine" -> {
+                try {
+                    controller.setDroidspacesEngine(call.argument<Boolean>("enabled") == true)
+                    result.success(null)
+                } catch (error: IllegalStateException) {
+                    result.error("launch_method_unavailable", error.message, null)
+                }
+            }
+            "setDroidspacesConfig" -> {
+                try {
+                    val cfg = controller.setDroidspacesConfig(
+                        containerName = call.argument<String>("containerName"),
+                        user = call.argument<String>("user"),
+                        binaryPath = call.argument<String>("binaryPath"),
+                        workdir = call.argument<String>("workdir"),
+                    )
+                    result.success(cfg.toMap())
+                } catch (error: IllegalArgumentException) {
+                    result.error("droidspaces_config_invalid", error.message, null)
+                }
+            }
+            "probeDroidspaces" -> {
+                controller.probeDroidspaces { probe -> result.success(probe) }
+            }
+            "syncDroidspacesEngine" -> {
+                val force = call.argument<Boolean>("force") != false
+                controller.syncDroidspacesEngine(force = force) { probe, error ->
+                    if (error == null) result.success(probe)
+                    else result.error("droidspaces_sync_failed", error.message, null)
+                }
+            }
             "failureLog" -> result.success(controller.failureLog())
             "batteryExempt" -> {
                 val pm = appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
