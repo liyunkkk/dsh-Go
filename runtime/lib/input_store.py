@@ -141,8 +141,8 @@ def inventory(repo, npm_locks=None, all_locks=False):
                 "source": lock_label(lock, repo) + ":packages[" + str(index) + "]",
                 "license": None, "license_note": "inspect archive copyright and corresponding source before redistribution",
             }, package["size"])
-    name = "proot-v" + values["PROOT_VERSION"] + ".zip"
-    pinned(name, ["https://github.com/termux/proot/archive/v" + values["PROOT_VERSION"] + ".zip"],
+    name = "proot-v" + values["PROOT_SOURCE_TAG"] + ".zip"
+    pinned(name, ["https://github.com/termux/proot/archive/v" + values["PROOT_SOURCE_TAG"] + ".zip"],
            "both", "proot_source_for_COPYING")
     uncovered = sorted(set(pins) - used_pins)
     if uncovered:
