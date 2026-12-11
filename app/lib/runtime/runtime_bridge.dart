@@ -905,10 +905,10 @@ class RuntimeBridge {
     String? workdir,
   }) async {
     final map = await _methods.invokeMapMethod<Object?, Object?>('setDroidspacesConfig', {
-      if (containerName != null) 'containerName': containerName,
-      if (user != null) 'user': user,
-      if (binaryPath != null) 'binaryPath': binaryPath,
-      if (workdir != null) 'workdir': workdir,
+      'containerName': ?containerName,
+      'user': ?user,
+      'binaryPath': ?binaryPath,
+      'workdir': ?workdir,
     });
     return DroidspacesConfig.fromMap(map);
   }
