@@ -21,6 +21,9 @@ internal class RuntimeServiceRecovery(
 
     val canRecreate: Boolean get() = hint != null
 
+    /** START was accepted, but its run has not yet captured the selected backend. */
+    @get:Synchronized val startPending: Boolean get() = requested != null && stopOwner != runStopOwner
+
     @Volatile var stopOwner: String = java.util.UUID.randomUUID().toString()
         private set
     @Volatile var runStopOwner: String = stopOwner

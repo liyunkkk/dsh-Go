@@ -3,6 +3,9 @@ package io.github.ccch1mneyyy.dsh_app.runtime
 /** A recovery write was refused before changing configuration. */
 internal class RuntimeNotStoppedException : IllegalStateException("runtime stop or cleanup incomplete")
 
+/** The selected container is not the App-private root that these maintenance tools operate on. */
+internal class DroidspacesLocalDataProtected : IllegalStateException("Switch back to the stopped built-in environment to manage its data")
+
 /**
  * Admission for the existing profile/config recovery writes. Call on the runtime
  * worker, which also owns the actual DshProcess creation and start. A later start
@@ -16,6 +19,7 @@ internal object RuntimeRecoveryGate {
         val hasProcess: Boolean,
         val safeRun: Boolean,
         val resetting: Boolean,
+        val privateRootProtected: Boolean = false,
     )
 
     fun check(
@@ -23,6 +27,7 @@ internal object RuntimeRecoveryGate {
         mainProfileOnly: Boolean,
         cleanup: () -> Boolean,
     ) {
+        if (state.privateRootProtected) throw DroidspacesLocalDataProtected()
         val (phase, hasProcess, safeRun, resetting) = state
         val safeProfile = mainProfileOnly && safeRun && hasProcess &&
             phase == RuntimeController.Phase.RUNNING && !resetting

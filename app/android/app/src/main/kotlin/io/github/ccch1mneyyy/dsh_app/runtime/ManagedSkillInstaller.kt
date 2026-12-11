@@ -294,8 +294,9 @@ internal class ManagedSkillQueue(
 
     fun submit(
         owner: ManagedSkillOwner, request: ManagedSkillRequest, root: File,
-        current: () -> Boolean, onDone: (Map<String, Any?>) -> Unit,
+        current: () -> Boolean,
         installAction: (File, ManagedSkillRequest, () -> Boolean) -> ManagedSkillOutcome = ManagedSkillInstaller::install,
+        onDone: (Map<String, Any?>) -> Unit,
     ) {
         val job = Job(owner, request, root, current, onDone, installAction)
         if (!job.current()) { respond(job, ManagedSkillOutcome(reason = "stale")); return }

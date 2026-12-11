@@ -19,6 +19,19 @@ class RuntimeServiceRecoveryTest {
         }
     }
 
+    @Test fun targetCannotChangeBetweenServiceRequestAndRunCapture() {
+        val recovery = Store().controller()
+        assertFalse(recovery.startPending)
+        recovery.request(RuntimeServiceRecovery.Snapshot(false, true), hasTemporaryEnvironment = true)
+        assertTrue(recovery.startPending)
+        recovery.beginRun()
+        assertFalse(recovery.startPending)
+        recovery.request(RuntimeServiceRecovery.Snapshot(true, false), hasTemporaryEnvironment = false)
+        assertTrue(recovery.startPending)
+        recovery.clear()
+        assertFalse(recovery.startPending)
+    }
+
     @Test fun systemRecreationRestoresBothNonDefaultOptions() {
         val store = Store()
         val original = store.controller()

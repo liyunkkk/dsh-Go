@@ -26,6 +26,20 @@ class RuntimeRecoveryGateTest {
         }
     }
 
+    @Test fun selectingAContainerNeverAdmitsALocalHomeWriteOrCleanup() {
+        for (phase in RuntimeController.Phase.values()) {
+            for (safe in listOf(false, true)) {
+                val state = RuntimeRecoveryGate.State(phase, phase == RuntimeController.Phase.RUNNING, safe, false,
+                    privateRootProtected = true)
+                var cleaned = false
+                assertThrows(DroidspacesLocalDataProtected::class.java) {
+                    RuntimeRecoveryGate.check(state, mainProfileOnly = true) { cleaned = true; true }
+                }
+                assertFalse(cleaned)
+            }
+        }
+    }
+
     @Test fun errorPhaseDoesNotReleaseAnExistingOwner() {
         val probe = Probe()
         assertThrows(RuntimeNotStoppedException::class.java) {

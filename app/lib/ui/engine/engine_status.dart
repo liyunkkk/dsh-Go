@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_bridge.dart';
@@ -75,6 +76,14 @@ class EngineStatusView {
     };
   }
 }
+
+/// Admission failures shared by launch settings and legacy rootfs actions.
+String runtimeActionError(L10n l10n, Object error, String fallback) => switch (error) {
+  PlatformException(code: 'droidspaces_local_data_protected') => l10n.phoneDroidspacesUnsupported,
+  PlatformException(code: 'runtime_not_stopped') => l10n.phoneSafeStopIncomplete,
+  PlatformException(code: 'droidspaces_config_invalid') => l10n.stateSettingsInvalidValue,
+  _ => fallback,
+};
 
 /// Turns a known native error into one human sentence; anything else is null
 /// (callers show their own line) and the raw text stays in the logs.

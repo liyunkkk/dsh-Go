@@ -7,6 +7,7 @@ import 'package:dsh_app/ui/settings/direct_engine_settings.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,8 +40,13 @@ class _Bridge extends RuntimeBridge {
 
   final droidspacesChanges = <bool>[];
   @override
-  Future<void> setDroidspacesEngine(bool enabled) async => droidspacesChanges.add(enabled);
+  Future<void> setDroidspacesEngine(bool enabled) async {
+    droidspacesChanges.add(enabled);
+    if (pending case final future?) await future.future;
+  }
 
+  int configWrites = 0;
+  Object? saveError;
   DroidspacesConfig? lastSavedConfig;
   @override
   Future<DroidspacesConfig> setDroidspacesConfig({
@@ -55,13 +61,19 @@ class _Bridge extends RuntimeBridge {
       binaryPath: binaryPath ?? '/data/local/Droidspaces/bin/droidspaces',
       workdir: workdir ?? '/root/workspace',
     );
+    configWrites++;
+    if (saveError case final error?) throw error;
     lastSavedConfig = cfg;
     return cfg;
   }
 
   DroidspacesProbe? probeResponse;
+  int probeCalls = 0;
   @override
-  Future<DroidspacesProbe?> probeDroidspaces() async => probeResponse;
+  Future<DroidspacesProbe?> probeDroidspaces() async {
+    probeCalls++;
+    return probeResponse;
+  }
 
   int syncCalls = 0;
   @override
@@ -100,7 +112,9 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    // A running container awaiting sync has a continuously pulsing status dot.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
   }
 
   SettingsSwitchTile tile(WidgetTester tester) =>
@@ -355,47 +369,174 @@ void main() {
     expect(tawcTile(tester).onChanged, isNotNull);
   });
 
-  testWidgets('droidspaces switch toggles and shows container settings when enabled', (tester) async {
-    final l10n = lookupL10n(AppLocale.zhCN);
-    final bridge = _Bridge()
-      ..probeResponse = const DroidspacesProbe(
-        suAvailable: true,
-        binaryFound: true,
-        containerRunning: true,
-        engineInstalled: true,
-        engineUpToDate: true,
-        containers: [DroidspacesContainerInfo(name: 'ubuntu', os: 'Ubuntu 24.04')],
-      );
+  final dsL10n = lookupL10n(AppLocale.zhCN);
+  const hostProbe = DroidspacesProbe(
+    containerName: 'first',
+    containerRunning: true,
+    netHost: true,
+    containers: [DroidspacesContainerInfo(name: 'first'), DroidspacesContainerInfo(name: 'second')],
+  );
+  RuntimeStatus dsState(RuntimePhase phase, {
+    DroidspacesConfig config = const DroidspacesConfig(containerName: 'first'),
+    DroidspacesProbe? probe = hostProbe,
+  }) => RuntimeStatus(
+    phase: phase,
+    directEngineAvailable: true,
+    droidspacesEngineAvailable: true,
+    droidspacesEngineEnabled: true,
+    droidspacesConfig: config,
+    droidspacesProbe: probe,
+  );
+
+  Finder dsSwitch() => find.descendant(of: switchTileFinder(dsL10n.phoneDroidspacesEngine), matching: find.byType(Switch));
+  FilledButton action(WidgetTester tester, String label) => tester.widget<FilledButton>(
+    find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is FilledButton)),
+  );
+
+  testWidgets('switching either way changes only the launch preference, never the saved target', (tester) async {
+    final bridge = _Bridge();
     final runtime = _Runtime(const RuntimeStatus(phase: RuntimePhase.installed, droidspacesEngineAvailable: true));
     await show(tester, runtime, bridge);
     expect(droidspacesTile(tester).value, isFalse);
-    expect(find.text(l10n.phoneDroidspacesConfigTitle), findsNothing);
-    await tester.tap(find.descendant(of: switchTileFinder(l10n.phoneDroidspacesEngine), matching: find.byType(Switch)));
-    await tester.pumpAndSettle();
+    expect(find.text(dsL10n.phoneDroidspacesConfigTitle), findsNothing);
+    await tester.ensureVisible(dsSwitch());
+    await tester.tap(dsSwitch());
+    await tester.pump();
     expect(bridge.droidspacesChanges, [true]);
 
-    runtime.update(
-      const RuntimeStatus(
-        phase: RuntimePhase.installed,
-        droidspacesEngineAvailable: true,
-        droidspacesEngineEnabled: true,
-        droidspacesProbe: DroidspacesProbe(
-          suAvailable: true,
-          binaryFound: true,
-          containerRunning: true,
-          netHost: false,
-          engineInstalled: true,
-          engineUpToDate: false,
-          containers: [DroidspacesContainerInfo(name: 'ubuntu', os: 'Ubuntu 24.04')],
-        ),
-      ),
+    runtime.update(dsState(RuntimePhase.installed));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250)); // The needs-sync dot keeps animating.
+    expect(find.text(dsL10n.phoneDroidspacesNeedsSyncStatus), findsOneWidget);
+    final staleSync = action(tester, dsL10n.phoneDroidspacesSyncAction).onPressed!;
+    bridge.pending = Completer<void>();
+    await tester.ensureVisible(dsSwitch());
+    await tester.tap(dsSwitch());
+    staleSync(); // A second callback arriving before the next frame cannot start a sync.
+    await tester.pump();
+    expect(droidspacesTile(tester).onChanged, isNull);
+    expect(tester.widgetList<TextField>(find.byType(TextField)).every((f) => f.enabled == false), isTrue);
+    expect(action(tester, dsL10n.phoneDroidspacesProbeAction).onPressed, isNull);
+    expect(action(tester, dsL10n.phoneDroidspacesSyncAction).onPressed, isNull);
+    bridge.pending!.complete();
+    runtime.update(const RuntimeStatus(phase: RuntimePhase.installed, droidspacesEngineAvailable: true));
+    await tester.pump();
+    expect(bridge.droidspacesChanges, [true, false]);
+    expect(bridge.configWrites, 0);
+    expect(bridge.syncCalls, 0);
+    expect(find.text(dsL10n.phoneDroidspacesConfigTitle), findsNothing);
+  });
+
+  testWidgets('probing a saved target keeps a draft; only Save writes the shared path', (tester) async {
+    final runtime = _Runtime(dsState(RuntimePhase.installed));
+    final bridge = _Bridge()..probeResponse = hostProbe;
+    await show(tester, runtime, bridge);
+    const shared = '/sdcard/Download/example 项目';
+    final workdir = find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == dsL10n.phoneDroidspacesWorkdirLabel);
+    final second = find.widgetWithText(ChoiceChip, 'second');
+    await tester.ensureVisible(second);
+    await tester.tap(second);
+    await tester.ensureVisible(workdir);
+    await tester.enterText(workdir, shared);
+    await tester.pump();
+    expect(action(tester, dsL10n.phoneDroidspacesSyncAction).onPressed, isNull);
+    action(tester, dsL10n.phoneDroidspacesProbeAction).onPressed!();
+    await tester.pump();
+    expect(bridge.probeCalls, 1);
+    expect(bridge.configWrites, 0);
+    expect(bridge.syncCalls, 0);
+    expect(tester.widget<TextField>(workdir).controller!.text, shared);
+
+    action(tester, dsL10n.commonSave).onPressed!();
+    await tester.pump();
+    expect(bridge.configWrites, 1);
+    expect(bridge.lastSavedConfig!.containerName, 'second');
+    expect(bridge.lastSavedConfig!.workdir, shared);
+    expect(bridge.probeCalls, 1);
+    expect(bridge.syncCalls, 0);
+    const newProbe = DroidspacesProbe(containerName: 'second', containerRunning: true, netHost: true);
+    bridge.probeResponse = const DroidspacesProbe(
+      containerName: 'second', containerRunning: true, netHost: true, engineUpToDate: true,
     );
-    await tester.pumpAndSettle();
-    expect(find.text(l10n.phoneDroidspacesConfigTitle), findsOneWidget);
-    expect(find.text(l10n.phoneDroidspacesNatWarning), findsOneWidget);
+    runtime.update(dsState(RuntimePhase.installed, config: bridge.lastSavedConfig!, probe: newProbe));
+    await tester.pump();
+    action(tester, dsL10n.phoneDroidspacesSyncAction).onPressed!();
+    await tester.pump();
+    expect(bridge.syncCalls, 1);
+    expect(bridge.configWrites, 1);
+  });
+
+  for (final phase in [RuntimePhase.installing, RuntimePhase.starting, RuntimePhase.running, RuntimePhase.stopping]) {
+    testWidgets('Droidspaces $phase permits a read-only probe, never a config write or sync', (tester) async {
+      final runtime = _Runtime(dsState(RuntimePhase.installed));
+      final bridge = _Bridge()..probeResponse = hostProbe;
+      await show(tester, runtime, bridge);
+      final staleSync = action(tester, dsL10n.phoneDroidspacesSyncAction).onPressed!;
+      final user = find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == dsL10n.phoneDroidspacesUserLabel);
+      await tester.ensureVisible(user);
+      await tester.enterText(user, 'dev');
+      await tester.pump();
+      final staleSave = action(tester, dsL10n.commonSave).onPressed!;
+      runtime.update(dsState(phase));
+      staleSave();
+      staleSync();
+      await tester.pump();
+      expect(droidspacesTile(tester).onChanged, isNull);
+      expect(tester.widgetList<TextField>(find.byType(TextField)).every((f) => f.enabled == false), isTrue);
+      expect(tester.widgetList<ChoiceChip>(find.byType(ChoiceChip)).every((c) => c.onSelected == null), isTrue);
+      expect(action(tester, dsL10n.commonSave).onPressed, isNull);
+      expect(action(tester, dsL10n.phoneDroidspacesSyncAction).onPressed, isNull);
+      action(tester, dsL10n.phoneDroidspacesProbeAction).onPressed!();
+      await tester.pump();
+      expect(bridge.probeCalls, 1);
+      expect(bridge.configWrites, 0);
+      expect(bridge.syncCalls, 0);
+      expect(bridge.droidspacesChanges, isEmpty);
+    });
+  }
+
+  testWidgets('a native busy refusal keeps the draft and never syncs', (tester) async {
+    final bridge = _Bridge()..saveError = PlatformException(code: 'runtime_not_stopped');
+    await show(tester, _Runtime(dsState(RuntimePhase.installed)), bridge);
+    final second = find.widgetWithText(ChoiceChip, 'second');
+    await tester.ensureVisible(second);
+    await tester.tap(second);
+    await tester.pump();
+    action(tester, dsL10n.commonSave).onPressed!();
+    await tester.pump();
+    expect(find.text(dsL10n.phoneSafeStopIncomplete), findsOneWidget);
+    expect(bridge.lastSavedConfig, isNull);
+    expect(bridge.syncCalls, 0);
+    expect(tester.widget<ChoiceChip>(second).selected, isTrue);
+    expect(action(tester, dsL10n.commonSave).onPressed, isNotNull);
+  });
+
+  testWidgets('non-host networking never reports a ready target or offers sync', (tester) async {
+    const nat = DroidspacesProbe(containerName: 'first', containerRunning: true, netHost: false, engineUpToDate: true);
+    final bridge = _Bridge()..probeResponse = nat;
+    await show(tester, _Runtime(dsState(RuntimePhase.installed, probe: nat)), bridge);
+    expect(find.text(dsL10n.phoneDroidspacesNatWarning), findsOneWidget);
+    expect(find.text(dsL10n.phoneDroidspacesReadyStatus), findsNothing);
+    expect(action(tester, dsL10n.phoneDroidspacesSyncAction).onPressed, isNull);
+    expect(bridge.syncCalls, 0);
+  });
+
+  testWidgets('a failed container stays selected and can be explicitly switched off', (tester) async {
+    final runtime = _Runtime(const RuntimeStatus(
+      phase: RuntimePhase.error,
+      droidspacesEngineAvailable: true,
+      droidspacesEngineEnabled: true,
+      directEngineFallbackReason: 'droidspacesFailed',
+    ));
+    await show(tester, runtime, _Bridge());
+    expect(droidspacesTile(tester).subtitle, dsL10n.phoneDroidspacesFailedHint);
+    expect(droidspacesTile(tester).value, isTrue);
+    expect(droidspacesTile(tester).onChanged, isNotNull);
+    expect(find.text(dsL10n.phoneDroidspacesConfigTitle), findsOneWidget);
   });
 
   test('droidspaces status and probe parse cleanly from native map', () {
+    expect(DroidspacesProbe.fromMap({'containerRunning': true})?.netHost, isFalse);
     final status = RuntimeStatus.fromMap({
       'phase': 'running',
       'droidspacesEngineEnabled': true,

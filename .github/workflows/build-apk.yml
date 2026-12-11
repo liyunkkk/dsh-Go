@@ -6,13 +6,14 @@ permissions:
 on:
   workflow_dispatch:
   push:
-    branches: [work-only]
+    branches: [work-only, feat/droidspaces-runtime]
 
 jobs:
   apk:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
+      APK_TRACK: ${{ github.ref == 'refs/heads/feat/droidspaces-runtime' && 'droidspaces-runtime' || 'work-only' }}
       DSH_TEST_FONT_DIR: /usr/share/fonts/opentype/noto
       NOTO_CJK_VERSION: 1:20230817+repack1-3
       DSH_MAVEN_MIRRORS: 0 # The Aliyun mirrors are slow and unreliable from a US runner.
@@ -41,6 +42,12 @@ jobs:
           flutter-version: '3.47.7'
           channel: stable
 
+      - name: Set up Node for isolated container fixtures
+        if: env.APK_TRACK == 'droidspaces-runtime'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+
       - name: Accept Android licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
 
@@ -61,23 +68,72 @@ jobs:
       - name: Install toolchain deps
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq zstd file gpgv "fonts-noto-cjk=$NOTO_CJK_VERSION" "fonts-noto-cjk-extra=$NOTO_CJK_VERSION"
+          sudo apt-get install -y -qq zstd file gpgv node-js-yaml "fonts-noto-cjk=$NOTO_CJK_VERSION" "fonts-noto-cjk-extra=$NOTO_CJK_VERSION"
           for face in Light Regular Bold; do test -s "$DSH_TEST_FONT_DIR/NotoSansCJK-$face.ttc"; done
 
-      - name: Check work-only sources and Agent smoke tests
+      - name: Check work-only sources and build gates
         run: |
           python3 app/tool/l10n_merge.py --check
           python3 app/tool/guide_sync.py --check
           python3 -m unittest discover -s tooling -p test_work_only_apk.py -q
           python3 -m unittest discover -s tooling -p test_build_apk_runtime.py -q
-          (
-            cd app
-            flutter pub get --enforce-lockfile
+
+      - name: Resolve locked packages and generate Flutter localizations
+        working-directory: app
+        run: |
+          flutter pub get --enforce-lockfile
+          if [[ "$APK_TRACK" == droidspaces-runtime ]]; then
+            python3 tool/l10n_merge.py  # merge ARB parts and run flutter gen-l10n
+          else
             flutter gen-l10n
-            flutter analyze --no-pub
-            flutter test --no-pub --reporter expanded test/modes/mode_switch_test.dart test/speech/call_requests_test.dart
-          )
-          git diff --exit-code -- app/lib/l10n app/pubspec.lock
+          fi
+
+      # Publish only generator outputs, before analysis or a stale-file gate can fail.
+      - name: Upload official localization files for write-back
+        if: env.APK_TRACK == 'droidspaces-runtime'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsh-go-droidspaces-l10n-${{ github.sha }}
+          path: |
+            app/lib/l10n/app_en.arb
+            app/lib/l10n/app_zh.arb
+            app/lib/l10n/gen/*.dart
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Require tracked catalogs, generated Dart and dependency lock to match
+        run: git diff --exit-code -- app/lib/l10n app/pubspec.lock
+
+      - name: Analyze and run Flutter smoke tests
+        working-directory: app
+        run: |
+          tests=(test/modes/mode_switch_test.dart test/speech/call_requests_test.dart)
+          if [[ "$APK_TRACK" == droidspaces-runtime ]]; then
+            tests+=(test/settings/direct_engine_settings_test.dart test/engine/engine_screen_actions_test.dart test/engine/file_sharing_ui_test.dart test/safe_mode/safe_mode_widgets_test.dart test/workspace/workspace_flows_test.dart)
+          fi
+          flutter analyze --no-pub
+          flutter test --no-pub --reporter expanded "${tests[@]}"
+
+      - name: Run startup policy probes
+        if: env.APK_TRACK == 'droidspaces-runtime'
+        run: python3 runtime/tests/direct/startup-policy.py --output "$RUNNER_TEMP/startup-policy"
+
+      - name: Set up Gradle for Android JVM tests
+        if: env.APK_TRACK == 'droidspaces-runtime'
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1, as in ci.yml
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Run Droidspaces, managed-skill and runtime controller JVM tests
+        if: env.APK_TRACK == 'droidspaces-runtime'
+        working-directory: app/android
+        run: |
+          printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > local.properties
+          pkg=io.github.ccch1mneyyy.dsh_app.runtime
+          gradle --stacktrace :app:testArm64DebugUnitTest --tests "$pkg.*" --tests "io.github.ccch1mneyyy.dsh_app.phone.DiagnosticsToolTest" -x :app:compileFlutterBuildArm64Debug
+          for suite in DroidspacesRuntimeTest DroidspacesDeploymentTest ManagedSkillInstallerTest RuntimeRecoveryGateTest RuntimeServiceRecoveryTest; do
+            test -s "../build/app/test-results/testArm64DebugUnitTest/TEST-$pkg.$suite.xml"
+          done
 
       - name: Build runtime (arm64-v8a)
         run: bash runtime/build-runtime.sh arm64-v8a
@@ -100,7 +156,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: dsh-go-work-only-arm64
+          name: dsh-go-${{ env.APK_TRACK }}-arm64
           path: ${{ runner.temp }}/work-only-apk/
           if-no-files-found: error
           compression-level: 0

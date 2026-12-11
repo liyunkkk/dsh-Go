@@ -106,7 +106,7 @@ class _RootMaintenanceBannerState extends ConsumerState<RootMaintenanceBanner> {
                         TextButton(
                           key: const ValueKey('root-maintenance-banner-open'),
                           style: buttonStyle,
-                          onPressed: _busy
+                          onPressed: _busy || status.droidspacesSelectedOrActive
                               ? null
                               : () => unawaited(FileSharingActions.openExternalFiles(context, scope: 'rootfs')),
                           child: Text(l10n.fileSharingBannerOpen),

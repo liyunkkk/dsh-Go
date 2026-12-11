@@ -31,6 +31,10 @@ object Os {
         return Stat(if (pid in foreignUid) android.os.Process.myUid() + 1 else uid)
     }
 
+    fun getuid(): Int = android.os.Process.myUid()
+    fun getgid(): Int = Files.getAttribute(Path.of("/proc/self"), "unix:gid") as Int
+    fun chmod(path: String, mode: Int) { Files.setAttribute(Path.of(path), "unix:mode", mode) }
+
     fun readlink(path: String): String = Files.readSymbolicLink(Path.of(path)).toString()
 
     fun kill(pid: Int, signal: Int) {

@@ -51,6 +51,12 @@ You can add DSH to this phone anytime: tap **Install runtime** on the engine pag
 - **Logs**: the engine's live output.
 - **Background running** and **Diagnostics**: see [FAQ](11-faq.md).
 
+### Android work-only edition: before switching to Droidspaces
+
+Selecting Droidspaces changes the engine and its data home. It does not migrate, synchronize or erase anything in the built-in user's home. Existing conversations, attachments, plugins and private workspaces remain there. Stop active work before switching; selecting the old backend again lets you use its old data. A mounted project directory is the same set of files only if both engines can access the same path. Adding that existing directory does not copy your project. Do not reset, uninstall or clear app data to look for missing conversations.
+
+For a later migration, keep a verifiable private backup outside both engines first. Share → Entire conversation → File makes a `.dshgo` for playback and continuation from a transcript, not a restoration of the original ID, running tools or all attachments. Encrypted chat backups on the Remote hosts page require a Remote connection with export/import capabilities; this is not a one-click full local migration. For complete history, attachments and private workspace files, stop both writers, copy to an empty destination with a compatible engine, verify the copy and keep the original. Reuse shared source directories at their existing paths; system-protected credentials may require signing in again.
+
 ## Updates and installed tools
 
 Normal engine updates replace only app-managed engine components, without rebuilding your Linux system. Apt tools such as gh, npm global packages in their default location, Python/pip packages, settings and workspaces stay. Bundled DSH, Node, pnpm, the bridge and their dedicated directories remain app-managed; do not install your own software there. A Node version change may still require rebuilding third-party native extensions: preserving files does not guarantee extension compatibility.

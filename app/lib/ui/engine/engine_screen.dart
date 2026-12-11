@@ -207,13 +207,18 @@ class EngineScreen extends ConsumerWidget {
                 ),
                 InfoRow(label: l10n.phoneEngineArchitecture, value: status.abi ?? '—', mono: true),
                 ...engineCapabilityRows(l10n, ref.watch(runtimeCapabilitiesProvider).value),
+                if (status.droidspacesSelectedOrActive)
+                  SettingsTile(
+                    title: '${l10n.phoneDroidspacesEngine} · ${status.droidspacesConfig.containerName}',
+                    subtitle: l10n.phoneDroidspacesHint,
+                  ),
               ],
             ),
             // Host-side SAF directory sharing & rootfs maintenance mode (works even if rootfs won't boot).
             const FileSharingSettings(),
             // A way around a broken index, next to the other ways out of trouble.
             if (!missing) const WorkspaceRecoverySettings(),
-            if (!missing)
+            if (state.loaded && !missing && !status.droidspacesSelectedOrActive)
               SettingsSection(
                 children: [
                   _ResetRow(enabled: !status.phase.isBusy && !status.rootMaintenanceEnabled),
@@ -407,7 +412,7 @@ class _ResetRow extends ConsumerWidget {
       context: context,
       builder: (_) => _ResetDialog(harmony: harmony),
     );
-    if (keep == null || !context.mounted) return;
+    if (keep == null || !context.mounted || ref.read(localRuntimeProvider).status.droidspacesSelectedOrActive) return;
     Feel.thud();
     if (harmony) return resetOnHarmony(context, ref, keep);
     final navigator = Navigator.of(context);
@@ -416,8 +421,8 @@ class _ResetRow extends ConsumerWidget {
       await ref.read(localRuntimeProvider.notifier).resetKeeping(keep);
       // The root gate shows setup again once the phase reads notInstalled.
       navigator.popUntil((r) => r.isFirst);
-    } catch (_) {
-      messenger?.showSnackBar(SnackBar(content: Text(l10n.phoneEngineResetFailed)));
+    } catch (error) {
+      messenger?.showSnackBar(SnackBar(content: Text(runtimeActionError(l10n, error, l10n.phoneEngineResetFailed))));
     }
   }
 

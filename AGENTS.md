@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## AGY 工作区：编译只在云端
+
+本分支在手机上的 AGY 工作区只编辑源文件、检查 diff/语法和准备 Git 提交。APK、Flutter、Gradle、Kotlin/JVM 探针（包括合成夹具）和正式测试全部交给 GitHub Actions；即使本机已有 JDK、kotlinc、Gradle 缓存或 Flutter SDK，也不在手机上编译或运行这些测试。不得为验证而启动/停止实际容器或触碰现有对话数据。
+
 dsh-Go 是 DeepSeek Harness 的手机应用：Flutter 原生界面 + 纯 Dart 客户端 + 打过补丁的 DSH 引擎运行时。Android 版在 PRoot 里运行 `dsh web`；鸿蒙版共用同一套 Dart，宿主是 ArkTS（`app/ohos/`），引擎跑在 App 进程内的 Node 里（`runtime/ohos/`，见 [docs/architecture.md §3B](docs/architecture.md)）。改动前先读 [CONTRIBUTING.md](CONTRIBUTING.md)（贡献与验证契约）与 [docs/architecture.md](docs/architecture.md)。
 
 ## 仓库布局

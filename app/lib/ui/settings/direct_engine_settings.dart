@@ -6,6 +6,7 @@ import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../common/brief_notice.dart';
 import '../common/status_chip.dart';
+import '../engine/engine_status.dart' show runtimeActionError;
 import '../phone/trace/phone_trace_page.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -24,7 +25,22 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
   bool _saving = false;
   bool _probingDroidspaces = false;
   bool _syncingDroidspaces = false;
-  bool _dsInitialized = false;
+  (String, String, String, String)? _savedFields;
+
+  bool get _busy => _saving || _probingDroidspaces || _syncingDroidspaces;
+  bool _canWrite(LocalRuntimeState runtime) =>
+      runtime.loaded &&
+      !runtime.status.phase.isBusy &&
+      runtime.status.phase != RuntimePhase.running &&
+      runtime.status.currentExecutionMode == null &&
+      !_busy;
+
+  bool get _unsaved => _savedFields != (
+    _dsContainerCtrl.text.trim(),
+    _dsUserCtrl.text.trim(),
+    _dsWorkdirCtrl.text.trim(),
+    _dsBinCtrl.text.trim(),
+  );
 
   final _dsContainerCtrl = TextEditingController();
   final _dsUserCtrl = TextEditingController();
@@ -40,9 +56,18 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
     super.dispose();
   }
 
-  void _syncDroidspacesFields(DroidspacesConfig cfg, bool loaded) {
-    if (_dsInitialized || !loaded) return;
-    _dsInitialized = true;
+  void _syncDroidspacesFields(DroidspacesConfig cfg, bool show) {
+    if (!show) {
+      _savedFields = null;
+      return;
+    }
+    final fields = (cfg.containerName, cfg.user, cfg.workdir, cfg.binaryPath);
+    if (_savedFields == fields) return; // A new probe or phase leaves the draft alone.
+    _savedFields = fields;
+    _displayConfig(cfg);
+  }
+
+  void _displayConfig(DroidspacesConfig cfg) {
     _dsContainerCtrl.text = cfg.containerName;
     _dsUserCtrl.text = cfg.user;
     _dsWorkdirCtrl.text = cfg.workdir;
@@ -56,11 +81,11 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final dsh = DshColors.of(context);
-    _syncDroidspacesFields(status.droidspacesConfig, runtime.loaded);
+    _syncDroidspacesFields(status.droidspacesConfig, runtime.loaded && status.droidspacesEngineEnabled);
 
     final stopped = !status.phase.isBusy && status.phase != RuntimePhase.running;
-    final enabled =
-        runtime.loaded && stopped && !_saving && (status.directEngineAvailable || status.directEngineEnabled);
+    final writable = _canWrite(runtime);
+    final enabled = writable && (status.directEngineAvailable || status.directEngineEnabled);
     // Safe mode launches compatibly by design: not a sign the runtime needs it.
     // After Direct failed to launch, native reports the switch off until the
     // user turns it on again (a new try).
@@ -78,8 +103,7 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
         !fallback.startsWith('chroot') &&
         !fallback.startsWith('droidspaces');
     final tawcFailed = fallback == 'tawcrootFailed';
-    final tawcEnabled =
-        runtime.loaded && stopped && !_saving && (status.tawcEngineAvailable || status.tawcEngineEnabled);
+    final tawcEnabled = writable && (status.tawcEngineAvailable || status.tawcEngineEnabled);
     final tawcHint = !status.tawcEngineAvailable
         ? l10n.phoneTawcUnavailable
         : tawcFailed && !status.tawcEngineEnabled
@@ -92,8 +116,7 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
         ? l10n.phoneDirectSafeHint
         : l10n.phoneTawcHint;
     final chrootFailed = fallback == 'chrootFailed';
-    final chrootEnabled =
-        runtime.loaded && stopped && !_saving && (status.chrootEngineAvailable || status.chrootEngineEnabled);
+    final chrootEnabled = writable && (status.chrootEngineAvailable || status.chrootEngineEnabled);
     final chrootHint = !status.chrootEngineAvailable
         ? l10n.phoneChrootUnavailable
         : chrootFailed && !status.chrootEngineEnabled
@@ -105,19 +128,13 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
         : status.inSafeMode
         ? l10n.phoneDirectSafeHint
         : l10n.phoneChrootHint;
-    final dsFailed = fallback == 'droidspacesFailed';
-    final dsEnabled =
-        runtime.loaded && stopped && !_saving && (status.droidspacesEngineAvailable || status.droidspacesEngineEnabled);
+    final dsEnabled = writable && (status.droidspacesEngineAvailable || status.droidspacesEngineEnabled);
     final dsHint = !status.droidspacesEngineAvailable
         ? l10n.phoneDroidspacesUnavailable
-        : dsFailed && !status.droidspacesEngineEnabled
+        : fallback == 'droidspacesFailed'
         ? l10n.phoneDroidspacesFailedHint
-        : status.droidspacesEngineEnabled && fallback != null && fallback != 'safeRecovery'
-        ? l10n.phoneDirectCompatibleHint
         : !stopped
         ? l10n.phoneDirectStopFirst
-        : status.inSafeMode
-        ? l10n.phoneDirectSafeHint
         : l10n.phoneDroidspacesHint;
     final hint = !status.directEngineAvailable
         ? l10n.phoneDirectNeedsRuntime
@@ -131,18 +148,13 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
         ? l10n.phoneDirectSafeHint
         : l10n.phoneDirectHint;
 
-    final probe = status.droidspacesProbe;
+    final probe = _probeFor(status);
+    final probeText = _probeText(l10n, probe);
     final dsStatusTone = switch (probe) {
+      final p? when p.containerRunning && !p.netHost || p.error?.isNotEmpty == true => StatusTone.warn,
       final p? when p.containerRunning && p.engineUpToDate => StatusTone.ok,
       final p? when p.containerRunning => StatusTone.busy,
-      final p? when p.error != null => StatusTone.warn,
       _ => StatusTone.idle,
-    };
-    final dsStatusText = switch (probe) {
-      final p? when p.containerRunning && p.engineUpToDate => l10n.phoneDroidspacesReadyStatus,
-      final p? when p.containerRunning => l10n.phoneDroidspacesNeedsSyncStatus,
-      final p? when p.error != null && p.error!.isNotEmpty => p.error!,
-      _ => l10n.phoneDroidspacesProbePrompt,
     };
 
     return SettingsSection(
@@ -158,31 +170,31 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
           SettingsTile(
             title: l10n.phoneReturnCompatible,
             subtitle: stopped ? null : l10n.phoneDirectStopFirst,
-            onTap: enabled ? () => _change(false) : null,
+            onTap: enabled ? () => _setMethod((bridge) => bridge.setDirectEngine(false)) : null,
           ),
         SettingsSwitchTile(
           title: l10n.phoneDirectEngine,
           subtitle: hint,
           value: status.directEngineEnabled,
-          onChanged: enabled ? _change : null,
+          onChanged: enabled ? (v) => _setMethod((bridge) => bridge.setDirectEngine(v)) : null,
         ),
         SettingsSwitchTile(
           title: l10n.phoneTawcEngine,
           subtitle: tawcHint,
           value: status.tawcEngineEnabled,
-          onChanged: tawcEnabled ? _changeTawc : null,
+          onChanged: tawcEnabled ? (v) => _setMethod((bridge) => bridge.setTawcEngine(v)) : null,
         ),
         SettingsSwitchTile(
           title: l10n.phoneChrootEngine,
           subtitle: chrootHint,
           value: status.chrootEngineEnabled,
-          onChanged: chrootEnabled ? _changeChroot : null,
+          onChanged: chrootEnabled ? (v) => _setMethod((bridge) => bridge.setChrootEngine(v)) : null,
         ),
         SettingsSwitchTile(
           title: l10n.phoneDroidspacesEngine,
           subtitle: dsHint,
           value: status.droidspacesEngineEnabled,
-          onChanged: dsEnabled ? _changeDroidspaces : null,
+          onChanged: dsEnabled ? (v) => _setMethod((bridge) => bridge.setDroidspacesEngine(v)) : null,
         ),
         if (status.droidspacesEngineEnabled)
           Padding(
@@ -201,7 +213,7 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        dsStatusText,
+                        _unsaved ? '${status.droidspacesConfig.containerName} · $probeText' : probeText,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: dsStatusTone == StatusTone.ok
                               ? dsh.success
@@ -212,13 +224,6 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
                     ),
                   ],
                 ),
-                if (probe != null && probe.containerRunning && !probe.netHost) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    l10n.phoneDroidspacesNatWarning,
-                    style: theme.textTheme.bodySmall?.copyWith(color: dsh.warning, height: 1.4),
-                  ),
-                ],
                 if (probe != null && probe.containers.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Wrap(
@@ -231,13 +236,15 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
                             '${c.name}${c.os.isNotEmpty ? ' · ${c.os}' : ''}${c.ramLabel.isNotEmpty ? ' · ${c.ramLabel}' : ''}',
                           ),
                           selected: _dsContainerCtrl.text.trim() == c.name,
-                          onSelected: (_) => setState(() => _dsContainerCtrl.text = c.name),
+                          onSelected: writable ? (_) => setState(() => _dsContainerCtrl.text = c.name) : null,
                         ),
                     ],
                   ),
                 ],
                 const SizedBox(height: 12),
                 TextField(
+                  enabled: writable,
+                  onChanged: (_) => setState(() {}),
                   controller: _dsContainerCtrl,
                   decoration: InputDecoration(
                     labelText: l10n.phoneDroidspacesContainerLabel,
@@ -246,6 +253,8 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
                 ),
                 const SizedBox(height: 10),
                 TextField(
+                  enabled: writable,
+                  onChanged: (_) => setState(() {}),
                   controller: _dsUserCtrl,
                   decoration: InputDecoration(
                     labelText: l10n.phoneDroidspacesUserLabel,
@@ -254,6 +263,8 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
                 ),
                 const SizedBox(height: 10),
                 TextField(
+                  enabled: writable,
+                  onChanged: (_) => setState(() {}),
                   controller: _dsWorkdirCtrl,
                   decoration: InputDecoration(
                     labelText: l10n.phoneDroidspacesWorkdirLabel,
@@ -262,6 +273,8 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
                 ),
                 const SizedBox(height: 10),
                 TextField(
+                  enabled: writable,
+                  onChanged: (_) => setState(() {}),
                   controller: _dsBinCtrl,
                   decoration: InputDecoration(
                     labelText: l10n.phoneDroidspacesBinLabel,
@@ -269,32 +282,23 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Row(
+                Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    Expanded(
-                      child: FilledButton.tonalIcon(
-                        onPressed: _probingDroidspaces || _syncingDroidspaces ? null : _saveAndProbeDroidspaces,
-                        icon: const Icon(AppIcons.refresh, size: 16),
-                        label: Text(
-                          _probingDroidspaces ? l10n.phoneDroidspacesProbing : l10n.phoneDroidspacesProbeAction,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
+                    FilledButton.tonal(
+                      onPressed: writable && _unsaved ? _saveDroidspacesConfig : null,
+                      child: Text(l10n.commonSave),
                     ),
-                    Expanded(
-                      child: FilledButton.tonalIcon(
-                        onPressed: _syncingDroidspaces || _probingDroidspaces || !stopped
-                            ? null
-                            : _syncEngineToDroidspaces,
-                        icon: const Icon(AppIcons.download, size: 16),
-                        label: Text(
-                          _syncingDroidspaces ? l10n.phoneDroidspacesSyncing : l10n.phoneDroidspacesSyncAction,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
+                    FilledButton.tonalIcon(
+                      onPressed: runtime.loaded && !_busy ? _probeDroidspaces : null,
+                      icon: const Icon(AppIcons.refresh, size: 16),
+                      label: Text(_probingDroidspaces ? l10n.phoneDroidspacesProbing : l10n.phoneDroidspacesProbeAction),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: writable && !_unsaved && _supportsSync(probe) ? _syncEngineToDroidspaces : null,
+                      icon: const Icon(AppIcons.download, size: 16),
+                      label: Text(_syncingDroidspaces ? l10n.phoneDroidspacesSyncing : l10n.phoneDroidspacesSyncAction),
                     ),
                   ],
                 ),
@@ -305,92 +309,95 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
     );
   }
 
-  Future<void> _changeDroidspaces(bool value) async {
-    setState(() => _saving = true);
-    try {
-      await ref.read(runtimeBridgeProvider).setDroidspacesEngine(value);
-    } catch (_) {
-      if (mounted) showBriefNotice(context, context.l10n.phoneDirectChangeFailed);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+  DroidspacesProbe? _probeFor(RuntimeStatus status) {
+    final probe = status.droidspacesProbe;
+    return probe?.containerName == status.droidspacesConfig.containerName ? probe : null;
   }
 
-  Future<void> _saveAndProbeDroidspaces() async {
-    setState(() => _probingDroidspaces = true);
+  String _probeText(L10n l10n, DroidspacesProbe? probe) => switch (probe) {
+    final p? when p.error?.isNotEmpty == true && p.containerRunning && !p.netHost =>
+      '${p.error}\n${l10n.phoneDroidspacesNatWarning}',
+    final p? when p.error?.isNotEmpty == true => p.error!,
+    final p? when p.containerRunning && !p.netHost => l10n.phoneDroidspacesNatWarning,
+    final p? when p.containerRunning && p.engineUpToDate => l10n.phoneDroidspacesReadyStatus,
+    final p? when p.containerRunning => l10n.phoneDroidspacesNeedsSyncStatus,
+    _ => l10n.phoneDroidspacesProbePrompt,
+  };
+
+  bool _supportsSync(DroidspacesProbe? probe) =>
+      probe != null && probe.containerRunning && probe.netHost && probe.error?.isNotEmpty != true;
+
+  Future<void> _saveDroidspacesConfig() async {
+    final runtime = ref.read(localRuntimeProvider);
+    if (!_canWrite(runtime) || !runtime.status.droidspacesEngineEnabled || !_unsaved) return;
+    setState(() => _saving = true);
     try {
-      final bridge = ref.read(runtimeBridgeProvider);
-      await bridge.setDroidspacesConfig(
+      final saved = await ref.read(runtimeBridgeProvider).setDroidspacesConfig(
         containerName: _dsContainerCtrl.text.trim(),
         user: _dsUserCtrl.text.trim(),
         binaryPath: _dsBinCtrl.text.trim(),
         workdir: _dsWorkdirCtrl.text.trim(),
       );
-      final probe = await bridge.probeDroidspaces();
       if (!mounted) return;
-      final l10n = context.l10n;
-      showBriefNotice(
-        context,
-        probe?.error?.isNotEmpty == true
-            ? probe!.error!
-            : probe?.containerRunning == true && probe!.engineUpToDate
-            ? l10n.phoneDroidspacesReadyStatus
-            : l10n.phoneDroidspacesNeedsSyncStatus,
-      );
+      _displayConfig(saved); // The host resolves empty fields to its defaults.
+      showBriefNotice(context, context.l10n.commonSaved);
+    } catch (error) {
+      if (mounted) showBriefNotice(context, runtimeActionError(context.l10n, error, context.l10n.commonSaveFailed));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _probeDroidspaces() async {
+    if (_busy || !ref.read(localRuntimeProvider).status.droidspacesEngineEnabled) return;
+    setState(() => _probingDroidspaces = true);
+    try {
+      final probe = await ref.read(runtimeBridgeProvider).probeDroidspaces();
+      if (!mounted) return;
+      final selected = ref.read(localRuntimeProvider).status;
+      if (selected.droidspacesEngineEnabled && probe?.containerName == selected.droidspacesConfig.containerName) {
+        showBriefNotice(context, '${selected.droidspacesConfig.containerName} · ${_probeText(context.l10n, probe)}');
+      } else if (probe == null) {
+        showBriefNotice(context, context.l10n.commonFailedTryAgain);
+      }
     } catch (_) {
-      if (mounted) showBriefNotice(context, context.l10n.phoneDirectChangeFailed);
+      if (mounted) showBriefNotice(context, context.l10n.commonFailedTryAgain);
     } finally {
       if (mounted) setState(() => _probingDroidspaces = false);
     }
   }
 
   Future<void> _syncEngineToDroidspaces() async {
+    final runtime = ref.read(localRuntimeProvider);
+    if (!_canWrite(runtime) ||
+        !runtime.status.droidspacesEngineEnabled ||
+        _unsaved ||
+        !_supportsSync(_probeFor(runtime.status))) {
+      return;
+    }
     setState(() => _syncingDroidspaces = true);
     try {
-      final bridge = ref.read(runtimeBridgeProvider);
-      await bridge.setDroidspacesConfig(
-        containerName: _dsContainerCtrl.text.trim(),
-        user: _dsUserCtrl.text.trim(),
-        binaryPath: _dsBinCtrl.text.trim(),
-        workdir: _dsWorkdirCtrl.text.trim(),
-      );
-      await bridge.syncDroidspacesEngine(force: true);
-      if (mounted) showBriefNotice(context, context.l10n.phoneDroidspacesSyncedNotice);
-    } catch (_) {
-      if (mounted) showBriefNotice(context, context.l10n.phoneDroidspacesSyncFailedNotice);
+      final probe = await ref.read(runtimeBridgeProvider).syncDroidspacesEngine(force: true);
+      if (!mounted) return;
+      final l10n = context.l10n;
+      final verified = probe != null &&
+          probe.containerName == runtime.status.droidspacesConfig.containerName &&
+          probe.engineUpToDate && _supportsSync(probe);
+      showBriefNotice(context, verified ? l10n.phoneDroidspacesSyncedNotice : l10n.phoneDroidspacesSyncFailedNotice);
+    } catch (error) {
+      if (mounted) showBriefNotice(context, runtimeActionError(context.l10n, error, context.l10n.phoneDroidspacesSyncFailedNotice));
     } finally {
       if (mounted) setState(() => _syncingDroidspaces = false);
     }
   }
 
-  Future<void> _changeChroot(bool value) async {
+  Future<void> _setMethod(Future<void> Function(RuntimeBridge) change) async {
+    if (!_canWrite(ref.read(localRuntimeProvider))) return;
     setState(() => _saving = true);
     try {
-      await ref.read(runtimeBridgeProvider).setChrootEngine(value);
-    } catch (_) {
-      if (mounted) showBriefNotice(context, context.l10n.phoneDirectChangeFailed);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  Future<void> _changeTawc(bool value) async {
-    setState(() => _saving = true);
-    try {
-      await ref.read(runtimeBridgeProvider).setTawcEngine(value);
-    } catch (_) {
-      if (mounted) showBriefNotice(context, context.l10n.phoneDirectChangeFailed);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  Future<void> _change(bool value) async {
-    setState(() => _saving = true);
-    try {
-      await ref.read(runtimeBridgeProvider).setDirectEngine(value);
-    } catch (_) {
-      if (mounted) showBriefNotice(context, context.l10n.phoneDirectChangeFailed);
+      await change(ref.read(runtimeBridgeProvider));
+    } catch (error) {
+      if (mounted) showBriefNotice(context, runtimeActionError(context.l10n, error, context.l10n.phoneDirectChangeFailed));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

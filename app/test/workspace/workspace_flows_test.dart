@@ -5,6 +5,7 @@
 
 import 'dart:ui' show Tristate;
 
+import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -13,6 +14,7 @@ import 'package:dsh_app/ui/common/breadcrumb_row.dart';
 import 'package:dsh_app/ui/shell/home_shell.dart';
 import 'package:dsh_app/ui/shell/sessions_drawer.dart';
 import 'package:dsh_app/ui/workspace/directory_picker.dart';
+import 'package:dsh_app/ui/workspace/workspace_actions.dart';
 import 'package:dsh_app/ui/workspace/workspace_switcher.dart';
 import 'package:dsh_app/ui/workspace/workspaces_page.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -197,6 +199,40 @@ void main() {
       expect(prefs.recent, ['/root/code']);
       // The drawer now shows the new, empty workspace.
       expect(find.text('这里还没有对话'), findsOneWidget);
+    });
+
+    testWidgets('active Droidspaces registers the original shared directory without creating or copying files', (tester) async {
+      const shared = '/sdcard/Download/项目 A';
+      final host = FakeWorkspaceHost(folders: [shared], canCreate: false);
+      final before = Set.of(host.folders);
+      final container = await _pump(
+        tester,
+        Scaffold(
+          body: Builder(builder: (context) => TextButton(onPressed: () => addWorkspace(context), child: const Text('open'))),
+        ),
+        workspaceOverrides(
+          host,
+          livePrefs: true,
+          runtime: const RuntimeStatus(
+            phase: RuntimePhase.running,
+            droidspacesEngineEnabled: true,
+            droidspacesEngineActive: true,
+            droidspacesConfig: DroidspacesConfig(user: 'dev', workdir: shared),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await _settle(tester);
+      await tester.tap(find.text('默认工作目录'));
+      await _settle(tester);
+      expect(host.argsOf('directoryPicker/list').last, {'path': shared});
+      await tester.tap(find.text('添加「项目 A」'));
+      await _settle(tester);
+      expect(host.argsOf('workspace/create').single, {'request': {'path': shared}});
+      expect(host.argsOf('directoryPicker/createDirectory'), isEmpty);
+      expect(host.argsOf('workspace/delete'), isEmpty);
+      expect(host.folders, before);
+      expect(container.read(workspacesProvider).byId(container.read(workspacePrefsProvider).selected)?.path, shared);
     });
 
     testWidgets('a typed path opens the browser there; a missing one stays put', (tester) async {

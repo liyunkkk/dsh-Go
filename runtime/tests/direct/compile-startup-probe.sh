@@ -3,10 +3,13 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
 KOTLINC="${KOTLINC:-kotlinc}"
-OUT="${1:?output jar path required}"
 RUNTIME="$REPO/app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime"
+SOURCES=(
+  "$RUNTIME"/{DshProcess,LogRedactor,CrashClassifier,RuntimeLogs,ProotTempFiles,LaunchDiagnostics,DirectLaunch,L2sMigration,RuntimeProcessOwnership,SpeechGuest,TawcrootLaunch,TawcrootLinks,ChrootLaunch}.kt
+  "$HERE"/cleanup-probe/{AndroidContext,AndroidOs,AndroidProcess,UnusedPhoneContract,DroidspacesContract}.kt
+  "$HERE"/startup-probe/*.kt
+)
+if [[ ${1:-} == --list-sources ]]; then printf '%s\n' "${SOURCES[@]}"; exit 0; fi
+OUT="${1:?output jar path required}"
 mkdir -p "$(dirname "$OUT")"
-"$KOTLINC" "$RUNTIME/DshProcess.kt" "$RUNTIME/LogRedactor.kt" "$RUNTIME/CrashClassifier.kt" "$RUNTIME/ProotTempFiles.kt" "$RUNTIME/LaunchDiagnostics.kt" "$RUNTIME/DirectLaunch.kt" "$RUNTIME/L2sMigration.kt" "$RUNTIME/RuntimeProcessOwnership.kt" "$RUNTIME/SpeechGuest.kt" "$RUNTIME/TawcrootLaunch.kt" "$RUNTIME/TawcrootLinks.kt" \
-  "$HERE/cleanup-probe/AndroidContext.kt" "$HERE/cleanup-probe/AndroidOs.kt" \
-  "$HERE/cleanup-probe/AndroidProcess.kt" "$HERE/cleanup-probe/UnusedPhoneContract.kt" \
-  "$HERE/startup-probe/"*.kt -include-runtime -d "$OUT"
+"$KOTLINC" "${SOURCES[@]}" -include-runtime -d "$OUT"

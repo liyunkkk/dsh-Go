@@ -117,8 +117,9 @@ class RuntimePlugin :
             "publishDiagnostics" -> {
                 val markdown = call.argument<String>("markdown")
                 val manual = call.argument<Any?>("manual") == true
-                result.success(if (markdown == null || markdown.length > 256 * 1024) null else controller.publishDiagnostics(markdown, manual = manual,
-                    collectedAt = call.argument<Any?>("collectedAt"), sections = call.argument<Any?>("sections")))
+                if (markdown == null || markdown.length > 256 * 1024) result.success(null)
+                else controller.publishDiagnostics(markdown, manual = manual, collectedAt = call.argument<Any?>("collectedAt"),
+                    sections = call.argument<Any?>("sections"), onDone = result::success)
             }
             "installManagedSkill" -> {
                 val owner = managedSkillOwner
@@ -135,6 +136,9 @@ class RuntimePlugin :
             "install" -> synchronized(controller) {
                 // Reserve the same monitor as maintenance before starting its foreground service.
                 if (controller.rootMaintenanceBlocksRuntime()) return result.error("root_maintenance_active", null, null)
+                if (call.argument<Boolean>("dropKept") == true && controller.privateRootProtected()) {
+                    return result.error("droidspaces_local_data_protected", null, null)
+                }
                 // A second call must not end the running unpack's foreground service.
                 if (controller.phase == RuntimeController.Phase.INSTALLING) return result.error("install_busy", null, null)
                 val intent = Intent(appContext, DshService::class.java).setAction(DshService.ACTION_INSTALL)
@@ -160,8 +164,8 @@ class RuntimePlugin :
                         visualReplies = call.argument<Boolean>("visualReplies") != false,
                     )
                     result.success(null)
-                } catch (error: RootMaintenanceActiveException) {
-                    result.error("root_maintenance_active", error.message, null)
+                } catch (error: IllegalStateException) {
+                    result.error(runtimeErrorCode(error, "launch_method_unavailable"), error.message, null)
                 }
             }
             "stop" -> {
@@ -195,7 +199,7 @@ class RuntimePlugin :
                 else controller.setWorkspaceRecovery(enabled) { error ->
                     if (error == null) result.success(null)
                     else result.error(
-                        if (error is RuntimeNotStoppedException) "runtime_not_stopped" else "workspace_recovery_save_failed",
+                        runtimeErrorCode(error, "workspace_recovery_save_failed"),
                         error.message,
                         null,
                     )
@@ -218,14 +222,15 @@ class RuntimePlugin :
                 val scope = raw ?: "workspace"
                 if (scope != "workspace" && scope != "rootfs") {
                     result.error("saf_share_invalid", "unknown document scope", null)
-                } else result.success(SafDocumentsUi.open(appContext, activity?.activity, scope as String))
+                } else if (controller.privateRootProtected()) result.error("droidspaces_local_data_protected", null, null)
+                else result.success(SafDocumentsUi.open(appContext, activity?.activity, scope as String))
             }
             "setDirectEngine" -> {
                 try {
                     controller.setDirectEngine(call.argument<Boolean>("enabled") == true)
                     result.success(null)
                 } catch (error: IllegalStateException) {
-                    result.error("launch_method_unavailable", error.message, null)
+                    result.error(runtimeErrorCode(error, "launch_method_unavailable"), error.message, null)
                 }
             }
             "setTawcEngine" -> {
@@ -233,7 +238,7 @@ class RuntimePlugin :
                     controller.setTawcEngine(call.argument<Boolean>("enabled") == true)
                     result.success(null)
                 } catch (error: IllegalStateException) {
-                    result.error("launch_method_unavailable", error.message, null)
+                    result.error(runtimeErrorCode(error, "launch_method_unavailable"), error.message, null)
                 }
             }
             "setChrootEngine" -> {
@@ -241,7 +246,7 @@ class RuntimePlugin :
                     controller.setChrootEngine(call.argument<Boolean>("enabled") == true)
                     result.success(null)
                 } catch (error: IllegalStateException) {
-                    result.error("launch_method_unavailable", error.message, null)
+                    result.error(runtimeErrorCode(error, "launch_method_unavailable"), error.message, null)
                 }
             }
             "setDroidspacesEngine" -> {
@@ -249,7 +254,7 @@ class RuntimePlugin :
                     controller.setDroidspacesEngine(call.argument<Boolean>("enabled") == true)
                     result.success(null)
                 } catch (error: IllegalStateException) {
-                    result.error("launch_method_unavailable", error.message, null)
+                    result.error(runtimeErrorCode(error, "launch_method_unavailable"), error.message, null)
                 }
             }
             "setDroidspacesConfig" -> {
@@ -263,6 +268,8 @@ class RuntimePlugin :
                     result.success(cfg.toMap())
                 } catch (error: IllegalArgumentException) {
                     result.error("droidspaces_config_invalid", error.message, null)
+                } catch (error: IllegalStateException) {
+                    result.error(runtimeErrorCode(error, "launch_method_unavailable"), error.message, null)
                 }
             }
             "probeDroidspaces" -> {
@@ -272,7 +279,7 @@ class RuntimePlugin :
                 val force = call.argument<Boolean>("force") != false
                 controller.syncDroidspacesEngine(force = force) { probe, error ->
                     if (error == null) result.success(probe)
-                    else result.error("droidspaces_sync_failed", error.message, null)
+                    else result.error(runtimeErrorCode(error, "droidspaces_sync_failed"), error.message, null)
                 }
             }
             "failureLog" -> result.success(controller.failureLog())
@@ -316,6 +323,7 @@ class RuntimePlugin :
     private fun runtimeErrorCode(error: Throwable, fallback: String): String = when (error) {
         is RootMaintenanceActiveException -> "root_maintenance_active"
         is RuntimeNotStoppedException -> "runtime_not_stopped"
+        is DroidspacesLocalDataProtected -> "droidspaces_local_data_protected"
         else -> fallback
     }
 

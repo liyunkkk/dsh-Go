@@ -528,6 +528,8 @@ jobs:
           java-version: '17'
       - *flutter
       - *pub-cache
+      - name: Install JS YAML for the private engine fixture
+        run: test -r /usr/share/nodejs/js-yaml/dist/js-yaml.js || { sudo apt-get update -q && sudo apt-get install -y node-js-yaml; }
       - name: Flutter plugins and local.properties
         working-directory: app
         run: |

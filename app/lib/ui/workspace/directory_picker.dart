@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../runtime/local_paths.dart';
+import '../../runtime/runtime_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/sessions_state.dart' show localWorkspaceDir;
 import '../../state/settings_state.dart';
@@ -69,15 +70,22 @@ class DirectoryShortcut {
 /// phone also its shared storage (when the engine can see it).
 List<DirectoryShortcut> directoryShortcuts({required bool local, required bool phoneStorage, String? workingDir}) {
   if (local) {
+    final defaultDir = workingDir ?? localWorkspaceDir;
     return [
       DirectoryShortcut(
         AppIcons.defaultFolder,
         appL10n.remoteDirectoryDefault,
-        localWorkspaceDir,
-        subtitle: displayPath(localWorkspaceDir, local: true),
+        defaultDir,
+        subtitle: displayPath(defaultDir, local: true),
       ),
       // HarmonyOS: the sandbox lets the engine at its default folder and no further.
-      if (!LocalPaths.noGuest) DirectoryShortcut(AppIcons.home, appL10n.remoteDirectoryHome, localHome, subtitle: '~'),
+      if (!LocalPaths.noGuest)
+        DirectoryShortcut(
+          AppIcons.home,
+          appL10n.remoteDirectoryHome,
+          workingDir == null ? localHome : null, // Let the container resolve its configured user's home.
+          subtitle: '~',
+        ),
       if (phoneStorage) ...[
         DirectoryShortcut(AppIcons.phoneStorage, appL10n.remoteDirectoryPhoneStorage, phoneStorageRoot),
         DirectoryShortcut(
@@ -118,7 +126,13 @@ class DirectoryLocationsSheet extends ConsumerWidget {
     final local = conn?.isLocal ?? true;
     final phoneStorage = ref.watch(settingsProvider.select((s) => s.phoneStorage));
     final recent = ref.watch(workspacePrefsProvider.select((p) => p.recent));
-    final shortcuts = directoryShortcuts(local: local, phoneStorage: phoneStorage, workingDir: conn?.workingDirectory);
+    // A stopped preference does not identify the current host's directory. Only the running container does.
+    final workingDir = conn?.isLocal == true
+        ? ref.watch(localRuntimeProvider.select(
+            (s) => s.status.droidspacesEngineActive ? s.status.droidspacesConfig.workdir : null,
+          ))
+        : conn?.workingDirectory;
+    final shortcuts = directoryShortcuts(local: local, phoneStorage: phoneStorage, workingDir: workingDir);
     final canBrowse = conn?.client.canBrowseDirectories ?? false;
     final known = {for (final s in shortcuts) ?s.path};
     final places = [

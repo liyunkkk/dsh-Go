@@ -193,6 +193,22 @@ void main() {
     expect(fixture.runtime.wire['phase'], 'running');
   });
 
+  testWidgets('Droidspaces allows closing an existing rootfs grant but not opening or adding one', (tester) async {
+    final rt = _TestRuntime(workspaceShareEnabled: true);
+    rt.wire['droidspacesEngineEnabled'] = true;
+    await pumpWidget(tester, const FileSharingSettings(), runtime: rt);
+    await tester.tap(find.byKey(_rootSwitch));
+    await tester.tap(find.byKey(_openFilesTile));
+    await tester.pump();
+    expect(find.byKey(_confirmRoot), findsNothing);
+    expect(rt.calls, isEmpty);
+    await tester.tap(find.byKey(_workspaceSwitch));
+    await tester.pump();
+    expect(rt.calls, ['setWorkspaceShare:false']);
+    expect(rt.wire['workspaceShareEnabled'], isFalse);
+    expect(find.byKey(_workspaceSwitch), findsNothing);
+  });
+
   testWidgets('enabling root maintenance confirms, stops engine first, then enables and locks startup', (tester) async {
     final fixture = await pumpWidget(
       tester,

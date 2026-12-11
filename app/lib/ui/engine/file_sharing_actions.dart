@@ -7,16 +7,16 @@ import '../../runtime/runtime_state.dart';
 import '../../state/engine_control.dart';
 import '../common/app_dialog.dart';
 import '../theme/theme.dart';
+import 'engine_status.dart' show runtimeActionError;
 
 /// Shared dialogs and controller calls for Android SAF directory sharing and
 /// rootfs maintenance mode (settings, banners, and startup failure cards).
 abstract final class FileSharingActions {
   static String describeError(L10n l10n, Object error) => switch (error) {
     MissingPluginException() => l10n.fileSharingUnavailable,
-    PlatformException(code: 'runtime_not_stopped') => l10n.phoneSafeStopIncomplete,
     PlatformException(code: 'saf_share_save_failed') => l10n.fileSharingSaveFailed,
     PlatformException(code: 'root_maintenance_active') => l10n.fileSharingErrorLocked,
-    _ => l10n.fileSharingErrorFailed,
+    _ => runtimeActionError(l10n, error, l10n.fileSharingErrorFailed),
   };
 
   /// Confirms with the user, stops the engine cleanly, and turns on rootfs
@@ -44,7 +44,7 @@ abstract final class FileSharingActions {
         ],
       ),
     );
-    if (confirmed != true) return false;
+    if (confirmed != true || container.read(localRuntimeProvider).status.droidspacesSelectedOrActive) return false;
     try {
       await EngineControl.setRootMaintenance(container, enabled: true);
       return true;
@@ -88,9 +88,13 @@ abstract final class FileSharingActions {
       await showMountGuide(context, needsSwitchFirst: true);
       return;
     }
-    final opened = await container.read(runtimeBridgeProvider).openDocumentsUi(scope: scope);
-    if (!opened && context.mounted) {
-      await showMountGuide(context);
+    try {
+      final opened = await container.read(runtimeBridgeProvider).openDocumentsUi(scope: scope);
+      if (!opened && context.mounted) await showMountGuide(context);
+    } on PlatformException catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(describeError(context.l10n, error))));
+      }
     }
   }
 

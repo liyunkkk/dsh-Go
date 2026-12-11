@@ -110,6 +110,30 @@ void main() {
     expect(runtime.resets, [const ResetKeep(uiAndSkills: true)]);
   });
 
+  testWidgets('an open legacy reset cannot follow a switch to Droidspaces; switching back restores only the entry', (tester) async {
+    final runtime = await pump(tester, RuntimePhase.installed);
+    await openReset(tester);
+    runtime.emit(const LocalRuntimeState(
+      loaded: true,
+      status: RuntimeStatus(phase: RuntimePhase.installed, droidspacesEngineEnabled: true),
+    ));
+    await tester.pump();
+    await tester.tap(find.text('删除并重置'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(runtime.resets, isEmpty);
+    expect(runtime.starts, isEmpty);
+    expect(runtime.stops, 0);
+    expect(find.text('重置运行环境'), findsNothing);
+    expect(find.text('卸载运行环境'), findsNothing);
+    expect(find.byKey(const ValueKey('workspace-recovery')), findsNothing);
+    runtime.emit(const LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: RuntimePhase.installed)));
+    await tester.pump();
+    await tester.scrollUntilVisible(find.text('重置运行环境'), 350, scrollable: find.byType(Scrollable).first);
+    expect(find.text('重置运行环境'), findsOneWidget);
+    expect(runtime.resets, isEmpty);
+  });
+
   testWidgets('reset options toggle by row and the summary follows them', (tester) async {
     final runtime = await pump(tester, RuntimePhase.running);
     await openReset(tester);

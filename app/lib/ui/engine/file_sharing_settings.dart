@@ -65,6 +65,9 @@ class _FileSharingSettingsState extends ConsumerState<FileSharingSettings> {
     final runtime = ref.watch(localRuntimeProvider);
     final status = runtime.status;
     if (!status.safShareAvailable) return const SizedBox.shrink();
+    // SAF exposes the app's rootfs, not the container. Existing grants can still be closed.
+    final rootfs = !status.droidspacesSelectedOrActive;
+    if (!rootfs && !status.workspaceShareEnabled && !status.rootMaintenanceEnabled) return const SizedBox.shrink();
     // Hide only before any runtime has ever been unpacked (unless already active).
     if (status.phase == RuntimePhase.notInstalled &&
         status.installedVersion == null &&
@@ -74,8 +77,9 @@ class _FileSharingSettingsState extends ConsumerState<FileSharingSettings> {
     }
 
     final l10n = context.l10n;
-    final canToggleWorkspace = runtime.loaded && status.phase != RuntimePhase.installing && !_busy;
-    final canToggleRoot = runtime.loaded && status.phase != RuntimePhase.installing && !_busy;
+    final canToggle = runtime.loaded && status.phase != RuntimePhase.installing && !_busy;
+    final canToggleWorkspace = canToggle && (rootfs || status.workspaceShareEnabled);
+    final canToggleRoot = canToggle && (rootfs || status.rootMaintenanceEnabled);
     final scope = status.rootMaintenanceEnabled ? 'rootfs' : 'workspace';
 
     return SettingsSection(
@@ -105,7 +109,7 @@ class _FileSharingSettingsState extends ConsumerState<FileSharingSettings> {
           title: l10n.fileSharingOpenFilesTitle,
           subtitle: l10n.fileSharingOpenFilesHint,
           value: _busy ? Text(l10n.fileSharingWorking) : null,
-          onTap: _busy ? null : () => unawaited(FileSharingActions.openExternalFiles(context, scope: scope)),
+          onTap: _busy || !rootfs ? null : () => unawaited(FileSharingActions.openExternalFiles(context, scope: scope)),
         ),
         if (_failure case final failure?)
           Padding(

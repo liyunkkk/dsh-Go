@@ -44,6 +44,17 @@ class DiagnosticsToolTest {
         assertEquals(0, calls)
     }
 
+    @Test fun restartingTheBackendRetiresItsPathAndPreviousReport() {
+        val tool = DiagnosticsTool { false }
+        val path = "/guest-data/example/dsh-app/diagnostics.md"
+        tool.published(at, mapOf("summary" to "first target"), path = path)
+        assertEquals(path, data(cached(tool))["reportPath"])
+        tool.invalidate()
+        assertEquals("diagnostics_unavailable", code(cached(tool)))
+        tool.published(at, mapOf("summary" to "second target"))
+        assertEquals(DiagnosticsTool.REPORT_PATH, data(cached(tool))["reportPath"])
+    }
+
     @Test fun manualReportsNeverBecomeVisibleOrSatisfyARefresh() {
         lateinit var tool: DiagnosticsTool
         tool = DiagnosticsTool {

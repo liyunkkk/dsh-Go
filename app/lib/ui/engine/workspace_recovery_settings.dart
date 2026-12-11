@@ -11,6 +11,7 @@ import '../../state/engine_control.dart';
 import '../../state/hosts_state.dart';
 import '../common/app_dialog.dart';
 import '../settings/settings_widgets.dart';
+import 'engine_status.dart' show runtimeActionError;
 
 /// Local, native-only recovery: available even when DSH's workspace RPC is down.
 class WorkspaceRecoverySettings extends ConsumerStatefulWidget {
@@ -28,6 +29,7 @@ class _WorkspaceRecoverySettingsState extends ConsumerState<WorkspaceRecoverySet
   Widget build(BuildContext context) {
     final runtime = ref.watch(localRuntimeProvider);
     final status = runtime.status;
+    if (status.droidspacesSelectedOrActive) return const SizedBox.shrink();
     final l10n = context.l10n;
     final enabled =
         runtime.loaded &&
@@ -53,12 +55,11 @@ class _WorkspaceRecoverySettingsState extends ConsumerState<WorkspaceRecoverySet
             child: Text(
               switch (failure) {
                 MissingPluginException() => l10n.workspaceRecoveryUnavailable,
-                PlatformException(code: 'runtime_not_stopped') => l10n.phoneSafeStopIncomplete,
                 PlatformException(code: 'runtime_not_stopped_after_recovery') =>
                   l10n.workspaceRecoveryRestartIncomplete,
                 PlatformException(code: 'workspace_recovery_save_failed') => l10n.workspaceRecoverySaveFailed,
                 PlatformException(code: 'root_maintenance_active') => l10n.fileSharingEngineLocked,
-                _ => l10n.workspaceRecoveryFailed,
+                _ => runtimeActionError(l10n, failure, l10n.workspaceRecoveryFailed),
               },
               key: const ValueKey('workspace-recovery-error'),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error),
@@ -82,7 +83,7 @@ class _WorkspaceRecoverySettingsState extends ConsumerState<WorkspaceRecoverySet
           s.status.installedVersion,
           s.status.workspaceRecovery,
           s.status.phase,
-          s.status.rootMaintenanceEnabled,
+          s.status.rootMaintenanceEnabled || s.status.droidspacesSelectedOrActive,
         ),
       ),
       (_, next) {
@@ -128,6 +129,7 @@ class _WorkspaceRecoverySettingsState extends ConsumerState<WorkspaceRecoverySet
     if (_busy) return;
     final container = ProviderScope.containerOf(context, listen: false);
     final initial = container.read(localRuntimeProvider).status;
+    if (initial.droidspacesSelectedOrActive) return;
     final route = ModalRoute.of(context);
     setState(() {
       _busy = true;

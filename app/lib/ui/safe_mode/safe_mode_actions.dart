@@ -12,6 +12,7 @@ import '../../state/engine_control.dart';
 import '../../state/safe_mode_state.dart';
 import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
+import '../engine/engine_status.dart' show runtimeActionError;
 import '../engine/log_view.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -41,6 +42,7 @@ abstract final class SafeModeActions {
   static Future<void> enter(BuildContext context) async {
     final container = _container(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
+    if (container.read(localRuntimeProvider).status.droidspacesSelectedOrActive) return;
     if (_harmony(container)) {
       final l10n = context.l10n;
       final note = _reopenNote(container);
@@ -113,6 +115,7 @@ abstract final class SafeModeActions {
     final l10n = context.l10n;
     final container = _container(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
+    if (container.read(localRuntimeProvider).status.droidspacesSelectedOrActive) return;
     LastKnownGood lkg;
     try {
       lkg = await container.read(runtimeBridgeProvider).lastKnownGood();
@@ -138,7 +141,7 @@ abstract final class SafeModeActions {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || container.read(localRuntimeProvider).status.droidspacesSelectedOrActive) return;
     try {
       await EngineControl.restoreLastKnownGood(container);
       if (messenger != null && messenger.mounted) {
@@ -231,6 +234,7 @@ abstract final class SafeModeActions {
     ScaffoldMessengerState? messenger, {
     required List<String> moveAside,
   }) async {
+    if (container.read(localRuntimeProvider).status.droidspacesSelectedOrActive) return;
     try {
       await EngineControl.enterSafeMode(container, moveAside: moveAside);
     } catch (error) {
@@ -241,9 +245,8 @@ abstract final class SafeModeActions {
   }
 
   static String _recoveryError(Object error, String fallback) => switch (error) {
-    PlatformException(code: 'runtime_not_stopped') => appL10n.phoneSafeStopIncomplete,
     PlatformException(code: 'runtime_not_stopped_after_recovery') => appL10n.phoneSafeRestartIncomplete,
-    _ => fallback,
+    _ => runtimeActionError(appL10n, error, fallback),
   };
 
   static Future<void> dismissFailure(BuildContext context) =>

@@ -7,6 +7,7 @@
 
 import 'dart:async';
 
+import 'package:dsh_app/runtime/runtime_bridge.dart' show RuntimeStatus;
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -377,9 +378,10 @@ List<Override> workspaceOverrides(
   String? current = 's2',
   bool livePrefs = false,
   HostConnection? connection,
+  RuntimeStatus runtime = runningStatus,
 }) => [
   activeConnectionProvider.overrideWithValue(AsyncData(connection ?? workspaceHost(host))),
-  localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
+  localRuntimeProvider.overrideWith(() => FakeRuntime(LocalRuntimeState(loaded: true, status: runtime))),
   settingsProvider.overrideWith(() => FakeSettings(AppSettings(loaded: true, phoneStorage: phoneStorage))),
   // Live: the real controller over (mocked) shared preferences.
   if (!livePrefs) workspacePrefsProvider.overrideWith(() => FixedWorkspacePrefs(prefs)),

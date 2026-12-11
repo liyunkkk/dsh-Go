@@ -189,7 +189,8 @@ class PhoneBridge(
                 return
             }
             val uid = loopbackPeerUid(sock.port, s.localPort)
-            if (uid != null && !isAllowedPeerUid(uid)) {
+            // A container is a different principal: a token does not turn an unknown UID into its user.
+            if ((uid == null && extraAllowedUid != null) || (uid != null && !isAllowedPeerUid(uid))) {
                 log("[dsh-app] phone bridge: refused a tcp connection from uid $uid")
                 runCatching { sock.close() }
                 continue

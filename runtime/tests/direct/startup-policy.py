@@ -27,14 +27,13 @@ if os.geteuid() == 0:
     os.chown(owned, uid, gid)
 identity = {'user': uid, 'group': gid, 'extra_groups': []} if os.geteuid() == 0 else {}
 jar = base / 'startup.jar'
-runtime = repo / 'app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/runtime'
-sources = [runtime / name for name in ['DshProcess.kt', 'LogRedactor.kt', 'CrashClassifier.kt', 'ProotTempFiles.kt', 'LaunchDiagnostics.kt', 'DirectLaunch.kt', 'L2sMigration.kt', 'RuntimeProcessOwnership.kt', 'SpeechGuest.kt', 'TawcrootLaunch.kt', 'TawcrootLinks.kt']]
-sources += list((here / 'startup-probe').glob('*.kt'))
-sources += [here / 'cleanup-probe' / name for name in ['AndroidContext.kt', 'AndroidOs.kt', 'AndroidProcess.kt', 'UnusedPhoneContract.kt']]
+# Fingerprint exactly the arguments the compiler receives (including the privileged backend's host stub).
+compiler = here / 'compile-startup-probe.sh'
+sources = [Path(p) for p in subprocess.check_output(['bash', str(compiler), '--list-sources'], text=True).splitlines()]
 (out / 'inputs.json').write_text(json.dumps([{'path': str(p.relative_to(repo)), 'sha256': hashlib.sha256(p.read_bytes()).hexdigest()} for p in sources], indent=2) + '\n')
 records = []
 try:
-    command = ['bash', str(here / 'compile-startup-probe.sh'), str(jar)]
+    command = ['bash', str(compiler), str(jar)]
     start = datetime.now(timezone.utc).isoformat()
     compiled = subprocess.run(command, text=True, capture_output=True, timeout=120)
     (out / 'compile.stdout.log').write_text(compiled.stdout)
@@ -62,6 +61,10 @@ try:
         'stale', 'other-runtime', 'observation-gap', 'pid-denied',
         'store-symlink', 'candidate-symlink',
     ]]
+    cases += [('DroidspacesProcessProbeKt', case) for case in [
+        'ds-run-stop', 'ds-recover-target', 'ds-untrusted-marker', 'ds-active-marker-mismatch', 'ds-secret-failure',
+    ]]
+    cases += [('ChrootPolicyProbeKt', 'chroot-plan-and-fallback')]
     for probe, case in cases:
         command = ['java', '-cp', str(jar), 'io.github.ccch1mneyyy.dsh_app.runtime.' + probe,
                    str(owned), case]

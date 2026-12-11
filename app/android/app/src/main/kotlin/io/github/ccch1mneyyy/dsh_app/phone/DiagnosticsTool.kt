@@ -4,7 +4,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** App-owned report sections only: no filesystem, shell, screen or permission APIs. */
 class DiagnosticsTool(private val refresh: () -> Boolean) {
-    private class Report(val generation: Long, val collectedAt: String, val sections: Map<String, String>)
+    private class Report(val generation: Long, val collectedAt: String, val sections: Map<String, String>, val path: String)
     private class Publication(val report: Report?, val error: String = "diagnostics_unavailable")
     class Failure(val code: String) : Exception()
 
@@ -13,7 +13,7 @@ class DiagnosticsTool(private val refresh: () -> Boolean) {
     private val refreshing = AtomicBoolean(false)
 
     /** A manual/IME report must never replace the ordinary tool-visible publication. */
-    @Synchronized fun published(collectedAt: Any?, sections: Any?, manual: Boolean = false) {
+    @Synchronized fun published(collectedAt: Any?, sections: Any?, manual: Boolean = false, path: String = REPORT_PATH) {
         if (manual) return
         val at = (collectedAt as? String)?.takeIf { it.length in 1..64 && it.none { c -> c < ' ' } }
         val raw = sections as? Map<*, *>
@@ -27,8 +27,10 @@ class DiagnosticsTool(private val refresh: () -> Boolean) {
         }
         val bounded = linkedMapOf<String, String>()
         for (section in SECTIONS) (raw[section] as? String)?.let { bounded[section] = it }
-        latest = Publication(Report(++generation, at, bounded))
+        latest = Publication(Report(++generation, at, bounded, path))
     }
+
+    @Synchronized fun invalidate() { latest = Publication(null) }
 
     fun call(args: Map<String, Any?>, caller: PhoneCaller?): ToolOutput {
         if (caller == null) return failure("diagnostics_caller_required")
@@ -46,7 +48,7 @@ class DiagnosticsTool(private val refresh: () -> Boolean) {
             val text = report.sections[section] ?: return failure("diagnostics_section_unavailable")
             return ToolOutput(Json.write(linkedMapOf(
                 "code" to "ok", "collectedAt" to report.collectedAt, "section" to section,
-                "text" to text, "reportPath" to REPORT_PATH, "refreshed" to shouldRefresh,
+                "text" to text, "reportPath" to report.path, "refreshed" to shouldRefresh,
             )))
         } catch (e: Failure) {
             return failure(e.code)

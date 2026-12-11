@@ -43,8 +43,11 @@ class SafeModeCard extends ConsumerWidget {
     }
     final theme = Theme.of(context);
     final colors = DshColors.of(context);
-    final hazards = ref.watch(safePreflightProvider).value ?? const <SafeHazard>[];
-    final lkg = ref.watch(lastKnownGoodProvider).value;
+    final rootfsRecovery = !status.droidspacesSelectedOrActive;
+    final hazards = rootfsRecovery
+        ? ref.watch(safePreflightProvider).value ?? const <SafeHazard>[]
+        : const <SafeHazard>[];
+    final lkg = rootfsRecovery ? ref.watch(lastKnownGoodProvider).value : null;
     final running = status.phase == RuntimePhase.running;
     final busy = status.phase.isBusy;
 

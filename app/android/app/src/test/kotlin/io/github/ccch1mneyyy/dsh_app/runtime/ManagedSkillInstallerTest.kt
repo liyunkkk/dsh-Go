@@ -247,6 +247,20 @@ class ManagedSkillInstallerTest {
         fun callbacks() { while (callbacks.isNotEmpty()) callbacks.removeFirst()() }
     }
 
+    @Test fun namedInstallActionKeepsItsCallbackAndDoesNotWriteTheFallbackRoot() = withRoot { root ->
+        val h = QueueHarness()
+        val req = request(root)
+        h.queue.submit(h.owner, req, root, current = { true }, onDone = { h.results.add(req.id to it) },
+            installAction = { actual, captured, current ->
+                assertEquals(root, actual); assertSame(req, captured); assertTrue(current())
+                ManagedSkillOutcome(result = "updated")
+            })
+        h.drain()
+        assertEquals("updated", h.results.single().second["result"])
+        assertEquals(true, h.results.single().second["current"])
+        assertFalse(dir(root).exists())
+    }
+
     @Test fun oneActiveAndOneLatestPendingStayBoundedDuringBurst() = withRoot { root ->
         val h = QueueHarness()
         h.submit(root, request(root, "active"))

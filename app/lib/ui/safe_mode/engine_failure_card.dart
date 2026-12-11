@@ -200,19 +200,21 @@ class EngineFailureCard extends ConsumerWidget {
     final failure = status.failure;
     if (failure == null || !visibleFor(status)) return const SizedBox.shrink();
     final held = !EngineControl.shouldAutoStart(status);
-    final lkg = (failure.kind.isFatal || failure.causeUnknown) && !failure.safeMode
+    final rootfsRecovery = !status.droidspacesSelectedOrActive;
+    final lkg = rootfsRecovery && (failure.kind.isFatal || failure.causeUnknown) && !failure.safeMode
         ? ref.watch(lastKnownGoodProvider).value
         : null;
-    final rootMaintenanceAvailable =
+    final rootMaintenanceAvailable = rootfsRecovery &&
         ref.watch(androidSystemFeaturesProvider) && status.safShareAvailable && !status.rootMaintenanceEnabled;
     final model = FailureCardModel.of(
       failure,
       lkgUseful: lkg?.useful ?? false,
       held: held,
-      tawcRecoveryAvailable: status.tawcRecoveryAvailable,
+      tawcRecoveryAvailable: rootfsRecovery && status.tawcRecoveryAvailable,
       rootMaintenanceAvailable: rootMaintenanceAvailable,
     );
-    final hazards = failure.safeMode && failure.kind.isFatal
+    final actions = [model.primary, ...model.secondary].where((a) => rootfsRecovery || a != FailureAction.enterSafe);
+    final hazards = rootfsRecovery && failure.safeMode && failure.kind.isFatal
         ? ref.watch(safePreflightProvider).value ?? const <SafeHazard>[]
         : const <SafeHazard>[];
     final theme = Theme.of(context);
@@ -281,12 +283,12 @@ class EngineFailureCard extends ConsumerWidget {
             ],
             const SizedBox(height: 14),
             RecoveryActions(
-              primaryLabel: hazards.isNotEmpty ? SafeModeActions.moveAsideLabel(hazards) : model.primary.label,
+              primaryLabel: hazards.isNotEmpty ? SafeModeActions.moveAsideLabel(hazards) : actions.first.label,
               onPrimary: hazards.isNotEmpty
                   ? () => unawaited(SafeModeActions.moveAsideAndRetry(context, hazards))
-                  : () => run(model.primary),
+                  : () => run(actions.first),
               secondary: [
-                for (final action in model.secondary)
+                for (final action in actions.skip(1))
                   if (action != FailureAction.showLog) (label: action.label, onPressed: () => run(action)),
               ],
               onLog: () => run(FailureAction.showLog),

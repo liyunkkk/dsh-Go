@@ -81,7 +81,9 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     @Volatile private var lastLaunch: LaunchDiagnostics? = null
     /** The start in progress is turning PRoot's fake hard links into real files (see [L2sMigration]). */
     @Volatile private var tidyingFiles = false
-    @Volatile private var droidspacesProbe: DroidspacesRuntime.ProbeResult? = null
+    @Volatile private var droidspacesProbe: Pair<DroidspacesRuntime.Config, DroidspacesRuntime.ProbeResult>? = null
+    // Set before queuing a manual deployment and released after its verification finishes.
+    @Volatile private var droidspacesSyncing = false
     private val droidspacesIo = Executors.newSingleThreadExecutor { r ->
         Thread(r, "dsh-droidspaces-io").apply { isDaemon = true }
     }
@@ -206,7 +208,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             "directEngineEnabled" to direct.enabled,
             "directEngineAvailable" to direct.available,
             "directEngineActive" to (process?.executionMode == "direct"),
-            "directEngineFallbackReason" to lastLaunch?.fallbackReason,
+            "directEngineFallbackReason" to (if (droidspaces.saved == true && droidspaces.failed) DroidspacesRuntime.FAILED else lastLaunch?.fallbackReason),
             "tawcEngineEnabled" to tawc.enabled,
             "tawcEngineAvailable" to tawc.available,
             "tawcEngineActive" to (process?.executionMode == "tawcroot"),
@@ -215,11 +217,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             "chrootEngineEnabled" to chroot.enabled,
             "chrootEngineAvailable" to chroot.available,
             "chrootEngineActive" to (process?.executionMode == "chroot"),
-            "droidspacesEngineEnabled" to droidspaces.enabled,
+            "droidspacesEngineEnabled" to (droidspaces.saved == true),
             "droidspacesEngineAvailable" to droidspaces.available,
             "droidspacesEngineActive" to (process?.executionMode == DroidspacesRuntime.MODE),
             "droidspacesConfig" to dsCfg.toMap(),
-            "droidspacesProbe" to droidspacesProbe?.toMap(dsCfg),
+            "droidspacesProbe" to droidspacesProbe?.takeIf { it.first == dsCfg }?.second?.toMap(dsCfg),
             "currentExecutionMode" to process?.executionMode,
             "launchSelectedMode" to lastLaunch?.selectedMode,
             "launchSpawned" to (lastLaunch?.spawned == true),
@@ -265,6 +267,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         ChrootLaunch.unavailable(installer.rootfs.takeIf { it.isDirectory })
 
     fun droidspacesConfig(): DroidspacesRuntime.Config = DroidspacesRuntime.Config(
+        appId = app.packageName,
         containerName = prefs.getString(K_DS_CONTAINER, DroidspacesRuntime.DEFAULT_CONTAINER_NAME)
             ?: DroidspacesRuntime.DEFAULT_CONTAINER_NAME,
         user = prefs.getString(K_DS_USER, "") ?: "",
@@ -285,6 +288,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         )
     }
 
+    // A failed/absent selected backend must still protect the other data store.
+    internal fun privateRootProtected(): Boolean = prefs.getBoolean(K_DROIDSPACES_ENGINE, false) || process?.droidspaces == true
+
+    private fun requireTargetIdle() {
+        if (!maintenanceStopped() || launchQueued || serviceRecovery.startPending || droidspacesSyncing) throw RuntimeNotStoppedException()
+    }
+
     private fun directEngineAvailable(): Boolean = runCatching {
         manifest.raw.optJSONObject("directEngine")?.optInt("schema") == 2
     }.getOrDefault(false)
@@ -294,7 +304,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
      * Any explicit choice also forgets an earlier failed Direct launch, so turning it on tries again.
      */
     @Synchronized fun setDirectEngine(enabled: Boolean) {
-        check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
+        requireTargetIdle()
         check(!enabled || directEngineAvailable()) { "this bundled runtime does not support direct launch" }
         val edit = prefs.edit().putBoolean(K_DIRECT_ENGINE, enabled).remove(K_DIRECT_FAILED)
         if (enabled) edit.putBoolean(K_TAWC_ENGINE, false).putBoolean(K_CHROOT_ENGINE, false).putBoolean(K_DROIDSPACES_ENGINE, false)
@@ -307,7 +317,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
      * launch accelerator is on at a time. Turning it on forgets an earlier failed tawcroot start.
      */
     @Synchronized fun setTawcEngine(enabled: Boolean) {
-        check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
+        requireTargetIdle()
         check(!enabled || tawcEngineUnavailable() == null) { "this build does not include tawcroot" }
         val edit = prefs.edit().putBoolean(K_TAWC_ENGINE, enabled).remove(K_TAWC_FAILED)
         if (enabled) edit.putBoolean(K_DIRECT_ENGINE, false).putBoolean(K_CHROOT_ENGINE, false).putBoolean(K_DROIDSPACES_ENGINE, false)
@@ -320,7 +330,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
      * Turning it on forgets an earlier failed chroot start so the user can retry.
      */
     @Synchronized fun setChrootEngine(enabled: Boolean) {
-        check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
+        requireTargetIdle()
         check(!enabled || chrootEngineUnavailable() == null) { "this device or runtime cannot run chroot launch" }
         val edit = prefs.edit().putBoolean(K_CHROOT_ENGINE, enabled).remove(K_CHROOT_FAILED)
         if (enabled) edit.putBoolean(K_DIRECT_ENGINE, false).putBoolean(K_TAWC_ENGINE, false).putBoolean(K_DROIDSPACES_ENGINE, false)
@@ -333,12 +343,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
      * with Direct, tawcroot and chroot. Turning it on forgets an earlier failed start so the user can retry.
      */
     @Synchronized fun setDroidspacesEngine(enabled: Boolean) {
-        check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
+        requireTargetIdle()
+        if (enabled) safShare.state.requireRuntimeAvailable()
         check(!enabled || DroidspacesRuntime.unavailable() == null) { "this device cannot run Droidspaces launch" }
         val edit = prefs.edit().putBoolean(K_DROIDSPACES_ENGINE, enabled).remove(K_DROIDSPACES_FAILED)
         if (enabled) edit.putBoolean(K_DIRECT_ENGINE, false).putBoolean(K_TAWC_ENGINE, false).putBoolean(K_CHROOT_ENGINE, false)
         edit.apply()
         emitStatus()
+        diagnosticsTool.invalidate()
         if (enabled) probeDroidspaces { }
     }
 
@@ -348,14 +360,17 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         binaryPath: String?,
         workdir: String?,
     ): DroidspacesRuntime.Config {
+        requireTargetIdle()
         val current = droidspacesConfig()
-        val next = DroidspacesRuntime.Config(
+        val next = current.copy(
             containerName = containerName ?: current.containerName,
             user = user ?: current.user,
             binaryPath = binaryPath ?: current.binaryPath,
             workdir = workdir ?: current.workdir,
         )
         DroidspacesRuntime.validateConfig(next)
+        diagnosticsTool.invalidate()
+        droidspacesProbe = null
         prefs.edit()
             .putString(K_DS_CONTAINER, next.effectiveContainerName)
             .putString(K_DS_USER, next.effectiveUser)
@@ -372,44 +387,62 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         val expected = runCatching { manifest.runtimeVersion }.getOrNull()
         droidspacesIo.execute {
             val res = DroidspacesRuntime.probe(cfg, expectedVersion = expected)
-            droidspacesProbe = res
-            emitStatus()
-            val map = res.toMap(cfg)
-            main.post { onDone(map) }
-        }
-    }
-
-    fun syncDroidspacesEngine(force: Boolean = true, onDone: (Map<String, Any?>?, Throwable?) -> Unit) {
-        val cfg = droidspacesConfig()
-        worker.execute {
-            try {
-                check(installer.isCurrent()) { "请先安装本机 DSH 运行时后再同步到 Droidspaces 容器" }
-                val expected = manifest.runtimeVersion
-                DroidspacesRuntime.syncEngineToContainer(cfg, installer.rootfs, expected, force = force) {
-                    log(it, "system")
-                }
-                val res = DroidspacesRuntime.probe(cfg, expectedVersion = expected)
-                droidspacesProbe = res
-                prefs.edit().remove(K_DROIDSPACES_FAILED).apply()
-                emitStatus()
-                val map = res.toMap(cfg)
-                main.post { onDone(map, null) }
-            } catch (e: Throwable) {
-                log("[dsh-app] droidspaces sync failed: ${e.message}", "system")
-                main.post { onDone(null, e) }
+            main.post {
+                if (cfg == droidspacesConfig()) {
+                    droidspacesProbe = cfg to res
+                    emitStatus()
+                    onDone(res.toMap(cfg))
+                } else onDone(DroidspacesRuntime.ProbeResult(error = "configuration changed").toMap(cfg))
             }
         }
     }
 
+    @Synchronized fun syncDroidspacesEngine(force: Boolean = true, onDone: (Map<String, Any?>?, Throwable?) -> Unit) {
+        try {
+            requireTargetIdle()
+            safShare.state.requireRuntimeAvailable()
+            check(privateRootProtected()) { "Select Droidspaces before syncing" }
+        } catch (e: Exception) { onDone(null, e); return }
+        val cfg = droidspacesConfig()
+        droidspacesSyncing = true
+        worker.execute {
+            try {
+                check(installer.isCurrent()) { "Install the bundled engine before syncing" }
+                val expected = manifest.runtimeVersion
+                checkContainerProbe(DroidspacesRuntime.probe(cfg, expectedVersion = expected))
+                DroidspacesRuntime.syncEngineToContainer(cfg, installer.rootfs, expected, force = force) { log(it, "system") }
+                val res = DroidspacesRuntime.probe(cfg, expectedVersion = expected)
+                checkContainerProbe(res)
+                check(res.engineUpToDate) { "Installed engine version was not verified" }
+                droidspacesProbe = cfg to res
+                prefs.edit().remove(K_DROIDSPACES_FAILED).apply()
+                main.post { onDone(res.toMap(cfg), null) }
+            } catch (_: Exception) {
+                log("[dsh-app] droidspaces: deployment did not complete", "system")
+                main.post { onDone(null, IllegalStateException("Droidspaces deployment failed; probe the selected target")) }
+            } finally {
+                droidspacesSyncing = false
+                emitStatus()
+            }
+        }
+    }
+
+    private fun checkContainerProbe(probe: DroidspacesRuntime.ProbeResult) {
+        check(probe.containerRunning) { "Selected Droidspaces container is not running" }
+        check(probe.netHost) { "Droidspaces requires verified host networking" }
+        check(probe.error == null && probe.guestUid != null) { "Could not verify the Droidspaces user" }
+    }
+
     /** Selects a separate workspace index for the next launch; never opens either index here. */
     fun setWorkspaceRecovery(enabled: Boolean, onDone: (Throwable?) -> Unit) {
+        if (privateRootProtected()) return onDone(DroidspacesLocalDataProtected())
         worker.execute {
             try {
                 try {
                     checkRecoveryWrite(mainProfileOnly = false)
                 } catch (e: Exception) {
                     // A failed observation is not proof that the old writer has stopped.
-                    throw if (e is RuntimeNotStoppedException) e
+                    throw if (e is RuntimeNotStoppedException || e is DroidspacesLocalDataProtected) e
                     else RuntimeNotStoppedException().apply { initCause(e) }
                 }
                 workspaceRecovery.set(enabled) { next ->
@@ -424,10 +457,12 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     }
 
     fun setWorkspaceShare(enabled: Boolean, onDone: (Throwable?) -> Unit) {
+        if (enabled && privateRootProtected()) return onDone(DroidspacesLocalDataProtected())
         val closing = if (enabled) null else safShare.state.requestClose("workspace")
         try {
             worker.execute {
                 val error = try {
+                    if (enabled && privateRootProtected()) throw DroidspacesLocalDataProtected()
                     safShare.setWorkspace(enabled)
                     null
                 } catch (e: Throwable) { e }
@@ -442,13 +477,17 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     }
 
     fun setRootMaintenance(enabled: Boolean, onDone: (Throwable?) -> Unit) {
+        if (enabled && privateRootProtected()) return onDone(DroidspacesLocalDataProtected())
         val closing = if (enabled) null else safShare.state.requestClose("rootfs")
         try {
             worker.execute {
                 val error = try {
                     // Do not hold the controller monitor during the UID sweep or preference IO.
                     // The barrier refuses starts until the checked state has been committed.
-                    synchronized(this) { safShare.state.beginRootChange() }
+                    synchronized(this) {
+                        if (enabled && privateRootProtected()) throw DroidspacesLocalDataProtected()
+                        safShare.state.beginRootChange()
+                    }
                     try {
                         safShare.setRootMaintenance(enabled,
                             checkStopped = ::checkMaintenanceStopped,
@@ -486,7 +525,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 if (!maintenanceStopped()) throw RuntimeNotStoppedException()
             }
         } catch (e: Exception) {
-            throw if (e is RuntimeNotStoppedException) e
+            throw if (e is RuntimeNotStoppedException || e is DroidspacesLocalDataProtected) e
             else RuntimeNotStoppedException().apply { initCause(e) }
         }
     }
@@ -494,12 +533,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     /** While a process is up: its mode; otherwise the mode the next start will use. */
     private fun currentModeSafe(): Boolean {
         val active = process != null || phase == Phase.STARTING || phase == Phase.RUNNING || phase == Phase.STOPPING
-        return if (active) runSafe else safeState == SafeState.ON
+        return !privateRootProtected() && (if (active) runSafe else safeState == SafeState.ON)
     }
 
     /** [dropKept]: give up what a reset kept but cannot be put back (see [KeepFailed]). */
     @Synchronized fun install(dropKept: Boolean = false, onDone: (Throwable?) -> Unit) {
         if (safShare.state.runtimeBlocked) return onDone(RootMaintenanceActiveException())
+        if (droidspacesSyncing) return onDone(RuntimeNotStoppedException())
+        if (dropKept && privateRootProtected()) return onDone(DroidspacesLocalDataProtected())
         if (phase == Phase.INSTALLING) return onDone(null)
         val current = runCatching { installer.isCurrent() }.getOrElse { return onDone(it) }
         if (current && phase != Phase.ERROR && !resetting) {
@@ -553,6 +594,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         eager: Boolean = false,
     ) {
         safShare.state.requireRuntimeAvailable()
+        if (droidspacesSyncing) throw RuntimeNotStoppedException()
+        if (privateRootProtected() && mode == "safe") throw DroidspacesLocalDataProtected()
         pendingPhoneStorage = phoneStorage
         pendingVisualReplies = visualReplies
         if (phase == Phase.RUNNING || phase == Phase.STARTING) {
@@ -563,7 +606,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         serviceRecovery.request(RuntimeServiceRecovery.Snapshot(phoneStorage, visualReplies), pendingEnv.isNotEmpty())
         if (pendingEnv.isNotEmpty()) note("[dsh-app] temporary launch environment; system service recreation disabled")
         val next = SafePolicy.onStartRequest(safeState, mode)
-        if (next != safeState) {
+        if (!privateRootProtected() && next != safeState) {
             setSafeState(next, if (next == SafeState.ON) SafePolicy.REASON_MANUAL else safeReason)
         }
         val intent = Intent(app, DshService::class.java).setAction(DshService.ACTION_START)
@@ -591,7 +634,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     }
 
     @Synchronized internal fun prepareServiceStart(recreated: Boolean): Boolean {
-        if (safShare.state.runtimeBlocked) return false
+        if (safShare.state.runtimeBlocked || droidspacesSyncing) return false
         if (resetting || phase == Phase.INSTALLING || phase == Phase.STOPPING) return false
         val options = serviceRecovery.optionsForStart(recreated) ?: run {
             if (recreated) note("[dsh-app] service recreation skipped: no recoverable launch options")
@@ -625,21 +668,35 @@ class RuntimeController private constructor(private val app: Context) : DshProce
      * engine came up or when the person asks from 设置 → 诊断. Null when the runtime is
      * not installed or the write failed.
      */
-    @Synchronized fun publishDiagnostics(markdown: String, manual: Boolean = false, collectedAt: Any? = null, sections: Any? = null): Map<String, Any?>? = try {
-        if (safShare.state.runtimeBlocked || !installer.isCurrent()) null
-        else {
-            val file = GuestSetup.writeDiagnostics(installer.rootfs, markdown, safe = currentModeSafe(), manual = manual)
-            if (process?.droidspaces == true && !currentModeSafe()) {
-                val cfg = droidspacesConfig()
-                droidspacesIo.execute {
-                    runCatching { DroidspacesRuntime.syncDiagnostics(cfg, manual, markdown) }
+    @Synchronized fun publishDiagnostics(markdown: String, manual: Boolean = false, collectedAt: Any? = null,
+        sections: Any? = null, onDone: (Map<String, Any?>?) -> Unit) {
+        val owner = process
+        val cfg = owner?.activeDroidspacesConfig
+        if (privateRootProtected()) {
+            if (owner == null || cfg == null || phase != Phase.RUNNING) return onDone(null)
+            val gen = runGen
+            fun current() = process === owner && runGen == gen && stopGen < gen && !resetting && phase == Phase.RUNNING
+            // Serialize with start/stop. Only a successful write to this same home can be acknowledged.
+            worker.execute {
+                val path = if (!current()) null else try {
+                    DroidspacesRuntime.syncDiagnostics(cfg, manual, markdown)
+                } catch (_: Exception) { null }
+                main.post {
+                    if (path == null || !current()) onDone(null) else {
+                        diagnosticsTool.published(collectedAt, sections, manual, path)
+                        onDone(mapOf("path" to path, "bytes" to markdown.toByteArray(Charsets.UTF_8).size))
+                    }
                 }
             }
-            diagnosticsTool.published(collectedAt, sections, manual)
-            mapOf("path" to file.absolutePath, "bytes" to file.length())
+            return
         }
-    } catch (_: Exception) {
-        null
+        onDone(try {
+            if (safShare.state.runtimeBlocked || !installer.isCurrent()) null else {
+                val file = GuestSetup.writeDiagnostics(installer.rootfs, markdown, safe = currentModeSafe(), manual = manual)
+                diagnosticsTool.published(collectedAt, sections, manual)
+                mapOf("path" to file.absolutePath, "bytes" to file.length())
+            }
+        } catch (_: Exception) { null })
     }
 
     fun stop() {
@@ -660,14 +717,18 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             onDone(mapOf("result" to null, "current" to false, "reason" to if (request == null) "invalid" else "stale"))
             return
         }
-        val useDs = process?.droidspaces == true
-        val dsCfg = if (useDs) droidspacesConfig() else null
+        val source = process
+        val dsCfg = source?.activeDroidspacesConfig
+        if (source == null || (privateRootProtected() && dsCfg == null)) {
+            onDone(mapOf("current" to false, "result" to null, "reason" to "stale"))
+            return
+        }
         managedSkills.submit(
             owner,
             request,
             installer.rootfs,
             current = {
-                managedSkillGate.current(run) && phase == Phase.RUNNING && runGen == run.runtimeGeneration &&
+                source === process && managedSkillGate.current(run) && phase == Phase.RUNNING && runGen == run.runtimeGeneration &&
                     stopGen < run.runtimeGeneration && !resetting && token == run.token
             },
             onDone = onDone,
@@ -690,11 +751,12 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         internal val runtime: RuntimeController,
         internal val generation: Int,
         internal val root: File,
+        internal val container: DroidspacesRuntime.Config? = null,
     )
 
     @Synchronized internal fun capturePhoneSkillOrigin(): PhoneSkillOrigin? =
         if (phase == Phase.RUNNING && !runSafe && !resetting && stopGen < runGen &&
-            phoneSkillStoppedGeneration < runGen) PhoneSkillOrigin(this, runGen, installer.rootfs) else null
+            phoneSkillStoppedGeneration < runGen) PhoneSkillOrigin(this, runGen, installer.rootfs, process?.activeDroidspacesConfig) else null
 
     // Read-only generation fence for physical action gates; never acquires the Runtime monitor.
     // The final generation read rejects mixed fields across an unexpected-exit/restart.
@@ -709,7 +771,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         val result = CompletableFuture<T>()
         worker.execute {
             try {
-                if (safShare.state.runtimeBlocked || resetting || origin != null && !phoneSkillOriginCurrent(origin)) {
+                if (privateRootProtected() || safShare.state.runtimeBlocked || resetting || origin != null && !phoneSkillOriginCurrent(origin)) {
                     throw PhoneSkillProblem("unavailable", "Runtime retired.")
                 }
                 val store = PhoneSkillStore(phoneSkillRoot(installer.baseDir), File(app.filesDir, "phone-skills"),
@@ -740,7 +802,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         onDone: (PhoneSkillBundleReader.Read) -> Unit) {
         val reviewed = java.util.Collections.unmodifiableMap(LinkedHashMap(descriptors))
         worker.execute {
-            val result = if (!phoneSkillOriginCurrent(origin)) {
+            val result = if (origin.container != null || !phoneSkillOriginCurrent(origin)) {
                 PhoneSkillBundleReader.Read.Rejected(PhoneSkillBundleReader.Reason.UNAVAILABLE)
             } else PhoneSkillBundleReader.read(origin.root, name, revision, reviewed)
             main.post {
@@ -764,12 +826,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             var result: PhoneSkillInstallResult? = null
             try {
                 val bundle = write.bundle
-                val useDs = process?.droidspaces == true
-                result = if (bundle == null && useDs) {
+                val dsCfg = origin.container
+                result = if (dsCfg != null && bundle != null) PhoneSkillInstallResult.Refused.NO_HOME
+                else if (dsCfg != null) {
                     val canStageNow = synchronized(this) { current() && write.canStage() }
                     if (!canStageNow) PhoneSkillInstallResult.Refused.STALE
                     else if (!synchronized(this) { current() && write.beginCommit() }) PhoneSkillInstallResult.Refused.STALE
-                    else DroidspacesRuntime.installPhoneSkill(droidspacesConfig(), write.document.skillName, write.document.markdown)
+                    else DroidspacesRuntime.installPhoneSkill(dsCfg, write.document.skillName, write.document.markdown)
                 } else if (bundle == null) PhoneSkillInstaller.install(origin.root, write.document,
                     canStage = { synchronized(this) { current() && write.canStage() } },
                     beginCommit = { synchronized(this) { current() && write.beginCommit() } },
@@ -813,7 +876,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             var result: PhoneSkillInstallResult = unverified(PhoneSkillBundleInstaller.Verification.VERIFICATION_UNAVAILABLE)
             try {
                 val origin = binding.origin
-                result = if (origin == null || !phoneSkillOriginCurrent(origin)) {
+                result = if (origin == null || origin.container != null || !phoneSkillOriginCurrent(origin)) {
                     unverified(PhoneSkillBundleInstaller.Verification.ORIGIN_UNAVAILABLE)
                 } else {
                     val identity = binding.identity
@@ -847,7 +910,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     }
 
     @Synchronized internal fun startProcess(): Boolean {
-        if (safShare.state.runtimeBlocked) return false
+        if (safShare.state.runtimeBlocked || droidspacesSyncing) return false
         if (process != null || launchQueued || phase == Phase.INSTALLING || phase == Phase.STOPPING) return true
         serviceRecovery.beginRun()
         lastLaunch = null
@@ -865,9 +928,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         baseUrl = null
         token = null
         error = null
-        val safe = safeState == SafeState.ON
+        // A different backend means a different data home. Never silently boot the old home instead.
+        val dsActive = prefs.getBoolean(K_DROIDSPACES_ENGINE, false)
+        val dsCfg = droidspacesConfig()
+        val dsRunId = if (dsActive) java.util.UUID.randomUUID().toString() else null
+        val safe = !dsActive && safeState == SafeState.ON
         runSafe = safe
         val gen = ++runGen
+        diagnosticsTool.invalidate()
         readyAt = null
         healthyAt = null
         synchronized(runTail) { runTail.clear() }
@@ -884,63 +952,43 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     // The new engine is ready; a later start can retry only the retired payload.
                     log("[dsh-app] completed engine cleanup failed: ${e.message}", "system")
                 }
-                noteDns(GuestSetup.writeResolvConf(app, installer.rootfs), DnsConfigSource.START)
                 val storage = pendingPhoneStorage && PhoneStorage.isGranted(app) && PhoneStorage.binds().isNotEmpty()
-                PhoneStorage.syncShortcut(installer.rootfs, storage)
-
-                val dsPref = droidspacesEngine()
-                val dsCfg = droidspacesConfig()
-                var dsActive = false
-                var dsProbe: DroidspacesRuntime.ProbeResult? = null
-                if (dsPref.saved == true && !dsPref.failed && !safe && dsPref.available) {
-                    val probe = DroidspacesRuntime.probe(dsCfg, expectedVersion = manifest.runtimeVersion)
-                    droidspacesProbe = probe
-                    if (!probe.containerRunning) {
-                        log("[dsh-app] droidspaces unavailable (${probe.error ?: "container not running"}); falling back to compatible launch", "system")
-                        prefs.edit().putString(K_DROIDSPACES_FAILED, manifest.runtimeVersion).apply()
-                    } else {
-                        try {
-                            if (!probe.engineUpToDate) {
-                                DroidspacesRuntime.syncEngineToContainer(dsCfg, installer.rootfs, manifest.runtimeVersion, force = false) {
-                                    log(it, "system")
-                                }
-                                droidspacesProbe = probe.copy(
-                                    engineInstalled = true,
-                                    engineVersion = manifest.runtimeVersion,
-                                    engineUpToDate = true,
-                                )
-                            }
-                            if (!probe.netHost) {
-                                log("[dsh-app] droidspaces: container '${dsCfg.effectiveContainerName}' is not in --net=host mode (ip=${probe.containerIp}); recommend --net=host for PhoneBridge and SIWC", "system")
-                            }
-                            dsActive = true
-                            dsProbe = droidspacesProbe ?: probe
-                        } catch (e: Exception) {
-                            log("[dsh-app] droidspaces sync failed (${e.message}); falling back to compatible launch", "system")
-                            prefs.edit().putString(K_DROIDSPACES_FAILED, manifest.runtimeVersion).apply()
-                        }
-                    }
-                    emitStatus()
+                if (!dsActive) {
+                    noteDns(GuestSetup.writeResolvConf(app, installer.rootfs), DnsConfigSource.START)
+                    PhoneStorage.syncShortcut(installer.rootfs, storage)
                 }
-                val dsAllowedUid = if (dsActive) (dsProbe?.guestUid ?: 0) else null
-                val dsNetHost = dsProbe?.netHost ?: true
+                val dsProbe = if (dsActive) {
+                    check(DroidspacesRuntime.unavailable() == null) { "Droidspaces tools unavailable" }
+                    val version = manifest.runtimeVersion
+                    var verified = DroidspacesRuntime.probe(dsCfg, expectedVersion = version)
+                    droidspacesProbe = dsCfg to verified
+                    checkContainerProbe(verified)
+                    if (!verified.engineUpToDate) {
+                        DroidspacesRuntime.syncEngineToContainer(dsCfg, installer.rootfs, version, force = false) { log(it, "system") }
+                        verified = DroidspacesRuntime.probe(dsCfg, expectedVersion = version)
+                        checkContainerProbe(verified)
+                        check(verified.engineUpToDate) { "Installed Droidspaces engine did not verify" }
+                        droidspacesProbe = dsCfg to verified
+                    }
+                    prefs.edit().remove(K_DROIDSPACES_FAILED).apply()
+                    emitStatus()
+                    verified
+                } else null
+                val dsAllowedUid = dsProbe?.guestUid
 
                 // Phone control: bridge up and guest files written before DSH starts; off in safe mode.
                 val phone = PhoneControl.get(app).prepareLaunch(
                     rootfs = installer.rootfs,
                     safe = safe,
                     extraAllowedUid = dsAllowedUid,
-                    forceTcp = dsActive && !dsNetHost,
-                    onConfigUpdated = if (dsActive) { ep ->
-                        droidspacesIo.execute {
-                            runCatching {
-                                DroidspacesRuntime.writeFileToContainer(
-                                    dsCfg,
-                                    PhoneGuest.CONFIG,
-                                    PhoneGuest.config(ep).toByteArray(Charsets.UTF_8),
-                                    chmodMode = "600",
-                                    overwrite = true,
-                                )
+                    onConfigUpdated = if (dsRunId != null) { ep ->
+                        worker.execute {
+                            if (gen == runGen && stopGen < gen && phase == Phase.RUNNING &&
+                                process?.activeDroidspacesConfig == dsCfg) {
+                                try {
+                                    DroidspacesRuntime.updatePhoneConfig(dsCfg, runId = dsRunId,
+                                        bytes = PhoneGuest.config(ep).toByteArray(Charsets.UTF_8))
+                                } catch (_: Exception) { note("[dsh-app] droidspaces: phone bridge update failed") }
                             }
                         }
                     } else null,
@@ -961,7 +1009,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 val env = LinkedHashMap<String, String>()
                 env["TZ"] = java.util.TimeZone.getDefault().id
                 env.putAll(pendingEnv)
-                workspaceRecovery.applyEnvironment(env)
+                if (!dsActive) workspaceRecovery.applyEnvironment(env)
                 PerformancePolicy.applyEngineEnvironment(app, env, manifest.launchArgv, manifest.launchEnv)
                 if (safe) {
                     SafeMode.prepare(installer.rootfs, briefing())
@@ -969,7 +1017,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     bootProfile = null
                     log("[dsh-app] safe mode: booting profile ${SafeMode.PROFILE} rebuilt from the web template, plugins off", "system")
                 } else {
-                    bootProfile = try {
+                    bootProfile = if (dsActive) null else try {
                         LastKnownGood.read(installer.rootfs)
                     } catch (_: Exception) {
                         null
@@ -995,19 +1043,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                         droidspacesWorkdir = dsCfg.effectiveWorkdir,
                         nativeLocale = if (AppStrings.isEnglish(app)) "en" else "zh-CN",
                     )
-                    try {
-                        DroidspacesRuntime.syncLaunchOverlays(
-                            config = dsCfg,
-                            localRootfs = installer.rootfs,
-                            phoneMounted = phone,
-                            phoneStorage = storage,
-                            agentsMdContent = dsAgentsMd,
-                        ) { log(it, "system") }
-                    } catch (e: Exception) {
-                        log("[dsh-app] droidspaces overlay sync failed (${e.message}); falling back to compatible launch", "system")
-                        prefs.edit().putString(K_DROIDSPACES_FAILED, manifest.runtimeVersion).apply()
-                        dsActive = false
-                    }
+                    DroidspacesRuntime.syncLaunchOverlays(
+                        config = dsCfg, localRootfs = installer.rootfs,
+                        phoneMounted = phone, phoneStorage = storage, agentsMdContent = dsAgentsMd,
+                        runId = requireNotNull(dsRunId), expectedUid = requireNotNull(dsAllowedUid),
+                        searchOverlay = searchOverlay, authOverlay = authOverlay,
+                        speechOverlay = speechOverlay, siwc = launchStore != null,
+                    ) { log(it, "system") }
                 }
 
                 // startProcess advances runGen under this same monitor. Publish only while
@@ -1051,12 +1093,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 val direct = directEngine()
                 val tawc = tawcEngine()
                 val chroot = chrootEngine()
-                val dsFailedNow = dsPref.failed || (dsPref.saved == true && !dsActive && !safe)
                 p.start(env, if (storage) PhoneStorage.binds() else emptyList(), safe, phone, direct.requested, direct.failed, searchOverlay, authOverlay, speechOverlay,
                     tawcEngine = tawc.saved == true, tawcFailed = tawc.failed,
                     chrootEngine = chroot.saved == true, chrootFailed = chroot.failed,
-                    droidspacesEngine = dsPref.saved == true, droidspacesFailed = dsFailedNow,
-                    droidspacesConfig = dsCfg, droidspacesContainerIp = dsProbe?.containerIp, droidspacesNetHost = dsNetHost) { actualDirect ->
+                    droidspacesEngine = dsActive, droidspacesFailed = false, droidspacesRunId = dsRunId,
+                    droidspacesConfig = dsCfg, droidspacesContainerIp = dsProbe?.containerIp, droidspacesNetHost = dsProbe?.netHost == true) { actualDirect ->
                     // SafeMode.prepare writes its own briefing; Droidspaces already synced its AGENTS.md into the container.
                     if (!safe && !dsActive) GuestSetup.writeAgentsMd(
                         installer.rootfs, storage, phone && PhoneControl.switchedOn(app), pendingVisualReplies, actualDirect,
@@ -1069,21 +1110,19 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 // Keep ownership while the old UID sweep runs, including a
                 // failure after spawning but before the waiter was allocated.
                 launched?.launchDiagnostics?.failed("startFailed")
-                launched?.let { p -> p.failStart(e.message ?: e.javaClass.simpleName); p.awaitExit() }
+                val startReason = if (dsActive) "Droidspaces launch failed; built-in data was not opened" else e.message ?: e.javaClass.simpleName
+                launched?.let { p -> p.failStart(startReason); p.awaitExit() }
                 synchronized(this) {
                     if (gen != runGen) return@execute
                     launchQueued = false
                     process = null
                     PhoneControl.get(app).onEngineStopped()
-                    if (launched?.droidspaces == true && stopGen < gen && !resetting) {
-                        val runtime = manifest.runtimeVersion
-                        if (prefs.getString(K_DROIDSPACES_FAILED, null) != runtime) {
-                            prefs.edit().putString(K_DROIDSPACES_FAILED, runtime).apply()
-                            log("[dsh-app] droidspaces launch failed (${e.message ?: e.javaClass.simpleName}); starting again with compatible launch", "system")
-                            error = null
-                            setPhase(Phase.STARTING)
-                            restartNow("with compatible launch")
-                        }
+                    if (dsActive && stopGen < gen && !resetting) {
+                        prefs.edit().putString(K_DROIDSPACES_FAILED, manifest.runtimeVersion).apply()
+                        error = startReason
+                        setPhase(Phase.ERROR)
+                        note("[dsh-app] droidspaces: launch failed; old data target retained")
+                        DshService.stopSelfIfRunning(app, gen, serviceRecovery.runStopOwner)
                         return@execute
                     }
                     if (launched?.chroot == true && stopGen < gen && !resetting) {
@@ -1163,7 +1202,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             if (phase == Phase.RUNNING || phase == Phase.STARTING) {
                 // Check ownership where this queued write executes, not only in the callback.
                 // If a stop/start follows this check, its startup DNS write is later on this worker.
-                if (gen != runGen || stopGen >= gen || !networkAccess.isCurrent(watch)) return@execute
+                if (privateRootProtected() || gen != runGen || stopGen >= gen || !networkAccess.isCurrent(watch)) return@execute
                 noteDns(GuestSetup.writeResolvConf(installer.rootfs, servers), DnsConfigSource.NETWORK)
             }
         }
@@ -1193,6 +1232,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
      * [keep], which the next install puts back.
      */
     @Synchronized fun reset(keep: Set<ResetKeep> = emptySet(), onDone: (Throwable?) -> Unit) {
+        if (privateRootProtected()) return onDone(DroidspacesLocalDataProtected())
         if (safShare.state.runtimeBlocked) return onDone(RootMaintenanceActiveException())
         serviceRecovery.clear()
         stopGen = runGen
@@ -1295,7 +1335,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     /** What [restoreLastKnownGood] would change: `{available, at, disable, enable, changed, patchChanged, empty}`. */
     fun lastKnownGoodStatus(onDone: (Map<String, Any?>) -> Unit) {
         worker.execute {
-            val result: Map<String, Any?> = try {
+            val result: Map<String, Any?> = if (privateRootProtected()) mapOf("available" to false) else try {
                 val lkg = LastKnownGood.load(lkgFile)
                 val current = LastKnownGood.read(installer.rootfs)
                 if (lkg == null || current == null) {
@@ -1312,6 +1352,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
 
     /** Puts the main profile's bundle list and settings layer back to the last good run's. */
     fun restoreLastKnownGood(onDone: (Map<String, Any?>?, Throwable?) -> Unit) {
+        if (privateRootProtected()) return onDone(null, DroidspacesLocalDataProtected())
         worker.execute {
             try {
                 safShare.state.requireRuntimeAvailable()
@@ -1335,7 +1376,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     /** Home-level files that would also break the safe profile. */
     fun safePreflight(onDone: (List<Map<String, Any?>>) -> Unit) {
         worker.execute {
-            val hazards = try {
+            val hazards = if (privateRootProtected()) emptyList() else try {
                 SafeMode.preflight(installer.rootfs, AppStrings.get(app, R.string.safe_patch_hazard)) { names ->
                     AppStrings.get(app, R.string.safe_env_hazard, names.joinToString(if (AppStrings.isEnglish(app)) ", " else "、"))
                 }.map { it.toMap() }
@@ -1348,6 +1389,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
 
     /** Renames the given preflight files to `.off-<time>`; the briefing tells the agent about it. */
     fun moveAside(paths: List<String>, onDone: (List<Map<String, Any?>>?, Throwable?) -> Unit) {
+        if (privateRootProtected()) return onDone(null, DroidspacesLocalDataProtected())
         worker.execute {
             try {
                 safShare.state.requireRuntimeAvailable()
@@ -1370,7 +1412,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     /** Worker-only: another physical launch or disk action cannot interleave with the write. */
     private fun checkRecoveryWrite(mainProfileOnly: Boolean) {
         val state = synchronized(this) {
-            RuntimeRecoveryGate.State(phase, process != null, runSafe, resetting)
+            RuntimeRecoveryGate.State(phase, process != null, runSafe, resetting, privateRootProtected())
         }
         RuntimeRecoveryGate.check(state, mainProfileOnly) {
             // onExit can follow an incomplete sweep; inspect the shared captured identities again.
@@ -1415,6 +1457,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     /** Called two minutes after the login line if the same run is still up. */
     private fun onHealthy() {
         healthyAt = null
+        if (process?.droidspaces == true) { emitStatus(); return }
         if (runSafe) return
         val recovered = safeState == SafeState.PROBATION
         strikes = 0
@@ -1553,7 +1596,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             failure = null
             prefs.edit().remove(K_FAILURE).apply()
         }
-        if (!runSafe) {
+        if (!runSafe && !source.droidspaces) {
             // First boot creates the profile after startProcess reads it. Capture it before
             // RUNNING lets the app change it; a later disk read would not describe this boot.
             bootProfile = LastKnownGood.bootedAtReady(bootProfile) { LastKnownGood.read(installer.rootfs) }
@@ -1582,13 +1625,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             token = null
             healthyAt = null
             log("[dsh-app] DSH exited with code $code", "system")
-            if (source.droidspaces && readyAt == null && !expected && stopGen < runGen) {
-                // Droidspaces never got DSH up: fall back cleanly without a failure card or safe-mode strike.
+            if (source.droidspaces && !expected && stopGen < runGen) {
                 prefs.edit().putString(K_DROIDSPACES_FAILED, manifest.runtimeVersion).apply()
-                log("[dsh-app] droidspaces launch failed (exit $code${source.startupError?.let { ": $it" } ?: ""}); starting again with compatible launch", "system")
-                error = null
-                setPhase(Phase.STARTING)
-                restartNow("with compatible launch")
+                error = "Droidspaces exited (code $code); the built-in data store was not opened"
+                setPhase(Phase.ERROR)
+                note("[dsh-app] droidspaces: engine stopped; no automatic switch of data target")
+                DshService.postStoppedAlert(app)
+                DshService.stopSelfIfRunning(app, runGen, serviceRecovery.runStopOwner)
                 return
             }
             if (source.chroot && readyAt == null && !expected && stopGen < runGen) {

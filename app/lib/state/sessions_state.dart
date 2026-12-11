@@ -622,10 +622,16 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
       final sameHost = identical(ref.read(activeConnectionProvider).value?.client, conn.client);
       if (sameHost) workspaceId = _recentForNewChat(conn, ref.read(workspacesProvider), state.value)?.workspaceId;
     }
+    final local = conn.isLocal ? ref.read(localRuntimeProvider).status : null;
+    final cwd = local == null
+        ? conn.workingDirectory
+        : local.droidspacesEngineActive
+        ? local.droidspacesConfig.workdir
+        : localWorkspaceDir;
     final created = await createSessionInWorkspace(
       conn.client,
       workspaceId,
-      cwd: conn.isLocal ? localWorkspaceDir : conn.workingDirectory,
+      cwd: cwd,
       checkCurrent: checkCurrent,
     );
     checkCurrent();

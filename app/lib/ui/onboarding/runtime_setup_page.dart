@@ -100,6 +100,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
   /// Through the one entry ([runtimeInstallProvider]): a request while an
   /// unpack is on its way is that same unpack.
   void _install({bool dropKept = false}) {
+    if (dropKept && ref.read(localRuntimeProvider).status.droidspacesSelectedOrActive) return;
     setState(() => _installRequested = true);
     // Sample the time left from the start.
     ref.read(installEtaProvider);
@@ -327,7 +328,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
               child: Text(l10n.commonViewLogs),
             ),
           )
-        else if (state.status.keepFailed)
+        else if (state.status.keepFailed && !state.status.droidspacesSelectedOrActive)
           // The way out when kept files cannot go back: quiet, in the log link's place.
           Center(
             child: TextButton(

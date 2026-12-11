@@ -309,6 +309,9 @@ class RuntimeStatus {
   final DroidspacesConfig droidspacesConfig;
   final DroidspacesProbe? droidspacesProbe;
 
+  /// Legacy reset and recovery act on the app's rootfs, not the selected container.
+  bool get droidspacesSelectedOrActive => droidspacesEngineEnabled || droidspacesEngineActive;
+
   /// Native process observation, never inferred from the saved direct preference.
   final String? currentExecutionMode;
 
@@ -512,7 +515,7 @@ class DroidspacesProbe {
     this.containerName = 'ubuntu',
     this.containerRunning = false,
     this.containerIp,
-    this.netHost = true,
+    this.netHost = false,
     this.engineInstalled = false,
     this.engineVersion,
     this.engineUpToDate = false,
@@ -548,7 +551,7 @@ class DroidspacesProbe {
       containerName: (raw['containerName'] as String?)?.trim() ?? 'ubuntu',
       containerRunning: raw['containerRunning'] == true,
       containerIp: raw['containerIp'] as String?,
-      netHost: raw['netHost'] != false,
+      netHost: raw['netHost'] == true,
       engineInstalled: raw['engineInstalled'] == true,
       engineVersion: raw['engineVersion'] as String?,
       engineUpToDate: raw['engineUpToDate'] == true,

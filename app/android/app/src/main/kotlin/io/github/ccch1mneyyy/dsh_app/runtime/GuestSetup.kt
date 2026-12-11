@@ -209,7 +209,11 @@ object GuestSetup {
         }
         return environment.replace(
             "{STORAGE_LINE}",
-            if (phoneStorage) {
+            if (droidspacesContainer != null) {
+                if (english) "Shared Android storage is provided by the container's existing mounts. Use the existing workspace path; the App storage shortcut is not a mount or an access grant. Confirm before changing user files."
+                // l10n:keep agent prompt
+                else "手机共享目录以容器现有挂载为准。直接使用原工作区路径；App 的存储快捷方式不会授予、撤销或创建挂载。改动用户文件前先确认。"
+            } else if (phoneStorage) {
                 if (english) STORAGE_GRANTED_EN else {
                     // l10n:keep agent prompt
                     "用户已授权访问手机存储：手机内部存储挂载在 `/sdcard`（`/root/手机存储` 是它的快捷方式；相册在 `/sdcard/DCIM`，下载在 `/sdcard/Download`）。改动或删除用户文件前先说明并确认；给用户的产出文件放到 `/sdcard/Download/DSH-Go/`。"

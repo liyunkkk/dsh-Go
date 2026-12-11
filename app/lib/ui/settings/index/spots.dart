@@ -30,6 +30,9 @@ enum SpotCondition {
   /// Only with this phone's engine in use.
   localHost,
 
+  /// Acts on the built-in runtime's files rather than a Droidspaces container.
+  builtInRuntime,
+
   /// Only while 手机操控 is on.
   phoneControlOn,
 
@@ -50,6 +53,7 @@ enum SpotCondition {
 
   String label(L10n l10n) => switch (this) {
     localHost => l10n.searchNeedsLocal,
+    builtInRuntime => l10n.phoneDroidspacesUnsupported,
     phoneControlOn => l10n.searchNeedsPhoneControl,
     nativeUi => l10n.searchNeedsNativeUi,
     engineField => l10n.searchNeedsEngineField,
@@ -1181,6 +1185,7 @@ abstract final class Spots {
     page: SettingsPageId.engine,
     title: (l) => l.phoneSafeAutoSettings,
     keywords: (l) => l.searchKwAutoSafe,
+    condition: SpotCondition.builtInRuntime,
     androidOnly: true,
   );
   static final safeMode = SettingSpot(
@@ -1197,6 +1202,7 @@ abstract final class Spots {
     title: (l) => l.workspaceRecoveryEnable,
     altTitle: (l) => l.workspaceRecoveryDisable,
     keywords: (l) => l.searchKwWorkspaceRecovery,
+    condition: SpotCondition.builtInRuntime,
   );
   static final workspaceShare = SettingSpot(
     'saf-workspace-share',
@@ -1224,12 +1230,14 @@ abstract final class Spots {
     page: SettingsPageId.engine,
     title: (l) => l.phoneEngineReset,
     keywords: (l) => l.searchKwEngineReset,
+    condition: SpotCondition.builtInRuntime,
   );
   static final engineUninstall = SettingSpot(
     'engine-uninstall',
     page: SettingsPageId.engine,
     title: (l) => l.localEnvUninstall,
     keywords: (l) => l.searchKwEngineUninstall,
+    condition: SpotCondition.builtInRuntime,
     ohosKeywords: (l) => l.harmonyKwEngineUninstall,
   );
 

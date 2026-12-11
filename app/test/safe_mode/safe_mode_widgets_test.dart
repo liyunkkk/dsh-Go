@@ -75,6 +75,20 @@ void main() {
     expect(runtime.starts, ['normal']);
   });
 
+  testWidgets('a Droidspaces failure still offers retry and logs without probing legacy recovery files', (tester) async {
+    await pump(tester, page(const EngineFailureCard()), RuntimeStatus(
+      phase: RuntimePhase.error,
+      droidspacesEngineEnabled: true,
+      safShareAvailable: true,
+      failure: startupFailure(),
+    ));
+    expect(find.widgetWithText(FilledButton, '重试'), findsOneWidget);
+    expect(find.text('查看日志'), findsOneWidget);
+    expect(find.text('恢复配置'), findsNothing);
+    expect(find.text('进入安全模式'), findsNothing);
+    expect(bridge.calls, isEmpty);
+  });
+
   testWidgets('failure card: entering safe mode offers to move home-level files aside', (tester) async {
     bridge = FakeBridge(
       hazards: const [SafeHazard(path: '/root/.dsh/.env', kind: 'homeEnv', detail: '设置了 NODE_OPTIONS，DSH 会拒绝启动。')],

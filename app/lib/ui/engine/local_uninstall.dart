@@ -20,6 +20,7 @@ import '../common/app_dialog.dart';
 import '../settings/settings_widgets.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import 'engine_status.dart' show runtimeActionError;
 import 'reset_outcome.dart';
 
 /// Deletes the runtime and everything in it (a reset that keeps nothing and
@@ -85,8 +86,9 @@ class LocalUninstallRow extends ConsumerWidget {
       ),
     );
     if (ok != true || !context.mounted) return;
-    Feel.thud();
     final container = ProviderScope.containerOf(context, listen: false);
+    if (container.read(localRuntimeProvider).status.droidspacesSelectedOrActive) return;
+    Feel.thud();
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
       // The page stays: it turns into 未安装 with 「安装运行环境」.
@@ -98,8 +100,8 @@ class LocalUninstallRow extends ConsumerWidget {
       } else {
         messenger?.showSnackBar(SnackBar(content: Text(l10n.localEnvUninstallFailed)));
       }
-    } catch (_) {
-      messenger?.showSnackBar(SnackBar(content: Text(l10n.localEnvUninstallFailed)));
+    } catch (error) {
+      messenger?.showSnackBar(SnackBar(content: Text(runtimeActionError(l10n, error, l10n.localEnvUninstallFailed))));
     }
   }
 

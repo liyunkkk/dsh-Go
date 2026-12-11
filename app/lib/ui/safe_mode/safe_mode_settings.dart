@@ -35,7 +35,9 @@ class SafeModeSettingsTiles extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final status = ref.watch(localRuntimeProvider.select((s) => s.status));
-    if (status.phase == RuntimePhase.notInstalled || status.phase == RuntimePhase.installing) {
+    if ((status.droidspacesSelectedOrActive && !status.inSafeMode) ||
+        status.phase == RuntimePhase.notInstalled ||
+        status.phase == RuntimePhase.installing) {
       return const SizedBox.shrink();
     }
     final busy = status.phase.isBusy;
@@ -82,6 +84,9 @@ class SafeModeAutoSwitch extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    if (ref.watch(localRuntimeProvider.select((s) => s.status.droidspacesSelectedOrActive))) {
+      return const SizedBox.shrink();
+    }
     final autoSafe = ref.watch(localRuntimeProvider.select((s) => s.status.autoSafe));
     return SettingsSwitchTile(
       icon: icon,
