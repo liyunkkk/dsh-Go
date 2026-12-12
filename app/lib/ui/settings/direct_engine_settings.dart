@@ -35,6 +35,13 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
       runtime.status.currentExecutionMode == null &&
       !_busy;
 
+  bool _canStartDroidspaces(LocalRuntimeState runtime) =>
+      _canWrite(runtime) &&
+      runtime.status.droidspacesEngineEnabled &&
+      runtime.status.installedVersion != null &&
+      !runtime.status.rootMaintenanceEnabled &&
+      !_unsaved;
+
   bool get _unsaved => _savedFields != (
     _dsContainerCtrl.text.trim(),
     _dsUserCtrl.text.trim(),
@@ -224,6 +231,10 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
                     ),
                   ],
                 ),
+                if (status.error case final error? when error.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(error, style: theme.textTheme.bodySmall?.copyWith(color: dsh.danger)),
+                ],
                 if (probe != null && probe.containers.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Wrap(
@@ -295,6 +306,11 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
                       icon: const Icon(AppIcons.refresh, size: 16),
                       label: Text(_probingDroidspaces ? l10n.phoneDroidspacesProbing : l10n.phoneDroidspacesProbeAction),
                     ),
+                    FilledButton.icon(
+                      onPressed: _canStartDroidspaces(runtime) ? _startDroidspaces : null,
+                      icon: const Icon(AppIcons.play, size: 16),
+                      label: Text(l10n.phoneEngineStart),
+                    ),
                     FilledButton.tonalIcon(
                       onPressed: writable && !_unsaved && _supportsSync(probe) ? _syncEngineToDroidspaces : null,
                       icon: const Icon(AppIcons.download, size: 16),
@@ -364,6 +380,19 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
       if (mounted) showBriefNotice(context, context.l10n.commonFailedTryAgain);
     } finally {
       if (mounted) setState(() => _probingDroidspaces = false);
+    }
+  }
+
+  Future<void> _startDroidspaces() async {
+    if (!_canStartDroidspaces(ref.read(localRuntimeProvider))) return;
+    setState(() => _saving = true);
+    try {
+      // The native start owns probe -> first-use deployment -> bridge setup -> launch.
+      await ref.read(localRuntimeProvider.notifier).start();
+    } catch (error) {
+      if (mounted) showBriefNotice(context, runtimeActionError(context.l10n, error, context.l10n.phoneDroidspacesFailedHint));
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 

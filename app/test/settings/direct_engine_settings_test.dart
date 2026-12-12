@@ -21,6 +21,11 @@ class _Runtime extends LocalRuntimeController {
   @override
   LocalRuntimeState build() => LocalRuntimeState(status: initial, loaded: loaded);
   void update(RuntimeStatus next) => state = state.copyWith(status: next);
+  int starts = 0;
+  @override
+  Future<void> start() async {
+    starts++;
+  }
 }
 
 class _Bridge extends RuntimeBridge {
@@ -509,6 +514,56 @@ void main() {
     expect(bridge.syncCalls, 0);
     expect(tester.widget<ChoiceChip>(second).selected, isTrue);
     expect(action(tester, dsL10n.commonSave).onPressed, isNotNull);
+  });
+
+  testWidgets('saved Droidspaces target starts through native automatic deployment without a manual sync', (tester) async {
+    final runtime = _Runtime(const RuntimeStatus(
+      phase: RuntimePhase.installed,
+      installedVersion: 'fixture-runtime',
+      droidspacesEngineAvailable: true,
+      droidspacesEngineEnabled: true,
+    ));
+    final bridge = _Bridge();
+    await show(tester, runtime, bridge);
+    final start = action(tester, dsL10n.phoneEngineStart).onPressed!;
+    start();
+    start(); // A stale callback cannot submit a second start before the next frame.
+    expect(runtime.starts, 1);
+    await tester.pump();
+    expect(bridge.syncCalls, 0);
+    expect(bridge.configWrites, 0);
+    final workdir = find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == dsL10n.phoneDroidspacesWorkdirLabel);
+    await tester.ensureVisible(workdir);
+    await tester.enterText(workdir, '/shared/draft');
+    await tester.pump();
+    expect(action(tester, dsL10n.phoneEngineStart).onPressed, isNull);
+    start();
+    expect(runtime.starts, 1);
+  });
+
+  testWidgets('Droidspaces start displays the native stage error and stays disabled during launch', (tester) async {
+    const detail = 'Droidspaces guest-probe: host namespace lookup failed (exit 125)';
+    final runtime = _Runtime(const RuntimeStatus(
+      phase: RuntimePhase.error,
+      installedVersion: 'fixture-runtime',
+      error: detail,
+      droidspacesEngineAvailable: true,
+      droidspacesEngineEnabled: true,
+    ));
+    await show(tester, runtime, _Bridge());
+    expect(find.text(detail), findsOneWidget);
+    final start = action(tester, dsL10n.phoneEngineStart).onPressed!;
+    runtime.update(const RuntimeStatus(
+      phase: RuntimePhase.starting,
+      installedVersion: 'fixture-runtime',
+      droidspacesEngineAvailable: true,
+      droidspacesEngineEnabled: true,
+    ));
+    start();
+    await tester.pump();
+    expect(runtime.starts, 0);
+    expect(action(tester, dsL10n.phoneEngineStart).onPressed, isNull);
+    expect(find.text(detail), findsNothing);
   });
 
   testWidgets('non-host networking never reports a ready target or offers sync', (tester) async {

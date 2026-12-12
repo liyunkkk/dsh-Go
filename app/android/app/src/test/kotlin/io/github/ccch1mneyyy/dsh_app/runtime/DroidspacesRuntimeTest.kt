@@ -48,6 +48,27 @@ class DroidspacesRuntimeTest {
         assertEquals(mapOf("PATH" to "/system/bin:/system/xbin"), plan.environment)
     }
 
+    @Test fun namespacesAreReadByThePrivilegedHostShellNotTheAndroidApp() {
+        val plan = DroidspacesRuntime.prepare(cfg, argv(), emptyMap(), netHost = true, runId = run)
+        val shell = plan.argv.last()
+        assertTrue(shell.contains("ds_net=\$(/system/bin/readlink /proc/self/ns/net)"))
+        assertTrue(shell.contains("ds_user=\$(/system/bin/readlink /proc/self/ns/user)"))
+        assertTrue(shell.substringAfter("exec \"\$b\" ").contains("\"\$ds_net\" \"\$ds_user\""))
+        assertTrue(shell.indexOf("ds_net=") < shell.indexOf("exec \"\$b\""))
+    }
+
+    @Test fun failureDetailsExposeStagesAndFixedReasonsButNotGuestSecrets() {
+        val secret = "synthetic-sensitive-output"
+        val error = DroidspacesRuntime.commandFailure("engine-deploy", 1, "PermissionError: $secret")
+        assertTrue(error.message!!.contains("engine-deploy"))
+        assertTrue(error.message!!.contains("PermissionError"))
+        assertFalse(error.message!!.contains(secret))
+        assertTrue(DroidspacesRuntime.commandFailure("probe", 125, secret).message!!.contains("namespace lookup"))
+        assertTrue(DroidspacesRuntime.commandFailure("probe", 1, "host network required\n$secret").message!!.contains("host network required"))
+        assertFalse(DroidspacesRuntime.failureMessage("bridges", IllegalStateException(secret)).contains(secret))
+        assertEquals(error.message, DroidspacesRuntime.failureMessage("spawn", error))
+    }
+
     @Test fun guestEnvironmentNeverAppearsInProcessArguments() {
         val sample = "synthetic-guest-env-for-cloud-test"
         val args = listOf("/usr/bin/env", "-i", "DSH_FIXTURE=$sample", "/bin/sh", "-c", command)

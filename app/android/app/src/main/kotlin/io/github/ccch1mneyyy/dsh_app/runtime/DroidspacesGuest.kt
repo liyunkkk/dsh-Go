@@ -335,6 +335,9 @@ private_dir(base / 'home')
 env.update(HOME=str(base/'home'), USER=user, LOGNAME=user, DSH_HOME=str(data), TMPDIR='/tmp',
            DSH_GO_RUNTIME_ROOT=identity(run), PATH=str(engine/'bin')+':'+str(engine/'opt/node/bin')+':/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin')
 env['npm_config_prefix'] = str(base/'npm-global')
+# Like AGY, make the selected initial working directory usable on first launch.
+# Existing projects are left intact; a non-directory or inaccessible path remains an error.
+Path(workdir).mkdir(parents=True, exist_ok=True)
 os.chdir(workdir)
 cli = engine / 'bin/dsh'
 argv = [str(cli), 'web', '--patch', str(engine/'etc/dsh-app/dsh-web.patch.yml')]

@@ -417,9 +417,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 droidspacesProbe = cfg to res
                 prefs.edit().remove(K_DROIDSPACES_FAILED).apply()
                 main.post { onDone(res.toMap(cfg), null) }
-            } catch (_: Exception) {
-                log("[dsh-app] droidspaces: deployment did not complete", "system")
-                main.post { onDone(null, IllegalStateException("Droidspaces deployment failed; probe the selected target")) }
+            } catch (e: Exception) {
+                val detail = DroidspacesRuntime.failureMessage("engine-deploy", e)
+                log("[dsh-app] $detail", "system")
+                main.post { onDone(null, IllegalStateException(detail)) }
             } finally {
                 droidspacesSyncing = false
                 emitStatus()
@@ -428,9 +429,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     }
 
     private fun checkContainerProbe(probe: DroidspacesRuntime.ProbeResult) {
-        check(probe.containerRunning) { "Selected Droidspaces container is not running" }
-        check(probe.netHost) { "Droidspaces requires verified host networking" }
-        check(probe.error == null && probe.guestUid != null) { "Could not verify the Droidspaces user" }
+        if (probe.error != null) throw DroidspacesRuntime.Failure("probe", probe.error)
+        if (!probe.containerRunning) throw DroidspacesRuntime.Failure("probe", "selected container is not running")
+        if (!probe.netHost) throw DroidspacesRuntime.Failure("probe", "host networking is required for HTTP and phone bridges")
+        if (probe.guestUid == null) throw DroidspacesRuntime.Failure("probe", "guest UID was not verified")
     }
 
     /** Selects a separate workspace index for the next launch; never opens either index here. */
@@ -945,6 +947,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         worker.execute {
             var launched: DshProcess? = null
             var siwcStore: SiwcStoreBridge? = null
+            var dsStage = "prepare"
             try {
                 try {
                     installer.cleanupCommittedUpgrade()
@@ -960,10 +963,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 val dsProbe = if (dsActive) {
                     check(DroidspacesRuntime.unavailable() == null) { "Droidspaces tools unavailable" }
                     val version = manifest.runtimeVersion
+                    dsStage = "probe"
+                    log("[dsh-app] droidspaces: checking selected container", "system")
                     var verified = DroidspacesRuntime.probe(dsCfg, expectedVersion = version)
                     droidspacesProbe = dsCfg to verified
                     checkContainerProbe(verified)
                     if (!verified.engineUpToDate) {
+                        dsStage = "engine-deploy"
+                        log("[dsh-app] droidspaces: automatically deploying bundled engine", "system")
                         DroidspacesRuntime.syncEngineToContainer(dsCfg, installer.rootfs, version, force = false) { log(it, "system") }
                         verified = DroidspacesRuntime.probe(dsCfg, expectedVersion = version)
                         checkContainerProbe(verified)
@@ -976,6 +983,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 } else null
                 val dsAllowedUid = dsProbe?.guestUid
 
+                dsStage = "bridges"
                 // Phone control: bridge up and guest files written before DSH starts; off in safe mode.
                 val phone = PhoneControl.get(app).prepareLaunch(
                     rootfs = installer.rootfs,
@@ -1043,6 +1051,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                         droidspacesWorkdir = dsCfg.effectiveWorkdir,
                         nativeLocale = if (AppStrings.isEnglish(app)) "en" else "zh-CN",
                     )
+                    dsStage = "launch-overlays"
+                    log("[dsh-app] droidspaces: preparing launch bridges", "system")
                     DroidspacesRuntime.syncLaunchOverlays(
                         config = dsCfg, localRootfs = installer.rootfs,
                         phoneMounted = phone, phoneStorage = storage, agentsMdContent = dsAgentsMd,
@@ -1093,6 +1103,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 val direct = directEngine()
                 val tawc = tawcEngine()
                 val chroot = chrootEngine()
+                dsStage = "spawn"
                 p.start(env, if (storage) PhoneStorage.binds() else emptyList(), safe, phone, direct.requested, direct.failed, searchOverlay, authOverlay, speechOverlay,
                     tawcEngine = tawc.saved == true, tawcFailed = tawc.failed,
                     chrootEngine = chroot.saved == true, chrootFailed = chroot.failed,
@@ -1110,7 +1121,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 // Keep ownership while the old UID sweep runs, including a
                 // failure after spawning but before the waiter was allocated.
                 launched?.launchDiagnostics?.failed("startFailed")
-                val startReason = if (dsActive) "Droidspaces launch failed; built-in data was not opened" else e.message ?: e.javaClass.simpleName
+                val startReason = if (dsActive) DroidspacesRuntime.failureMessage(dsStage, e) else e.message ?: e.javaClass.simpleName
                 launched?.let { p -> p.failStart(startReason); p.awaitExit() }
                 synchronized(this) {
                     if (gen != runGen) return@execute
@@ -1121,7 +1132,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                         prefs.edit().putString(K_DROIDSPACES_FAILED, manifest.runtimeVersion).apply()
                         error = startReason
                         setPhase(Phase.ERROR)
-                        note("[dsh-app] droidspaces: launch failed; old data target retained")
+                        note("[dsh-app] $startReason; old data target retained")
                         DshService.stopSelfIfRunning(app, gen, serviceRecovery.runStopOwner)
                         return@execute
                     }

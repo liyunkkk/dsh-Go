@@ -83,7 +83,8 @@ class DroidspacesDeploymentTest {
 
     @Test fun runsPackagedLauncherBridgeAndPnpmPinnedToOneGeneration() {
         val original = buildFixture().toMutableList()
-        val workspace = temp.newFolder("已有 项目")
+        val workspace = File(temp.root, "首次启动/共享 项目")
+        assertFalse(workspace.exists())
         val legacy = File(home, ".dsh/existing").apply { parentFile!!.mkdirs(); writeText("old account data") }
         checked(install())
         val engine = File(base, "current").canonicalFile
@@ -104,7 +105,11 @@ class DroidspacesDeploymentTest {
         val config = DroidspacesRuntime.Config(user="fixture", workdir=workspace.absolutePath, appId=appId)
         val plan = DroidspacesRuntime.prepare(config, original, emptyMap(), netHost=true, runId=runA)
         // Execute the exact argument vector after the host transport, without a Droidspaces binary or su.
+        // The real su host shell expands these immediately before entering Droidspaces.
+        // CI substitutes its own namespaces, without executing su or an Android binary.
         val flags = plan.argv.last().substringAfter("exec \"\$b\" ")
+            .replace("\"\$ds_net\"", DroidspacesRuntime.shellQuote(nsNet))
+            .replace("\"\$ds_user\"", DroidspacesRuntime.shellQuote(nsUid))
         val decoded = JSONArray(checked(DroidspacesCommand.run(listOf("python3", "-I", "-c", "import shlex,sys,json;print(json.dumps(shlex.split(sys.argv[1])))", flags), 5)))
         val ds = (0 until decoded.length()).map { decoded.getString(it) }
         assertEquals(listOf("--name=ubuntu","--user=fixture","--stdin","run","--","/usr/bin/python3","-I","-c"), ds.take(8))
