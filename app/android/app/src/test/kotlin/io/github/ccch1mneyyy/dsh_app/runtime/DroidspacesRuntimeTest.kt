@@ -3,8 +3,56 @@ package io.github.ccch1mneyyy.dsh_app.runtime
 import org.junit.Assert.*
 import org.junit.Test
 import java.util.concurrent.TimeUnit
+import java.io.File
+import java.nio.file.Files
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 
 class DroidspacesRuntimeTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    private fun checkedExecutable(path: String): Pair<Int, String> = DroidspacesCommand.run(
+        listOf("sh", "-c", DroidspacesRuntime.executableCheck(path) + "\nexec \"\$b\" show --json"), 5)
+
+    @Test fun configuredExecutableAcceptsSymlinksAndUserOwnedInstallations() {
+        val directory = temp.newFolder("user owned CLI")
+        val executable = File(directory, "actual CLI").apply {
+            writeText("#!/bin/sh\nprintf '%s\\n' \"\$*\"\n")
+            check(setExecutable(true))
+        }
+        val link = File(directory, "droidspaces")
+        Files.createSymbolicLink(link.toPath(), executable.toPath())
+        assertEquals(0 to "show --json\n", checkedExecutable(link.path))
+        val linkedDirectory = File(temp.root, "linked directory")
+        Files.createSymbolicLink(linkedDirectory.toPath(), directory.toPath())
+        assertEquals(0 to "show --json\n", checkedExecutable(File(linkedDirectory, "droidspaces").path))
+        val plan = DroidspacesRuntime.prepare(cfg.copy(binaryPath = link.path), argv(), emptyMap(), netHost = true, runId = run)
+        assertTrue(plan.argv.last().contains(DroidspacesRuntime.executableCheck(link.path)))
+        assertFalse(plan.argv.last().contains("/system/bin/stat"))
+    }
+
+    @Test fun configuredExecutableRejectsMissingNonExecutableAndDirectory() {
+        val file = temp.newFile("not executable").apply { writeText("#!/bin/sh\nexit 0\n"); check(setExecutable(false, false)) }
+        for (path in listOf(file.path, File(temp.root, "missing").path, temp.root.path)) {
+            val (code, text) = checkedExecutable(path)
+            assertEquals(127, code)
+            assertEquals("Droidspaces executable not found or not executable\n", text)
+        }
+    }
+
+    @Test fun configuredExecutableQuotesShellMetacharactersAndPreservesCliExit() {
+        val cli = temp.newFile("droidspaces ' \$ value").apply {
+            writeText("#!/bin/sh\nexit 126\n")
+            check(setExecutable(true))
+        }
+        val (code, output) = checkedExecutable(cli.path)
+        assertEquals(126, code)
+        val message = DroidspacesRuntime.commandFailure("container-list", code, output).message!!
+        assertTrue(message.contains("exit 126"))
+        assertFalse(message.contains("ownership"))
+        assertFalse(message.contains(cli.path))
+    }
+
     private val run = "4f3da566-3f6e-42cb-831c-2ff3aa4b2cab"
     private val cfg = DroidspacesRuntime.Config()
     private val command = "echo \$\$ > /tmp/dsh-web.pid; exec /usr/local/bin/dsh web --patch /etc/dsh-app/dsh-web.patch.yml --host 127.0.0.1 --port 3080 --no-open"

@@ -71,14 +71,15 @@ object DroidspacesRuntime {
             "unowned private directory", "deployment owner mismatch", "unowned current pointer",
             "incomplete transfer", "transfer digest mismatch", "deployment deadline expired",
             "unsupported archive link", "invalid archive member", "incomplete archive", "missing overlay target",
-            "unsupported packaged launcher", "runtime manifest version mismatch", "command timeout", "pipe timeout", "pipe failed")
+            "unsupported packaged launcher", "runtime manifest version mismatch", "command timeout", "pipe timeout", "pipe failed",
+            "Droidspaces executable not found or not executable")
         val reason = reasons.firstOrNull { expected -> output.lineSequence().any { it.trim() == expected } }
             ?: listOf("FileNotFoundError", "PermissionError", "AttributeError", "OSError", "CalledProcessError", "TimeoutExpired")
                 .firstOrNull { type -> output.lineSequence().any { it.startsWith("$type:") } }
         val detail = when (code) {
             125 -> "host namespace lookup failed"
-            126 -> "Droidspaces executable ownership check failed"
-            127 -> "Droidspaces executable or guest python3 not found"
+            126 -> "Droidspaces command could not execute"
+            127 -> reason ?: "Droidspaces executable or guest python3 not found"
             else -> reason ?: "command failed"
         }
         return Failure(stage, "$detail (exit $code)")
@@ -117,8 +118,16 @@ object DroidspacesRuntime {
     internal fun hostNamespace(kind: String): String = runCatching { Files.readSymbolicLink(File("/proc/self/ns/$kind").toPath()).toString() }
         .getOrNull()?.takeIf { Regex("$kind:\\[[0-9]+]").matches(it) } ?: throw Unsupported("未能核实 Android $kind 命名空间")
 
-    // A saved name/path is not permission to execute a user-writable binary with Android root.
-    // Android /data is system:system 0771; trust root/system groups only for group-writable ancestors.
+    // The CLI path is explicitly configured by the user and run through their su grant, as in AGY.
+    // Do not reject valid installations based on ancestor ownership or symbolic links.
+    internal fun executableCheck(binaryPath: String): String = """
+        b=${shellQuote(binaryPath)}
+        if [ ! -f "${'$'}b" ] || [ ! -x "${'$'}b" ]; then
+            echo 'Droidspaces executable not found or not executable' >&2
+            exit 127
+        fi
+    """.trimIndent()
+
     private fun host(config: Config, flags: List<String>, suBinary: String = findSuBinary(),
                      guestArgs: List<String>? = null): List<String> {
         validateConfig(config)
@@ -132,18 +141,7 @@ object DroidspacesRuntime {
         val suffix = if (guestArgs == null) "" else
             " \"${'$'}ds_net\" \"${'$'}ds_user\" " + guestArgs.joinToString(" ", transform = ::shellQuote)
         val checked = """
-            b=${shellQuote(config.effectiveBinaryPath)}
-            [ -f "${'$'}b" ] && [ -x "${'$'}b" ] || exit 127
-            p=${'$'}b
-            while [ -n "${'$'}p" ]; do
-                [ ! -L "${'$'}p" ] || exit 126
-                set -- ${'$'}(/system/bin/stat -c '%u %g %a' "${'$'}p")
-                [ "${'$'}#" = 3 ] || exit 126
-                case "${'$'}1" in 0|1000) ;; *) exit 126;; esac
-                m=${'$'}((0${'$'}3)); [ ${'$'}((m & 2)) = 0 ] || exit 126
-                if [ ${'$'}((m & 16)) != 0 ]; then case "${'$'}2" in 0|1000) ;; *) exit 126;; esac; fi
-                p=${'$'}{p%/*}
-            done
+            ${executableCheck(config.effectiveBinaryPath)}
             $namespaces
             exec "${'$'}b" ${flags.joinToString(" ", transform = ::shellQuote)}$suffix
         """.trimIndent()
