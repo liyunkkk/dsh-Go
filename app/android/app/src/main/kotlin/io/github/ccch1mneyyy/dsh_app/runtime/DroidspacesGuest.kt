@@ -63,7 +63,14 @@ def scope(create=False):
             fresh = Path(staging) / 'new'
             fresh.mkdir(0o700)
             mark(fresh / '.owner', owner)
-            publish_new(fresh, base)
+            try:
+                publish_new(fresh, base)
+            except (AttributeError, OSError):
+                # Some container kernels do not expose renameat2; mkdir is still an exclusive claim.
+                try: os.mkdir(base, 0o700)
+                except FileExistsError: pass
+                else:
+                    for item in fresh.iterdir(): os.replace(item, base / item.name)
     private_dir(base)
     need(stamp(base / '.owner') == owner, 'deployment owner mismatch')
 
@@ -111,6 +118,10 @@ print(json.dumps(dict(uid=uid, version=version)))
     /** The tar producer emits a digest/EOF frame only on exit 0. No guest tar runs as installer root. */
     val archive = """
 import hashlib, io, struct, tarfile, shutil, time
+
+def stage(name):
+    # Fixed progress markers only: they locate a failure without echoing paths or file contents.
+    print('dsh-deploy-stage:' + name, file=sys.stderr, flush=True)
 
 def before_deadline():
     # su/Droidspaces may outlive the Android client after a timeout. Never publish a late result.
@@ -215,12 +226,15 @@ process.stdout.write(JSON.stringify(refs));'''
     val engine = """
 import subprocess
 version, entries = args[0], json.loads(args[1])
+stage('scope')
 scope(create=True)
 if os.path.lexists(base / 'current'): current()
 engine = Path(tempfile.mkdtemp(prefix='engine-', dir=base))
 link = base / ('.switch-' + engine.name)
 try:
+    stage('transfer')
     unpack(engine, entries, ('opt/node', 'opt/dsh', 'opt/dsh-go/dsh-go-bridge', 'usr/local/lib/node_modules/pnpm'))
+    stage('verify')
     def file(rel):
         p = engine / rel
         regular(p)
@@ -254,6 +268,7 @@ try:
         entry.write_text('#!/bin/sh\nexec ' + str(node) + ' ' + str(target) + ' "${'$'}@"\n')
         entry.chmod(0o700)
     # Smoke the actual private executables in a disposable HOME before the atomic pointer switch.
+    stage('smoke')
     with tempfile.TemporaryDirectory(dir=engine) as scratch:
         env = dict(HOME=scratch, DSH_HOME=scratch+'/.dsh', PATH=str(bin)+':/usr/bin:/bin', NO_COLOR='1')
         subprocess.run(['/bin/sh', '-n', wrapper], env=env, cwd=scratch, check=True)
@@ -265,6 +280,7 @@ try:
                        env=env, cwd=scratch, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL, check=True, timeout=15)
     check_patches(engine, engine, engine, [patch])
+    stage('publish')
     for path in (data, base/'home', base/'npm-global'): private_dir(path, True)
     mark(engine / '.release', [owner, engine.name, version])
     link.symlink_to(engine.name)

@@ -49,6 +49,11 @@ internal object DroidspacesCommand {
                 if (pump.isAlive) return -1 to "pipe timeout"
             }
             val code = p.exitValue()
+            if (code != 0) {
+                // A failed local tar is the earliest possible cause; name it without echoing its stderr.
+                val tarExit = producer?.takeIf { !it.isAlive && it.exitValue() != 0 }?.exitValue()
+                if (tarExit != null) return code to (output.toString("UTF-8") + "\ndsh-host-tar-exit:$tarExit")
+            }
             return if (code == 0 && ioError.get() != null) -1 to "pipe failed"
             else code to output.toString("UTF-8")
         } catch (e: InterruptedException) {

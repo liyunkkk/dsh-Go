@@ -21,6 +21,7 @@ import '../safe_mode/safe_mode_card.dart';
 import '../safe_mode/safe_mode_settings.dart';
 import '../settings/background_guide_page.dart';
 import '../settings/diagnostics_page.dart';
+import '../settings/direct_engine_settings.dart';
 import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -153,6 +154,7 @@ class EngineScreen extends ConsumerWidget {
             SettingsSection(
               title: l10n.hubEngineStartup,
               children: [
+                RuntimeLaunchFacts(status: status),
                 SettingsSwitchTile(
                   spot: Spots.autoStart,
                   value: settings.autoStartLocal,
@@ -164,6 +166,7 @@ class EngineScreen extends ConsumerWidget {
                   const SafeModeSettingsTiles(showAutoSwitch: false, icon: false),
               ],
             ),
+            if (guest) const DirectEngineSettings(),
             if (!missing)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),

@@ -66,23 +66,106 @@ object DroidspacesRuntime {
 
     /** Keep a useful failure reason without echoing guest output, launch env or credential paths. */
     internal fun commandFailure(stage: String, code: Int, output: String): Failure {
-        val reasons = listOf("host network required", "guest UID namespace mismatch", "guest UID mismatch",
-            "untrusted home ancestry", "guest does not own its home", "unsupported passwd home",
-            "unowned private directory", "deployment owner mismatch", "unowned current pointer",
-            "incomplete transfer", "transfer digest mismatch", "deployment deadline expired",
-            "unsupported archive link", "invalid archive member", "incomplete archive", "missing overlay target",
-            "unsupported packaged launcher", "runtime manifest version mismatch", "command timeout", "pipe timeout", "pipe failed",
-            "Droidspaces executable not found or not executable")
-        val reason = reasons.firstOrNull { expected -> output.lineSequence().any { it.trim() == expected } }
-            ?: listOf("FileNotFoundError", "PermissionError", "AttributeError", "OSError", "CalledProcessError", "TimeoutExpired")
-                .firstOrNull { type -> output.lineSequence().any { it.startsWith("$type:") } }
+        val lines = output.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
+        val knownReasons = mapOf(
+            "host network required" to "host network required",
+            "guest UID namespace mismatch" to "guest UID namespace mismatch",
+            "guest UID mismatch" to "guest UID mismatch",
+            "untrusted home ancestry" to "untrusted container home ancestry",
+            "guest does not own its home" to "container home is not owned by the selected user",
+            "unsupported passwd home" to "unsupported container home path",
+            "unowned private directory" to "Droidspaces private directory has unexpected ownership or permissions",
+            "unowned regular file" to "Droidspaces deployment marker has unexpected ownership",
+            "deployment owner mismatch" to "Droidspaces deployment belongs to a different app/container/user",
+            "unowned current pointer" to "Droidspaces engine pointer has unexpected ownership",
+            "unowned engine" to "Droidspaces engine release ownership could not be verified",
+            "unowned launch" to "Droidspaces launch record ownership could not be verified",
+            "invalid deployment marker" to "Droidspaces deployment marker is invalid",
+            "invalid engine pointer" to "Droidspaces engine pointer is invalid",
+            "incomplete transfer" to "engine archive transfer ended early",
+            "transfer digest mismatch" to "engine archive transfer checksum mismatch",
+            "deployment deadline expired" to "engine deployment exceeded its time limit",
+            "invalid transfer frame" to "engine archive transfer frame is invalid",
+            "unsupported archive link" to "engine archive contains an unsupported link",
+            "invalid archive member" to "engine archive contains an invalid or duplicate path",
+            "unexpected archive member" to "engine archive contains an unexpected path",
+            "incomplete archive" to "engine archive is missing required files",
+            "invalid hard link" to "engine archive contains an invalid hard link",
+            "archive link outside deployment" to "engine archive link points outside the deployment",
+            "missing overlay target" to "packaged engine references a missing file",
+            "unsupported packaged launcher" to "packaged DSH launcher does not match this runtime",
+            "runtime manifest version mismatch" to "bundled runtime version does not match the requested deployment",
+            "missing packaged bridge" to "bundled DSH bridge is missing",
+            "command timeout" to "Droidspaces command timed out",
+            "pipe timeout" to "engine archive pipe timed out",
+            "pipe failed" to "engine archive pipe failed",
+            "Droidspaces executable not found or not executable" to "Droidspaces executable not found or not executable",
+        )
+        val hostTar = lines.asReversed().firstNotNullOfOrNull { line ->
+            line.removePrefix("dsh-host-tar-exit:").takeIf { line.startsWith("dsh-host-tar-exit:") && it.toIntOrNull() != null }
+        }?.let { "local engine archive creation failed (tar exit $it)" }
+        val reason = hostTar ?: lines.firstNotNullOfOrNull(knownReasons::get)
+            ?: lines.asReversed().firstNotNullOfOrNull { line ->
+                val errno = ERRNO.find(line)?.groupValues?.get(1)?.toIntOrNull()
+                val type = TRACEBACK_TYPE.find(line)?.groupValues?.get(1)?.substringAfterLast('.')
+                when {
+                    errno == 2 -> "required file or directory is missing"
+                    errno == 5 -> "container filesystem I/O error"
+                    errno == 13 -> "container filesystem permission denied (PermissionError)"
+                    errno == 17 -> "deployment target already exists (FileExistsError)"
+                    errno == 20 || errno == 21 -> "container path has the wrong file type"
+                    errno == 28 -> "container storage is full (ENOSPC)"
+                    errno == 30 -> "container filesystem is read-only (EROFS)"
+                    errno == 38 -> "container kernel does not support a required file operation (ENOSYS)"
+                    errno == 1 -> "container kernel denied a required file operation (EPERM)"
+                    errno == 22 -> "container kernel rejected a required file operation (EINVAL)"
+                    errno != null -> "container file operation failed (errno $errno)"
+                    type == "FileNotFoundError" -> "required file or directory is missing"
+                    type == "PermissionError" -> "container filesystem permission denied (PermissionError)"
+                    type == "FileExistsError" -> "deployment target already exists (FileExistsError)"
+                    type == "NotADirectoryError" || type == "IsADirectoryError" -> "container path has the wrong file type"
+                    type == "CalledProcessError" -> "a deployment step exited unsuccessfully (CalledProcessError)"
+                    type == "TimeoutExpired" -> "a deployment step timed out (TimeoutExpired)"
+                    type == "ReadError" || type == "StreamError" || type == "ExtractError" || type == "CompressionError" ->
+                        "engine archive could not be unpacked"
+                    type == "JSONDecodeError" -> "packaged engine metadata is not valid JSON"
+                    type == "UnicodeDecodeError" -> "packaged engine file is not valid UTF-8"
+                    type == "KeyError" -> "packaged engine metadata is missing a required field"
+                    else -> null
+                }
+            }
+        val exceptionType = lines.asReversed().firstNotNullOfOrNull { line ->
+            TRACEBACK_TYPE.find(line)?.groupValues?.get(1)?.substringAfterLast('.')
+                ?.takeIf { it.endsWith("Error") || it.endsWith("Exception") }
+        }
         val detail = when (code) {
             125 -> "host namespace lookup failed"
             126 -> "Droidspaces command could not execute"
             127 -> reason ?: "Droidspaces executable or guest python3 not found"
-            else -> reason ?: "command failed"
+            else -> reason ?: exceptionType?.let { "guest deployment failed ($it)" } ?: "guest deployment failed without a diagnostic"
         }
-        return Failure(stage, "$detail (exit $code)")
+        val phase = lines.asReversed().firstNotNullOfOrNull { line ->
+            line.removePrefix(DEPLOY_STAGE).takeIf { line.startsWith(DEPLOY_STAGE) && it in DEPLOY_STAGES }
+        }
+        val where = phase?.let { " while $it" } ?: ""
+        return Failure(stage, "$detail$where (exit $code)")
+    }
+
+    // Python prints `package.ExceptionType:`; the module prefix must not defeat the match.
+    private val TRACEBACK_TYPE = Regex("^([A-Za-z_][A-Za-z0-9_.]*):")
+    private val ERRNO = Regex("\\[Errno (\\d+)]")
+    private const val DEPLOY_STAGE = "dsh-deploy-stage:"
+    private val DEPLOY_STAGES = setOf("scope", "transfer", "verify", "smoke", "publish")
+    private val GUEST_DIAGNOSTIC_TYPES = setOf("FileNotFoundError", "PermissionError", "FileExistsError", "NotADirectoryError",
+        "IsADirectoryError", "CalledProcessError", "TimeoutExpired", "ReadError", "StreamError", "ExtractError",
+        "CompressionError", "JSONDecodeError", "UnicodeDecodeError", "KeyError", "OSError")
+
+    /** A guest line safe to show: fixed stage markers and known exception types only, never payload text. */
+    internal fun safeGuestDiagnostic(line: String): String? {
+        val text = line.trim()
+        if (text.startsWith(DEPLOY_STAGE)) return text.take(DEPLOY_STAGE.length + 24).takeIf { it.substringAfter(DEPLOY_STAGE) in DEPLOY_STAGES }
+        val type = TRACEBACK_TYPE.find(text)?.groupValues?.get(1)?.substringAfterLast('.') ?: return null
+        return if (type in GUEST_DIAGNOSTIC_TYPES) "dsh-guest-error: $type" else null
     }
 
     internal fun failureMessage(stage: String, error: Throwable): String =

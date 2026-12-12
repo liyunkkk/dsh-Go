@@ -117,6 +117,96 @@ class DroidspacesRuntimeTest {
         assertEquals(error.message, DroidspacesRuntime.failureMessage("spawn", error))
     }
 
+    @Test fun guestTracebacksKeepTheirRealCauseWithoutLeakingOutput() {
+        val secret = "synthetic-secret-payload-4F2"
+        val cases = listOf(
+            "subprocess.CalledProcessError: Command '['/bin/false']' returned non-zero exit status 1." to "CalledProcessError",
+            "subprocess.TimeoutExpired: Command '['/bin/sleep']' timed out after 30 seconds" to "TimeoutExpired",
+            "tarfile.ReadError: file could not be opened successfully" to "engine archive could not be unpacked",
+            "tarfile.StreamError: unexpected end of data" to "engine archive could not be unpacked",
+            "FileExistsError: [Errno 17] File exists: '/x'" to "deployment target already exists",
+            "OSError: [Errno 28] No space left on device" to "storage is full",
+            "OSError: [Errno 30] Read-only file system" to "read-only",
+            "NotADirectoryError: [Errno 20] Not a directory" to "wrong file type",
+            "json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)" to "not valid JSON",
+            "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff" to "not valid UTF-8",
+            "OSError: [Errno 38] Function not implemented" to "ENOSYS",
+            "OSError: [Errno 1] Operation not permitted" to "EPERM",
+            "OSError: [Errno 21] Is a directory" to "wrong file type",
+            "OSError: [Errno 5] Input/output error" to "I/O error",
+        )
+        for ((line, expected) in cases) {
+            val text = "Traceback (most recent call last):\n  File \"<string>\", line 9, in <module>\n$line\n$secret\n"
+            val message = DroidspacesRuntime.commandFailure("engine-deploy", 1, text).message!!
+            assertTrue("$line -> $message", message.contains("engine-deploy"))
+            assertTrue("$line -> $message", message.contains(expected))
+            assertTrue("$line -> $message", message.contains("exit 1"))
+            assertFalse("$line -> $message", message.contains(secret))
+            assertFalse("$line -> $message", message.contains("Traceback"))
+        }
+        for ((line, expected) in listOf(
+            "invalid transfer frame" to "invalid transfer frame",
+            "unexpected archive member" to "unexpected archive member",
+            "invalid hard link" to "invalid hard link",
+            "archive link outside deployment" to "archive link outside deployment",
+            "missing packaged bridge" to "bundled DSH bridge is missing",
+            "invalid engine pointer" to "engine pointer is invalid",
+        )) {
+            val message = DroidspacesRuntime.commandFailure("engine-deploy", 1, "$line\n$secret").message!!
+            assertTrue("$line -> $message", message.contains(expected))
+            assertFalse("$line -> $message", message.contains(secret))
+        }
+    }
+
+    @Test fun lastFixedDeployStageIsReportedForEarlyFailures() {
+        val text = "dsh-deploy-stage:scope\ndsh-deploy-stage:transfer\ndsh-deploy-stage:bogus\nFileExistsError: [Errno 17] File exists: '/x'\n"
+        val message = DroidspacesRuntime.commandFailure("engine-deploy", 1, text).message!!
+        assertTrue(message.contains("while transfer"))
+        assertTrue(message.contains("deployment target already exists"))
+        assertFalse(message.contains("while bogus"))
+        val none = DroidspacesRuntime.commandFailure("engine-deploy", 1, "command failed").message!!
+        assertFalse(none.contains(" while "))
+    }
+
+    @Test fun liveContainerLogsOnlyExposeFixedDiagnostics() {
+        assertEquals("dsh-deploy-stage:transfer", DroidspacesRuntime.safeGuestDiagnostic("  dsh-deploy-stage:transfer  "))
+        assertEquals("dsh-guest-error: CalledProcessError", DroidspacesRuntime.safeGuestDiagnostic(
+            "subprocess.CalledProcessError: Command '['/x/secret-path']' returned non-zero exit status 1."))
+        assertNull(DroidspacesRuntime.safeGuestDiagnostic("plain guest output with synthetic-secret-payload-4F2"))
+        assertNull(DroidspacesRuntime.safeGuestDiagnostic("dsh-deploy-stage:synthetic-secret-payload-4F2"))
+        assertNull(DroidspacesRuntime.safeGuestDiagnostic("ValueError: synthetic-secret-payload-4F2"))
+    }
+
+    @Test fun guestDeploySourceEmitsOnlyFixedStageMarkers() {
+        val stages = listOf("scope", "transfer", "verify", "smoke", "publish")
+            .count { stage -> DroidspacesGuest.engine.contains("stage('$stage')") }
+        assertEquals(5, stages)
+        assertTrue(DroidspacesGuest.engine.contains("print('dsh-deploy-stage:' + name, file=sys.stderr, flush=True)"))
+    }
+
+    @Test fun unknownGuestOutputIsNeverEchoedAndNeedsAKnownExceptionShape() {
+        val secret = "synthetic-sensitive-output-91C"
+        val plain = DroidspacesRuntime.commandFailure("engine-deploy", 1, secret).message!!
+        assertTrue(plain.contains("without a diagnostic"))
+        assertFalse(plain.contains(secret))
+        val word = DroidspacesRuntime.commandFailure("engine-deploy", 1, "SomethingWentWrong: $secret").message!!
+        assertFalse(word.contains(secret))
+        assertFalse(word.contains("SomethingWentWrong"))
+        val error = DroidspacesRuntime.commandFailure("engine-deploy", 1, "custom.VendorError: $secret").message!!
+        assertTrue(error.contains("VendorError"))
+        assertFalse(error.contains(secret))
+    }
+
+    @Test fun realPythonTracebackIsClassifiedByTheSameRule() {
+        val program = "import subprocess\nsubprocess.run(['/bin/false'], check=True)"
+        val (code, output) = DroidspacesCommand.run(listOf("python3", "-I", "-c", program), 15)
+        assertNotEquals(0, code)
+        assertTrue(output.contains("subprocess.CalledProcessError"))
+        val message = DroidspacesRuntime.commandFailure("engine-deploy", code, output).message!!
+        assertTrue(message.contains("CalledProcessError"))
+        assertTrue(message.contains("exit $code"))
+    }
+
     @Test fun guestEnvironmentNeverAppearsInProcessArguments() {
         val sample = "synthetic-guest-env-for-cloud-test"
         val args = listOf("/usr/bin/env", "-i", "DSH_FIXTURE=$sample", "/bin/sh", "-c", command)

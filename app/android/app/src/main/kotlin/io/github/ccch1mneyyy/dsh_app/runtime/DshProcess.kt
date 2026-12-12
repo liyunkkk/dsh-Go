@@ -581,8 +581,10 @@ class DshProcess(
             reader.useLines { lines ->
                 lines.forEach { line ->
                     // su and the guest share both pipes. A launcher error can echo its entire
-                    // nested command even as the engine exits. Only expose host-known phases.
+                    // nested command even as the engine exits. Only expose host-known phases and
+                    // fixed guest diagnostics (stage markers, exception types), never payload text.
                     if (!droidspaces) listener.onLog(line, stream, redactor.line(line))
+                    else DroidspacesRuntime.safeGuestDiagnostic(line)?.let { listener.onLog(it, "system") }
                     if (!readyReported) detectToken(line)
                 }
             }
