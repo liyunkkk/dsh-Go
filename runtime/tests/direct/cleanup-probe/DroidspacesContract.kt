@@ -21,6 +21,8 @@ object DroidspacesRuntime {
     var planner: ((Config, List<String>, String) -> Plan)? = null
     var signal: (Config, String, String) -> Boolean = { _, _, _ -> error("Unconfigured guest signal") }
     fun unavailable(): String? = if (planner == null) "droidspacesToolsUnavailable" else null
+    /** The probe's process surface logs fixed markers only; the contract stub exposes none. */
+    fun safeGuestDiagnostic(line: String): String? = null
     fun markerFile(rootfs: File) = File(rootfs.canonicalFile.parentFile, "droidspaces.active")
     fun validateConfig(config: Config) {
         require(config.containerName.matches(Regex("[a-zA-Z0-9_][a-zA-Z0-9_.-]*")))
