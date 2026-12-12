@@ -97,6 +97,9 @@ class EngineScreen extends ConsumerWidget {
     final logHeight = (MediaQuery.sizeOf(context).height * 0.42).clamp(260.0, 520.0);
     final failureCard = EngineFailureCard.visibleFor(status);
     final error = status.phase == RuntimePhase.error;
+    // Launch methods live here with start/stop; failure and safe-mode goldens keep their layout.
+    final showLaunchMethods = guest && !status.inSafeMode &&
+        (status.phase == RuntimePhase.installed || status.phase == RuntimePhase.running);
     // Nothing on this phone yet: no log to show, nothing to reset.
     final missing = status.runtimeMissing;
 
@@ -154,7 +157,7 @@ class EngineScreen extends ConsumerWidget {
             SettingsSection(
               title: l10n.hubEngineStartup,
               children: [
-                RuntimeLaunchFacts(status: status),
+                if (showLaunchMethods) RuntimeLaunchFacts(status: status),
                 SettingsSwitchTile(
                   spot: Spots.autoStart,
                   value: settings.autoStartLocal,
@@ -166,7 +169,7 @@ class EngineScreen extends ConsumerWidget {
                   const SafeModeSettingsTiles(showAutoSwitch: false, icon: false),
               ],
             ),
-            if (guest) const DirectEngineSettings(),
+            if (showLaunchMethods) const DirectEngineSettings(),
             if (!missing)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
