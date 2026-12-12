@@ -145,10 +145,10 @@ class DroidspacesRuntimeTest {
             assertFalse("$line -> $message", message.contains("Traceback"))
         }
         for ((line, expected) in listOf(
-            "invalid transfer frame" to "invalid transfer frame",
-            "unexpected archive member" to "unexpected archive member",
+            "invalid transfer frame" to "transfer frame is invalid",
+            "unexpected archive member" to "unexpected path",
             "invalid hard link" to "invalid hard link",
-            "archive link outside deployment" to "archive link outside deployment",
+            "archive link outside deployment" to "points outside the deployment",
             "missing packaged bridge" to "bundled DSH bridge is missing",
             "invalid engine pointer" to "engine pointer is invalid",
         )) {
@@ -181,7 +181,7 @@ class DroidspacesRuntimeTest {
         val stages = listOf("scope", "transfer", "verify", "smoke", "publish")
             .count { stage -> DroidspacesGuest.engine.contains("stage('$stage')") }
         assertEquals(5, stages)
-        assertTrue(DroidspacesGuest.engine.contains("print('dsh-deploy-stage:' + name, file=sys.stderr, flush=True)"))
+        assertTrue(DroidspacesGuest.archive.contains("print('dsh-deploy-stage:' + name, file=sys.stderr, flush=True)"))
     }
 
     @Test fun unknownGuestOutputIsNeverEchoedAndNeedsAKnownExceptionShape() {
