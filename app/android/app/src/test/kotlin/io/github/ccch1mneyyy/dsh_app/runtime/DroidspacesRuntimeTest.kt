@@ -1,0 +1,227 @@
+package io.github.ccch1mneyyy.dsh_app.runtime
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.nio.file.Path
+
+class DroidspacesRuntimeTest {
+
+    @Test
+    fun configDefaultsAndValidation() {
+        val cfg = DroidspacesRuntime.Config()
+        assertEquals("ubuntu", cfg.effectiveContainerName)
+        assertEquals("", cfg.effectiveUser)
+        assertEquals("/data/local/Droidspaces/bin/droidspaces", cfg.effectiveBinaryPath)
+        assertEquals("/root/workspace", cfg.effectiveWorkdir)
+        assertEquals("/root", cfg.guestHomeDir)
+        assertEquals("/root/.dsh", cfg.dshHomeDir)
+        DroidspacesRuntime.validateConfig(cfg)
+
+        val userCfg = DroidspacesRuntime.Config(containerName = "dev-box", user = "alice", workdir = "/home/alice/work")
+        assertEquals("/home/alice", userCfg.guestHomeDir)
+        assertEquals("/home/alice/.dsh", userCfg.dshHomeDir)
+        DroidspacesRuntime.validateConfig(userCfg)
+
+        val badCases = listOf(
+            DroidspacesRuntime.Config(containerName = "bad;rm -rf /"),
+            DroidspacesRuntime.Config(user = "bad user"),
+            DroidspacesRuntime.Config(binaryPath = "relative/droidspaces"),
+            DroidspacesRuntime.Config(binaryPath = "/bin/ds;id"),
+        )
+        for (bad in badCases) {
+            var threw = false
+            try {
+                DroidspacesRuntime.validateConfig(bad)
+            } catch (_: IllegalArgumentException) {
+                threw = true
+            }
+            assertTrue("Expected validation failure for $bad", threw)
+        }
+    }
+
+    @Test
+    fun parsesRunningContainersJsonWithLeadingNoise() {
+        val raw = """
+            __DS_HOST_NETNS__=net:[4026531840]
+            {"running":[
+              {"name":"ubuntu","os":"Ubuntu 24.04","ip":"127.0.0.1","pid":1234,"uptime":"2h","ram_used_kb":65536},
+              {"name":"debian","os":"Debian 12","ip":"10.0.3.22","pid":5678,"uptime":"10m","ram_used_kb":32768}
+            ]}
+        """.trimIndent()
+        val list = DroidspacesRuntime.parseRunningContainersJson(raw)
+        assertEquals(2, list.size)
+        assertEquals("ubuntu", list[0].name)
+        assertEquals("127.0.0.1", list[0].ip)
+        assertEquals(1234, list[0].pid)
+        assertEquals("debian", list[1].name)
+        assertEquals("10.0.3.22", list[1].ip)
+    }
+
+    @Test
+    fun buildDroidspacesCommandPlacesFlagsBeforeRun() {
+        val cfg = DroidspacesRuntime.Config(containerName = "ubuntu", user = "dev", binaryPath = "/opt/ds/bin/droidspaces")
+        val cmd = DroidspacesRuntime.buildDroidspacesCommand(
+            config = cfg,
+            guestArgs = listOf("/bin/sh", "/tmp/launch.sh"),
+            asRoot = false,
+            forwardStdin = true,
+            suBinary = "/system/bin/su",
+        )
+        assertEquals("/system/bin/su", cmd[0])
+        assertEquals("-c", cmd[1])
+        val shell = cmd[2]
+        val runIdx = shell.indexOf(" run -- ")
+        assertTrue(runIdx > 0)
+        assertTrue(shell.indexOf("--name='ubuntu'") in 0 until runIdx)
+        assertTrue(shell.indexOf("--user='dev'") in 0 until runIdx)
+        assertTrue(shell.indexOf("--stdin") in 0 until runIdx)
+        assertTrue(shell.substring(runIdx).contains("'/bin/sh' '/tmp/launch.sh'"))
+
+        val rootCmd = DroidspacesRuntime.buildDroidspacesCommand(
+            config = cfg,
+            guestArgs = listOf("/bin/sh", "-c", "id"),
+            asRoot = true,
+            forwardStdin = false,
+            suBinary = "/system/bin/su",
+        )
+        assertFalse(rootCmd[2].contains("--user="))
+    }
+
+    @Test
+    fun buildLaunchScriptUsesIsolatedPrefixAndProtectsContainerPaths() {
+        val cfg = DroidspacesRuntime.Config(containerName = "ubuntu", user = "", workdir = "/root/workspace")
+        val script = DroidspacesRuntime.buildLaunchScript(
+            config = cfg,
+            hostBind = "127.0.0.1",
+            port = 3080,
+            instanceId = "abcdef0123456789",
+            pidFile = "/tmp/dsh-go-web-abcdef0123456789.pid",
+            guestEnv = mapOf(
+                "DEEPSEEK_API_KEY" to "sk-test-secret",
+                "DSH_HOME" to "/data/user/0/fake/rootfs/root/.dsh",
+                "PATH" to "/bad/android/path",
+                "TZ" to "Asia/Shanghai",
+            ),
+            patchPaths = listOf("/opt/dsh-app/phone/phone.patch.yml", "/opt/dsh-app/search.patch.yml"),
+        )
+        assertTrue(script.contains("rm -f \"\$0\""))
+        assertTrue(script.contains("export DSH_HOME='/root/.dsh'"))
+        assertTrue(script.contains("export PATH='/opt/dsh-go-runtime/current/bin:"))
+        assertTrue(script.contains("export DSH_GO_INSTANCE_ID='abcdef0123456789'"))
+        assertTrue(script.contains("export DEEPSEEK_API_KEY='sk-test-secret'"))
+        assertTrue(script.contains("export TZ='Asia/Shanghai'"))
+        assertFalse(script.contains("/data/user/0/fake/rootfs"))
+        assertTrue(script.contains("'/opt/dsh-go-runtime/current/bin/dsh' 'web'"))
+        assertTrue(script.contains("'--patch' '/opt/dsh-go-runtime/current/etc/dsh-app/dsh-web.droidspaces.patch.yml'"))
+        assertTrue(script.contains("'--patch' '/opt/dsh-app/phone/phone.patch.yml'"))
+        assertTrue(script.contains("'--host' '127.0.0.1' '--port' '3080' '--no-open'"))
+    }
+
+    @Test
+    fun rewriteWebPatchTargetsIsolatedRuntimePrefix() {
+        val original = """
+            - insert:
+                - id: dsh-go-bridge
+                  name: /opt/dsh-go/dsh-go-bridge/lib/index.js
+        """.trimIndent()
+        val rewritten = DroidspacesRuntime.rewriteWebPatchForIsolatedPrefix(original)
+        assertTrue(rewritten.contains("/opt/dsh-go-runtime/current/opt/dsh-go/dsh-go-bridge/lib/index.js"))
+    }
+
+    @Test
+    fun activeMarkerRoundTrip() {
+        val marker = DroidspacesRuntime.ActiveMarker(
+            containerName = "ubuntu",
+            user = "",
+            binaryPath = "/data/local/Droidspaces/bin/droidspaces",
+            instanceId = "1234567890abcdef",
+            pidFile = "/tmp/dsh-go-web-1234567890abcdef.pid",
+            launchScriptPath = "/tmp/.dsh-go-launch-1234567890abcdef.sh",
+        )
+        val parsed = DroidspacesRuntime.ActiveMarker.parse(marker.toJson())
+        assertEquals(marker, parsed)
+        assertNull(DroidspacesRuntime.ActiveMarker.parse("not-json"))
+        assertNull(DroidspacesRuntime.ActiveMarker.parse("{}"))
+    }
+
+    @Test
+    fun posixTarWriterRoundTripsLongPathsSymlinksModesAndUtf8WithSystemTar() {
+        val tarBin = listOf("/bin/tar", "/usr/bin/tar").firstOrNull { File(it).canExecute() } ?: return
+        val srcRoot = Files.createTempDirectory("ds-tar-src").toFile()
+        val dstRoot = Files.createTempDirectory("ds-tar-dst").toFile()
+        try {
+            // 1. Deep path > 150 chars (like node_modules/@deepseek-ai/...)
+            val longRel = "opt/dsh/node_modules/@deepseek-ai/very-long-package-name-for-pax-verification/dist/subpath/deeply/nested/module/index.mjs"
+            assertTrue(longRel.length > 120)
+            val longFile = File(srcRoot, longRel).apply {
+                parentFile!!.mkdirs()
+                writeText("export const ok = true;\n", StandardCharsets.UTF_8)
+            }
+            // 2. Executable script
+            val execFile = File(srcRoot, "bin/run.sh").apply {
+                parentFile!!.mkdirs()
+                writeText("#!/bin/sh\necho hi\n", StandardCharsets.UTF_8)
+                setExecutable(true, false)
+            }
+            // 3. Relative symlink + long symlink target > 110 chars
+            val linkPath: Path = File(srcRoot, "bin/node-link").toPath()
+            Files.createSymbolicLink(linkPath, Path.of("../opt/node/bin/node"))
+            val longTarget = "../" + "segment-".repeat(16) + "target.js"
+            assertTrue(longTarget.length > 110)
+            val longLinkPath: Path = File(srcRoot, "bin/long-link").toPath()
+            Files.createSymbolicLink(longLinkPath, Path.of(longTarget))
+            // 4. UTF-8 filename
+            val utf8File = File(srcRoot, "docs/手机配置.txt").apply {
+                parentFile!!.mkdirs()
+                writeText("你好 Droidspaces\n", StandardCharsets.UTF_8)
+            }
+
+            val bytes = ByteArrayOutputStream().also { bos ->
+                val writer = DroidspacesRuntime.PosixTarWriter(bos)
+                writer.addTree(srcRoot, ".")
+                writer.finish()
+            }.toByteArray()
+
+            val proc = ProcessBuilder(tarBin, "-xf", "-", "-C", dstRoot.absolutePath)
+                .redirectErrorStream(true)
+                .start()
+            proc.outputStream.use { os ->
+                ByteArrayInputStream(bytes).copyTo(os)
+            }
+            val tarOut = proc.inputStream.bufferedReader(StandardCharsets.UTF_8).readText()
+            val code = proc.waitFor()
+            assertEquals("tar failed: $tarOut", 0, code)
+
+            val extractedLong = File(dstRoot, longRel)
+            assertTrue(extractedLong.isFile)
+            assertEquals(longFile.readText(StandardCharsets.UTF_8), extractedLong.readText(StandardCharsets.UTF_8))
+
+            val extractedExec = File(dstRoot, "bin/run.sh")
+            assertTrue(extractedExec.isFile)
+            assertTrue("Executable bit should survive tar round-trip", extractedExec.canExecute())
+
+            val extractedLink = File(dstRoot, "bin/node-link").toPath()
+            assertTrue(Files.isSymbolicLink(extractedLink))
+            assertEquals("../opt/node/bin/node", Files.readSymbolicLink(extractedLink).toString())
+
+            val extractedLongLink = File(dstRoot, "bin/long-link").toPath()
+            assertTrue(Files.isSymbolicLink(extractedLongLink))
+            assertEquals(longTarget, Files.readSymbolicLink(extractedLongLink).toString())
+
+            val extractedUtf8 = File(dstRoot, "docs/手机配置.txt")
+            assertTrue(extractedUtf8.isFile)
+            assertEquals(utf8File.readText(StandardCharsets.UTF_8), extractedUtf8.readText(StandardCharsets.UTF_8))
+        } finally {
+            srcRoot.deleteRecursively()
+            dstRoot.deleteRecursively()
+        }
+    }
+}

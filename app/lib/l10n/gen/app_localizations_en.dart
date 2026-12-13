@@ -13464,6 +13464,78 @@ class L10nEn extends L10n {
       'This start’s settings aren’t supported by chroot yet, compatible launch for now';
 
   @override
+  String get phoneDroidspacesEngine => 'Droidspaces container launch';
+
+  @override
+  String get phoneDroidspacesHint =>
+      'Requires Root (su) and a running Droidspaces container; mutually exclusive with Direct, tawcroot, and Root chroot. Deploys DSH into an isolated prefix without touching container Node/pnpm; --net=host is recommended. Falls back automatically on failure.';
+
+  @override
+  String get phoneDroidspacesFailedHint =>
+      'Droidspaces failed to start (check Root access and container status), so compatible launch is used. Stop the engine and turn this on to try again.';
+
+  @override
+  String get phoneDroidspacesUnavailable =>
+      'Droidspaces container launch isn’t available with this device or configuration.';
+
+  @override
+  String get phoneDroidspacesNotRunning => 'Target Droidspaces container isn’t running, compatible launch for now';
+
+  @override
+  String get phoneLaunchDroidspaces => 'Droidspaces container';
+
+  @override
+  String get phoneDroidspacesLaunchFailed => 'Droidspaces failed to start';
+
+  @override
+  String get phoneDroidspacesUnsupported =>
+      'Current Droidspaces settings aren’t supported yet, compatible launch for now';
+
+  @override
+  String get phoneDroidspacesSectionTitle => 'Droidspaces native container';
+
+  @override
+  String get phoneDroidspacesContainerConfig => 'Container settings';
+
+  @override
+  String get phoneDroidspacesProbe => 'Probe running containers';
+
+  @override
+  String get phoneDroidspacesProbing => 'Probing containers…';
+
+  @override
+  String get phoneDroidspacesHostNetOk => 'Host network active (--net=host)';
+
+  @override
+  String get phoneDroidspacesHostNetWarn => 'Non-host network: --net=host is recommended for Phone Control MCP';
+
+  @override
+  String get phoneDroidspacesEngineReady => 'Isolated engine deployed in container';
+
+  @override
+  String get phoneDroidspacesEnginePending =>
+      'Isolated engine will deploy on first start (won’t overwrite container Node/pnpm)';
+
+  @override
+  String get phoneDroidspacesConfigSaved => 'Saved Droidspaces container settings';
+
+  @override
+  String get phoneDroidspacesConfigFailed =>
+      'Could not save Droidspaces settings; check values and stop the engine first';
+
+  @override
+  String get phoneDroidspacesFieldContainer => 'Container name';
+
+  @override
+  String get phoneDroidspacesFieldUser => 'Container user (empty for root)';
+
+  @override
+  String get phoneDroidspacesFieldBinary => 'droidspaces binary path';
+
+  @override
+  String get phoneDroidspacesFieldWorkdir => 'Container working directory';
+
+  @override
   String get phoneActualLaunchMode => 'Current launch';
 
   @override

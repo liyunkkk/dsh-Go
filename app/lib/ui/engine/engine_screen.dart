@@ -26,6 +26,7 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../web/local_web_screen.dart';
+import 'droidspaces_section.dart';
 import 'engine_status.dart';
 import 'engine_capabilities.dart';
 import 'file_sharing_settings.dart';
@@ -164,6 +165,7 @@ class EngineScreen extends ConsumerWidget {
                   const SafeModeSettingsTiles(showAutoSwitch: false, icon: false),
               ],
             ),
+            if (guest) const DroidspacesSection(),
             if (!missing)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),

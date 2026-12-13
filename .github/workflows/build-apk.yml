@@ -6,7 +6,7 @@ permissions:
 on:
   workflow_dispatch:
   push:
-    branches: [work-only]
+    branches: [work-only, feat/droidspaces-v2]
 
 jobs:
   apk:
@@ -75,9 +75,22 @@ jobs:
             flutter pub get --enforce-lockfile
             flutter gen-l10n
             flutter analyze --no-pub
-            flutter test --no-pub --reporter expanded test/modes/mode_switch_test.dart test/speech/call_requests_test.dart
+            flutter test --no-pub --reporter expanded test/modes/mode_switch_test.dart test/speech/call_requests_test.dart test/engine/droidspaces_section_test.dart
+            printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > android/local.properties
           )
           git diff --exit-code -- app/lib/l10n app/pubspec.lock
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: 9.3.1
+
+      - name: Run Droidspaces Kotlin unit tests
+        working-directory: app/android
+        run: |
+          gradle --stacktrace :app:testArm64DebugUnitTest -x :app:compileFlutterBuildArm64Debug \
+            --tests "io.github.ccch1mneyyy.dsh_app.runtime.DroidspacesRuntimeTest" \
+            --tests "io.github.ccch1mneyyy.dsh_app.runtime.ManagedSkill*" \
+            --tests "io.github.ccch1mneyyy.dsh_app.runtime.GuestSetupTest"
 
       - name: Build runtime (arm64-v8a)
         run: bash runtime/build-runtime.sh arm64-v8a
@@ -100,7 +113,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: dsh-go-work-only-arm64
+          name: dsh-go-droidspaces-arm64
           path: ${{ runner.temp }}/work-only-apk/
           if-no-files-found: error
           compression-level: 0

@@ -33,15 +33,17 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
     // user turns it on again (a new try).
     final fallback = status.directEngineFallbackReason;
     final directFailed = fallback == 'directFailed';
-    // A tawcroot or chroot start's fallback is its own switch's to explain.
+    // A tawcroot, chroot or droidspaces start's fallback is its own switch's to explain.
     final runtimeNeedsCompatible =
         !status.tawcEngineEnabled &&
         !status.chrootEngineEnabled &&
+        !status.droidspacesEngineEnabled &&
         fallback != null &&
         fallback != 'safeRecovery' &&
         !directFailed &&
         !fallback.startsWith('tawcroot') &&
-        !fallback.startsWith('chroot');
+        !fallback.startsWith('chroot') &&
+        !fallback.startsWith('droidspaces');
     final tawcFailed = fallback == 'tawcrootFailed';
     final tawcEnabled =
         runtime.loaded && stopped && !_saving && (status.tawcEngineAvailable || status.tawcEngineEnabled);

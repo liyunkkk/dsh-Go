@@ -12779,6 +12779,73 @@ class L10nZh extends L10n {
   String get phoneChrootUnsupported => '这次的启动参数 chroot 还不支持，暂用兼容启动';
 
   @override
+  String get phoneDroidspacesEngine => 'Droidspaces 容器启动';
+
+  @override
+  String get phoneDroidspacesHint =>
+      '需已授权 Root（su）并运行 Droidspaces 容器，与「直接启动」「tawcroot」「Root chroot」互斥。将 DSH 引擎隔离部署到容器独立目录，不覆盖容器原有 Node/pnpm；推荐容器开启 --net=host。启动失败会自动回退兼容启动。';
+
+  @override
+  String get phoneDroidspacesFailedHint => '这台手机上 Droidspaces 没有启动成功（请确认已授 Root 且目标容器正在运行），已改用兼容启动。停止引擎后打开可再试一次。';
+
+  @override
+  String get phoneDroidspacesUnavailable => '当前设备或配置不支持 Droidspaces 容器启动。';
+
+  @override
+  String get phoneDroidspacesNotRunning => '目标 Droidspaces 容器未运行，暂用兼容启动';
+
+  @override
+  String get phoneLaunchDroidspaces => 'Droidspaces 容器';
+
+  @override
+  String get phoneDroidspacesLaunchFailed => 'Droidspaces 未启动成功';
+
+  @override
+  String get phoneDroidspacesUnsupported => '当前 Droidspaces 配置暂不支持，暂用兼容启动';
+
+  @override
+  String get phoneDroidspacesSectionTitle => 'Droidspaces 原生容器';
+
+  @override
+  String get phoneDroidspacesContainerConfig => '容器配置';
+
+  @override
+  String get phoneDroidspacesProbe => '检测运行中的容器';
+
+  @override
+  String get phoneDroidspacesProbing => '正在检测容器…';
+
+  @override
+  String get phoneDroidspacesHostNetOk => 'Host 网络已直通（--net=host）';
+
+  @override
+  String get phoneDroidspacesHostNetWarn => '非 Host 网络：推荐开启 --net=host 以直通手机操控 MCP';
+
+  @override
+  String get phoneDroidspacesEngineReady => '容器内隔离引擎已就绪';
+
+  @override
+  String get phoneDroidspacesEnginePending => '首次启动将自动部署隔离引擎（不覆盖容器原有 Node/pnpm）';
+
+  @override
+  String get phoneDroidspacesConfigSaved => '已保存 Droidspaces 容器配置';
+
+  @override
+  String get phoneDroidspacesConfigFailed => '未能保存 Droidspaces 配置，请检查参数并确保引擎已停止';
+
+  @override
+  String get phoneDroidspacesFieldContainer => '容器名称';
+
+  @override
+  String get phoneDroidspacesFieldUser => '容器用户（留空为 root）';
+
+  @override
+  String get phoneDroidspacesFieldBinary => 'droidspaces 路径';
+
+  @override
+  String get phoneDroidspacesFieldWorkdir => '容器内工作目录';
+
+  @override
   String get phoneActualLaunchMode => '当前运行方式';
 
   @override

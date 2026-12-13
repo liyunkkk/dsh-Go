@@ -56,6 +56,9 @@ class DshProcess(
     var port: Int = DEFAULT_PORT
         private set
 
+    var host: String = "127.0.0.1"
+        private set
+
     @Volatile var startupError: String? = null
         private set
 
@@ -78,6 +81,18 @@ class DshProcess(
     var chroot: Boolean = false
         private set
 
+    /** This process runs inside a Droidspaces native Linux container ([DroidspacesRuntime]). */
+    var droidspaces: Boolean = false
+        private set
+
+    /** Launch-captured Droidspaces config; never re-read from mutable preferences during stop/writes. */
+    var launchedDroidspacesConfig: DroidspacesRuntime.Config? = null
+        private set
+
+    @Volatile private var droidspacesInstanceId: String? = null
+    @Volatile private var droidspacesPidFile: String? = null
+    @Volatile private var droidspacesLaunchScript: String? = null
+
     /** True only once tawcroot-specific launch setup (dev-view or process spawn) begins. */
     @Volatile var tawcLaunchAttempted: Boolean = false
 
@@ -91,9 +106,47 @@ class DshProcess(
      * [binds] are extra proot `-b host:guest` mounts, inserted before the guest command.
      * [safe] boots the rescue profile instead of `web` (see [SafeMode.profileArg]).
      */
-    fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, chrootEngine: Boolean = false, chrootFailed: Boolean = false, onLaunchMethod: ((Boolean) -> Unit)? = null) {
+    fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, chrootEngine: Boolean = false, chrootFailed: Boolean = false, droidspacesEngine: Boolean = false, droidspacesFailed: Boolean = false, droidspacesConfig: DroidspacesRuntime.Config? = null, droidspacesProbe: DroidspacesRuntime.ProbeResult? = null, runtimeVersion: String? = null, phoneStorage: Boolean = false, agentsMdText: (() -> String)? = null, onLaunchMethod: ((Boolean) -> Unit)? = null) {
         check(process == null) { "already started" }
-        // Priority: chroot > tawcroot > Direct > PRoot; non-PRoot modes need PRoot's fake hard links gone.
+        // Clean up any orphaned Droidspaces instance from a previous sudden app kill.
+        val dsMarkerFile = DroidspacesRuntime.markerFile(rootfs)
+        if (dsMarkerFile.exists()) {
+            val stale = runCatching { DroidspacesRuntime.ActiveMarker.parse(dsMarkerFile.readText()) }.getOrNull()
+            if (stale != null) {
+                DroidspacesRuntime.signalInstance(
+                    config = stale.toConfig(),
+                    instanceId = stale.instanceId,
+                    pidFile = stale.pidFile,
+                    signal = "KILL",
+                    launchScriptPath = stale.launchScriptPath,
+                )
+            }
+            runCatching { dsMarkerFile.delete() }
+        }
+        // Priority: droidspaces > chroot > tawcroot > Direct > PRoot; safe mode stays PRoot.
+        val dsConfig = droidspacesConfig ?: DroidspacesRuntime.Config()
+        val droidspacesWanted = droidspacesEngine && !safe
+        val droidspacesMissing = if (droidspacesWanted) DroidspacesRuntime.unavailable(dsConfig) else null
+        val droidspacesNotRunning = if (droidspacesWanted && droidspacesMissing == null && !droidspacesFailed &&
+            droidspacesProbe != null && !droidspacesProbe.containerRunning) DroidspacesRuntime.CONTAINER_NOT_RUNNING else null
+        val droidspacesReady = droidspacesWanted && !droidspacesFailed && droidspacesMissing == null && droidspacesNotRunning == null
+        if (droidspacesReady) {
+            startInDroidspaces(
+                dsConfig = dsConfig,
+                probe = droidspacesProbe,
+                runtimeVersion = runtimeVersion ?: manifest.runtimeVersion,
+                guestEnv = guestEnv,
+                phone = phone,
+                searchOverlay = searchOverlay,
+                authOverlay = authOverlay,
+                speechOverlay = speechOverlay,
+                phoneStorage = phoneStorage,
+                agentsMdText = agentsMdText,
+                dsMarkerFile = dsMarkerFile,
+                onLaunchMethod = onLaunchMethod,
+            )
+            return
+        }
         val chrootWanted = chrootEngine && !safe
         val chrootMissing = if (chrootWanted) ChrootLaunch.unavailable(rootfs) else null
         val chrootReady = chrootWanted && !chrootFailed && chrootMissing == null
@@ -119,11 +172,14 @@ class DshProcess(
         tawc = tawcReady && selection.direct
         direct = selection.direct && !chrootReady && !tawcReady
         directFallbackReason = selection.fallbackReason ?: when {
+            droidspacesWanted && droidspacesFailed -> DroidspacesRuntime.FAILED
+            droidspacesMissing != null -> droidspacesMissing
+            droidspacesNotRunning != null -> droidspacesNotRunning
             chrootWanted && chrootFailed -> ChrootLaunch.FAILED
             chrootMissing != null -> chrootMissing
             tawcWanted && tawcFailed -> TawcrootLaunch.FAILED
             tawcMissing != null -> tawcMissing
-            (directEngine || tawcEngine || chrootEngine) && safe -> "safeRecovery"
+            (directEngine || tawcEngine || chrootEngine || droidspacesEngine) && safe -> "safeRecovery"
             else -> null
         }
         launchDiagnostics.selected(if (chroot) "chroot" else if (tawc) "tawcroot" else if (direct) "direct" else "proot", directFallbackReason)
@@ -258,7 +314,9 @@ class DshProcess(
         if (directFallbackReason == DirectLaunch.FAILED) listener.onLog("[dsh-app] direct fallback: direct launch failed before with this runtime; turn Direct on again to retry", "system")
         if (directFallbackReason == TawcrootLaunch.FAILED) listener.onLog("[dsh-app] tawcroot fallback: tawcroot failed to start before with this runtime; turn tawcroot on again to retry", "system")
         if (directFallbackReason == ChrootLaunch.FAILED) listener.onLog("[dsh-app] chroot fallback: chroot failed to start before with this runtime; turn chroot on again to retry", "system")
-        listener.onLog("[dsh-app] launch method: ${if (chroot) "chroot" else if (tawc) "tawcroot" else if (direct) "direct-glibc" else "proot"}${if ((directEngine || tawcEngine || chrootEngine) && safe) " (safe recovery)" else ""}", "system")
+        if (directFallbackReason == DroidspacesRuntime.FAILED) listener.onLog("[dsh-app] droidspaces fallback: droidspaces failed to start before with this runtime; turn Droidspaces on again to retry", "system")
+        if (directFallbackReason == DroidspacesRuntime.CONTAINER_NOT_RUNNING) listener.onLog("[dsh-app] droidspaces fallback: target container is not running; compatible launch this time", "system")
+        listener.onLog("[dsh-app] launch method: ${if (chroot) "chroot" else if (tawc) "tawcroot" else if (direct) "direct-glibc" else "proot"}${if ((directEngine || tawcEngine || chrootEngine || droidspacesEngine) && safe) " (safe recovery)" else ""}", "system")
         listener.onLog("[dsh-app] launching ${builder.command().joinToString(" ") { redact(it) }}", "system")
         // stop() came in while this was being prepared: don't launch at all.
         if (stopping) {
@@ -310,6 +368,170 @@ class DshProcess(
             if (startupSignal.await(TOKEN_TIMEOUT_MS, TimeUnit.MILLISECONDS)) return@thread
             synchronized(this) {
                 // Token detection and stop share this lock; a late deadline cannot retire either.
+                if (process === p && p.isAlive && !readyReported && !stopping) {
+                    startupTokenTimedOut = true
+                    failStart("no startup token received within ${TOKEN_TIMEOUT_MS / 1000}s")
+                }
+            }
+        }
+        if (stopping) stop()
+    }
+
+    private fun startInDroidspaces(
+        dsConfig: DroidspacesRuntime.Config,
+        probe: DroidspacesRuntime.ProbeResult?,
+        runtimeVersion: String,
+        guestEnv: Map<String, String>,
+        phone: Boolean,
+        searchOverlay: Boolean,
+        authOverlay: Boolean,
+        speechOverlay: Boolean,
+        phoneStorage: Boolean,
+        agentsMdText: (() -> String)?,
+        dsMarkerFile: File,
+        onLaunchMethod: ((Boolean) -> Unit)?,
+    ) {
+        droidspaces = true
+        chroot = false
+        tawc = false
+        direct = false
+        directFallbackReason = null
+        launchDiagnostics.selected(DroidspacesRuntime.MODE_DROIDSPACES, null)
+        // Reap any lingering local rootfs processes before taking over the port.
+        val cleanup = reapStrays(allowObservationGap = true)
+        check(!cleanup.ownedRemaining) { "runtime cleanup incomplete; stop the engine and retry" }
+
+        port = pickPort()
+        val hostNetwork = probe?.hostNetwork != false
+        val containerIp = probe?.containerIp?.takeIf { it.isNotBlank() && it != "127.0.0.1" }
+        val hostBind: String
+        if (hostNetwork) {
+            hostBind = "127.0.0.1"
+            host = "127.0.0.1"
+        } else {
+            listener.onLog("[dsh-app] droidspaces: container '${dsConfig.effectiveContainerName}' is not using --net=host; recommend enabling --net=host for Phone Control MCP and loopback access", "system")
+            if (containerIp != null) {
+                hostBind = "0.0.0.0"
+                host = containerIp
+            } else {
+                hostBind = "127.0.0.1"
+                host = "127.0.0.1"
+            }
+        }
+
+        DroidspacesRuntime.ensureEngineDeployed(
+            config = dsConfig,
+            rootfs = rootfs,
+            runtimeVersion = runtimeVersion,
+            alreadyDeployed = probe?.engineDeployed == true,
+            onLog = { listener.onLog(it, "system") },
+        )
+
+        val renderedAgents = agentsMdText?.invoke()
+        DroidspacesRuntime.syncLaunchFiles(
+            config = dsConfig,
+            rootfs = rootfs,
+            agentsMdText = renderedAgents,
+            phoneStorage = phoneStorage,
+        )
+
+        val patchPaths = buildList {
+            if (phone && File(rootfs, PhoneGuest.PATCH.removePrefix("/")).isFile) {
+                add(PhoneGuest.PATCH)
+                phoneMounted = true
+            }
+            if (searchOverlay && SessionSearchGuest.file(rootfs).isFile) add(SessionSearchGuest.PATCH)
+            if (authOverlay && AppAuthGuest.file(rootfs).isFile) add(AppAuthGuest.PATCH)
+            if (speechOverlay && SpeechGuest.file(rootfs).isFile) add(SpeechGuest.PATCH)
+        }
+
+        val instanceId = DroidspacesRuntime.newInstanceId()
+        val pidFile = "/tmp/dsh-go-web-$instanceId.pid"
+        val launchScriptPath = "/tmp/.dsh-go-launch-$instanceId.sh"
+        val launchScript = DroidspacesRuntime.buildLaunchScript(
+            config = dsConfig,
+            hostBind = hostBind,
+            port = port,
+            instanceId = instanceId,
+            pidFile = pidFile,
+            guestEnv = guestEnv,
+            patchPaths = patchPaths,
+        )
+        DroidspacesRuntime.writeLaunchScript(dsConfig, launchScriptPath, launchScript)
+
+        val hostCmd = DroidspacesRuntime.buildDroidspacesCommand(
+            config = dsConfig,
+            guestArgs = listOf("/bin/sh", launchScriptPath),
+            asRoot = false,
+            forwardStdin = false,
+        )
+        val builder = ProcessBuilder(hostCmd).directory(context.filesDir)
+        val env = builder.environment()
+        env.clear()
+        env["PATH"] = "/system/bin:/system/xbin"
+        env["HOME"] = context.filesDir.absolutePath
+        env["ANDROID_ROOT"] = System.getenv("ANDROID_ROOT") ?: "/system"
+        env["ANDROID_DATA"] = System.getenv("ANDROID_DATA") ?: "/data"
+
+        readyReported = false
+        listener.onLog("[dsh-app] launch method: droidspaces (container=${dsConfig.effectiveContainerName}, net=${if (hostNetwork) "host" else "nat:$host"}, dshHome=${dsConfig.dshHomeDir})", "system")
+        listener.onLog("[dsh-app] launching ${builder.command().joinToString(" ") { redact(it) }}", "system")
+
+        if (stopping) {
+            DroidspacesRuntime.signalInstance(dsConfig, instanceId, pidFile, "KILL", launchScriptPath)
+            listener.onExit(this, 0, true)
+            return
+        }
+
+        launchedDroidspacesConfig = dsConfig
+        droidspacesInstanceId = instanceId
+        droidspacesPidFile = pidFile
+        droidspacesLaunchScript = launchScriptPath
+        onLaunchMethod?.invoke(false)
+
+        val marker = DroidspacesRuntime.ActiveMarker(
+            containerName = dsConfig.effectiveContainerName,
+            user = dsConfig.effectiveUser,
+            binaryPath = dsConfig.effectiveBinaryPath,
+            instanceId = instanceId,
+            pidFile = pidFile,
+            launchScriptPath = launchScriptPath,
+        )
+        runCatching { dsMarkerFile.writeText(marker.toJson()) }
+
+        val p = try {
+            builder.start()
+        } catch (e: Throwable) {
+            DroidspacesRuntime.signalInstance(dsConfig, instanceId, pidFile, "KILL", launchScriptPath)
+            runCatching { dsMarkerFile.delete() }
+            throw e
+        }
+        process = p
+        launchDiagnostics.spawned()
+        val out = pump(p.inputStream.bufferedReader(), "stdout")
+        val err = pump(p.errorStream.bufferedReader(), "stderr")
+        waiter = thread(name = "dsh-wait", isDaemon = true) {
+            val code = try { p.waitFor() } catch (_: InterruptedException) { -1 }
+            startupSignal.countDown()
+            try {
+                out.join(2000)
+                err.join(2000)
+            } catch (_: InterruptedException) {
+            }
+            val stopThread = synchronized(this) {
+                process = null
+                stopper
+            }
+            stopThread?.join()
+            if (stopThread == null) {
+                DroidspacesRuntime.signalInstance(dsConfig, instanceId, pidFile, "KILL", launchScriptPath)
+            }
+            runCatching { dsMarkerFile.delete() }
+            listener.onExit(this, code, expectedExit)
+        }
+        thread(name = "dsh-start-deadline", isDaemon = true) {
+            if (startupSignal.await(TOKEN_TIMEOUT_MS, TimeUnit.MILLISECONDS)) return@thread
+            synchronized(this) {
                 if (process === p && p.isAlive && !readyReported && !stopping) {
                     startupTokenTimedOut = true
                     failStart("no startup token received within ${TOKEN_TIMEOUT_MS / 1000}s")
@@ -409,28 +631,53 @@ class DshProcess(
         val p = process ?: return
         stopper = thread(name = "dsh-stop", isDaemon = true) {
             try {
-                val node = if (p.isAlive) guestRecord() else null
-                val proot = if (direct || tawc || chroot) null else node?.let { child -> processSnapshot().records.firstOrNull { it.pid == child.parent && it.proot } }
-                if (node != null) signalOwned(node, OsConstants.SIGTERM)
-                else if ((direct || tawc) && p.isAlive) p.destroy() // loader/preload may fail before writing its pid file
-                if (chroot && p.isAlive) {
-                    val pidHint = runCatching { File(rootfs, "tmp/dsh-web.pid").takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull() }.getOrNull()
-                    ChrootLaunch.signalOwnedByRoot(rootfs.canonicalPath, "TERM", pidHint)
+                if (droidspaces) {
+                    val dsCfg = launchedDroidspacesConfig
+                    val dsId = droidspacesInstanceId
+                    val dsPid = droidspacesPidFile
+                    val dsScript = droidspacesLaunchScript
+                    if (dsCfg != null && dsId != null && dsPid != null && p.isAlive) {
+                        DroidspacesRuntime.signalInstance(dsCfg, dsId, dsPid, "TERM")
+                    }
+                    if (!waitExit(p, 5000)) {
+                        if (dsCfg != null && dsId != null && dsPid != null) {
+                            DroidspacesRuntime.signalInstance(dsCfg, dsId, dsPid, "KILL", dsScript)
+                        }
+                    }
+                } else {
+                    val node = if (p.isAlive) guestRecord() else null
+                    val proot = if (direct || tawc || chroot) null else node?.let { child -> processSnapshot().records.firstOrNull { it.pid == child.parent && it.proot } }
+                    if (node != null) signalOwned(node, OsConstants.SIGTERM)
+                    else if ((direct || tawc) && p.isAlive) p.destroy() // loader/preload may fail before writing its pid file
+                    if (chroot && p.isAlive) {
+                        val pidHint = runCatching { File(rootfs, "tmp/dsh-web.pid").takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull() }.getOrNull()
+                        ChrootLaunch.signalOwnedByRoot(rootfs.canonicalPath, "TERM", pidHint)
+                    }
+                    if (!waitExit(p, 5000)) {
+                        if (proot != null) signalOwned(proot, OsConstants.SIGQUIT)
+                        if (chroot) ChrootLaunch.signalOwnedByRoot(rootfs.canonicalPath, "KILL")
+                    }
+                    // Tawcroot/chroot need no extra QUIT grace; retain PRoot and Direct's existing wait.
+                    if (!tawc && !chroot) waitExit(p, 2000)
                 }
-                if (!waitExit(p, 5000)) {
-                    if (proot != null) signalOwned(proot, OsConstants.SIGQUIT)
-                    if (chroot) ChrootLaunch.signalOwnedByRoot(rootfs.canonicalPath, "KILL")
-                }
-                // Tawcroot/chroot need no extra QUIT grace; retain PRoot and Direct's existing wait.
-                if (!tawc && !chroot) waitExit(p, 2000)
             } finally {
                 try {
                     if (p.isAlive) p.destroyForcibly()
                 } finally {
-                    // Reap tracees before waiting: an OEM Process.waitFor may not
-                    // return until they exit. The waiter still retains this owner.
-                    val clean = killStrays()
-                    if (chroot && (!clean || p.isAlive)) ChrootLaunch.signalOwnedByRoot(rootfs.canonicalPath, "KILL")
+                    if (droidspaces) {
+                        val dsCfg = launchedDroidspacesConfig
+                        val dsId = droidspacesInstanceId
+                        val dsPid = droidspacesPidFile
+                        val dsScript = droidspacesLaunchScript
+                        if (dsCfg != null && dsId != null && dsPid != null) {
+                            DroidspacesRuntime.signalInstance(dsCfg, dsId, dsPid, "KILL", dsScript)
+                        }
+                    } else {
+                        // Reap tracees before waiting: an OEM Process.waitFor may not
+                        // return until they exit. The waiter still retains this owner.
+                        val clean = killStrays()
+                        if (chroot && (!clean || p.isAlive)) ChrootLaunch.signalOwnedByRoot(rootfs.canonicalPath, "KILL")
+                    }
                     p.waitFor()
                 }
             }
@@ -488,12 +735,12 @@ class DshProcess(
         val token = TOKEN_PARAM.find(url)?.groupValues?.get(1) ?: return
         readyReported = true
         startupSignal.countDown()
-        val base = "http://127.0.0.1:$port"
+        val base = "http://$host:$port"
         thread(name = "dsh-ready", isDaemon = true) {
             val deadline = System.currentTimeMillis() + 90_000
             var delayMs = 20L
             while (System.currentTimeMillis() < deadline && !stopping && process?.isAlive == true) {
-                if (canConnect(port)) {
+                if (canConnect(port, host)) {
                     listener.onReady(this, base, token)
                     return@thread
                 }
@@ -505,7 +752,7 @@ class DshProcess(
                 }
             }
             if (!stopping && process?.isAlive == true) {
-                failStart("token seen but port $port never accepted connections")
+                failStart("token seen but $host:$port never accepted connections")
             }
         }
     }
@@ -582,9 +829,11 @@ class DshProcess(
 
     private fun redact(arg: String): String {
         val eq = arg.indexOf('=')
-        if (eq <= 0) return arg
-        val key = arg.substring(0, eq)
-        return if (SECRET_KEY.containsMatchIn(key)) "$key=***" else arg
+        if (eq > 0 && !arg.substring(0, eq).contains(' ')) {
+            val key = arg.substring(0, eq)
+            if (SECRET_KEY.containsMatchIn(key)) return "$key=***"
+        }
+        return EMBEDDED_SECRET.replace(arg) { m -> "${m.groupValues[1]}=***" }
     }
 
     companion object {
@@ -595,9 +844,10 @@ class DshProcess(
         private val TOKEN_URL = Regex("""https?://[^\s'"]*[?&#]token=[A-Za-z0-9._~%-]+""")
         private val TOKEN_PARAM = Regex("""[?&#]token=([A-Za-z0-9._~%-]+)""")
         private val SECRET_KEY = Regex("(?i)(key|token|secret|password)")
+        private val EMBEDDED_SECRET = Regex("""(?i)\b([A-Za-z0-9_]*(?:key|token|secret|password)[A-Za-z0-9_]*)=[^\s'"]+""")
 
-        fun canConnect(port: Int): Boolean = try {
-            Socket().use { it.connect(InetSocketAddress("127.0.0.1", port), 500); true }
+        fun canConnect(port: Int, host: String = "127.0.0.1"): Boolean = try {
+            Socket().use { it.connect(InetSocketAddress(host, port), 500); true }
         } catch (_: Exception) {
             false
         }

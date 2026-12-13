@@ -284,6 +284,7 @@ internal class ManagedSkillQueue(
         val request: ManagedSkillRequest,
         val root: File,
         scopeCurrent: () -> Boolean,
+        val installFn: (File, ManagedSkillRequest, () -> Boolean) -> ManagedSkillOutcome,
         val callback: (Map<String, Any?>) -> Unit,
     ) {
         val permission = Permission(owner, scopeCurrent)
@@ -294,8 +295,15 @@ internal class ManagedSkillQueue(
     fun submit(
         owner: ManagedSkillOwner, request: ManagedSkillRequest, root: File,
         current: () -> Boolean, onDone: (Map<String, Any?>) -> Unit,
+    ) = submitWith(owner, request, root, current, ManagedSkillInstaller::install, onDone)
+
+    fun submitWith(
+        owner: ManagedSkillOwner, request: ManagedSkillRequest, root: File,
+        current: () -> Boolean,
+        installFn: (File, ManagedSkillRequest, () -> Boolean) -> ManagedSkillOutcome,
+        onDone: (Map<String, Any?>) -> Unit,
     ) {
-        val job = Job(owner, request, root, current, onDone)
+        val job = Job(owner, request, root, current, installFn, onDone)
         if (!job.current()) { respond(job, ManagedSkillOutcome(reason = "stale")); return }
         var replaced: Job? = null
         var start = false
@@ -326,7 +334,7 @@ internal class ManagedSkillQueue(
     private fun schedule(job: Job) {
         execute {
             try {
-                respond(job, ManagedSkillInstaller.install(job.root, job.request, job::current))
+                respond(job, job.installFn(job.root, job.request, job::current))
             } finally {
                 val next = synchronized(lock) {
                     if (active === job) { active = pending; pending = null; active } else null

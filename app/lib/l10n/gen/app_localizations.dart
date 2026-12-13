@@ -23780,6 +23780,138 @@ abstract class L10n {
   /// **'这次的启动参数 chroot 还不支持，暂用兼容启动'**
   String get phoneChrootUnsupported;
 
+  /// No description provided for @phoneDroidspacesEngine.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces 容器启动'**
+  String get phoneDroidspacesEngine;
+
+  /// No description provided for @phoneDroidspacesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'需已授权 Root（su）并运行 Droidspaces 容器，与「直接启动」「tawcroot」「Root chroot」互斥。将 DSH 引擎隔离部署到容器独立目录，不覆盖容器原有 Node/pnpm；推荐容器开启 --net=host。启动失败会自动回退兼容启动。'**
+  String get phoneDroidspacesHint;
+
+  /// No description provided for @phoneDroidspacesFailedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台手机上 Droidspaces 没有启动成功（请确认已授 Root 且目标容器正在运行），已改用兼容启动。停止引擎后打开可再试一次。'**
+  String get phoneDroidspacesFailedHint;
+
+  /// No description provided for @phoneDroidspacesUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前设备或配置不支持 Droidspaces 容器启动。'**
+  String get phoneDroidspacesUnavailable;
+
+  /// No description provided for @phoneDroidspacesNotRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标 Droidspaces 容器未运行，暂用兼容启动'**
+  String get phoneDroidspacesNotRunning;
+
+  /// No description provided for @phoneLaunchDroidspaces.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces 容器'**
+  String get phoneLaunchDroidspaces;
+
+  /// No description provided for @phoneDroidspacesLaunchFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces 未启动成功'**
+  String get phoneDroidspacesLaunchFailed;
+
+  /// No description provided for @phoneDroidspacesUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 Droidspaces 配置暂不支持，暂用兼容启动'**
+  String get phoneDroidspacesUnsupported;
+
+  /// No description provided for @phoneDroidspacesSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces 原生容器'**
+  String get phoneDroidspacesSectionTitle;
+
+  /// No description provided for @phoneDroidspacesContainerConfig.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器配置'**
+  String get phoneDroidspacesContainerConfig;
+
+  /// No description provided for @phoneDroidspacesProbe.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测运行中的容器'**
+  String get phoneDroidspacesProbe;
+
+  /// No description provided for @phoneDroidspacesProbing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检测容器…'**
+  String get phoneDroidspacesProbing;
+
+  /// No description provided for @phoneDroidspacesHostNetOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'Host 网络已直通（--net=host）'**
+  String get phoneDroidspacesHostNetOk;
+
+  /// No description provided for @phoneDroidspacesHostNetWarn.
+  ///
+  /// In zh, this message translates to:
+  /// **'非 Host 网络：推荐开启 --net=host 以直通手机操控 MCP'**
+  String get phoneDroidspacesHostNetWarn;
+
+  /// No description provided for @phoneDroidspacesEngineReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器内隔离引擎已就绪'**
+  String get phoneDroidspacesEngineReady;
+
+  /// No description provided for @phoneDroidspacesEnginePending.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次启动将自动部署隔离引擎（不覆盖容器原有 Node/pnpm）'**
+  String get phoneDroidspacesEnginePending;
+
+  /// No description provided for @phoneDroidspacesConfigSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存 Droidspaces 容器配置'**
+  String get phoneDroidspacesConfigSaved;
+
+  /// No description provided for @phoneDroidspacesConfigFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能保存 Droidspaces 配置，请检查参数并确保引擎已停止'**
+  String get phoneDroidspacesConfigFailed;
+
+  /// No description provided for @phoneDroidspacesFieldContainer.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器名称'**
+  String get phoneDroidspacesFieldContainer;
+
+  /// No description provided for @phoneDroidspacesFieldUser.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器用户（留空为 root）'**
+  String get phoneDroidspacesFieldUser;
+
+  /// No description provided for @phoneDroidspacesFieldBinary.
+  ///
+  /// In zh, this message translates to:
+  /// **'droidspaces 路径'**
+  String get phoneDroidspacesFieldBinary;
+
+  /// No description provided for @phoneDroidspacesFieldWorkdir.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器内工作目录'**
+  String get phoneDroidspacesFieldWorkdir;
+
   /// No description provided for @phoneActualLaunchMode.
   ///
   /// In zh, this message translates to:

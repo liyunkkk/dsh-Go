@@ -566,7 +566,13 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
      * Before a normal DSH launch, mounts the bridge even with control off: diagnostics is independent.
      * Other tools still require the control switch. Safe mode mounts no phone tools.
      */
-    fun prepareLaunch(rootfs: File, safe: Boolean, log: (String) -> Unit): Boolean {
+    fun prepareLaunch(
+        rootfs: File,
+        safe: Boolean,
+        forceTcp: Boolean = false,
+        allowedPeerUids: Set<Int> = emptySet(),
+        log: (String) -> Unit,
+    ): Boolean {
         logger = log
         tasks.invalidateOwners()
         retireSkills()
@@ -582,9 +588,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         return try {
             PhoneGuest.writeFiles(rootfs, app.assets.open("phone/skills.mjs").bufferedReader().use { it.readText() })
             tasks.clearStop()
-            val withTcp = prefs.getBoolean(K_TCP_FALLBACK, false)
+            val withTcp = forceTcp || prefs.getBoolean(K_TCP_FALLBACK, false)
             synchronized(bridge) {
-                val ep = bridge.start(withTcp = withTcp)
+                val ep = bridge.start(withTcp = withTcp, allowedPeerUids = allowedPeerUids)
                 PhoneGuest.writeConfig(rootfs, ep)
             }
             refreshScreenOff()

@@ -206,6 +206,13 @@ class RuntimeStatus {
     this.chrootEngineEnabled = false,
     this.chrootEngineAvailable = false,
     this.chrootEngineActive = false,
+    this.droidspacesEngineEnabled = false,
+    this.droidspacesEngineAvailable = false,
+    this.droidspacesEngineActive = false,
+    this.droidspacesContainerName = 'ubuntu',
+    this.droidspacesUser = '',
+    this.droidspacesBinaryPath = '/data/local/Droidspaces/bin/droidspaces',
+    this.droidspacesWorkdir = '/root/workspace',
     this.currentExecutionMode,
     this.launchSelectedMode,
     this.launchSpawned = false,
@@ -297,6 +304,15 @@ class RuntimeStatus {
   final bool chrootEngineAvailable;
   final bool chrootEngineActive;
 
+  /// Optional Droidspaces native Linux container launch (off by default, mutually exclusive with Direct/tawcroot/chroot).
+  final bool droidspacesEngineEnabled;
+  final bool droidspacesEngineAvailable;
+  final bool droidspacesEngineActive;
+  final String droidspacesContainerName;
+  final String droidspacesUser;
+  final String droidspacesBinaryPath;
+  final String droidspacesWorkdir;
+
   /// Native process observation, never inferred from the saved direct preference.
   final String? currentExecutionMode;
 
@@ -339,6 +355,10 @@ class RuntimeStatus {
     'chrootEngineEnabled': chrootEngineEnabled,
     'chrootEngineAvailable': chrootEngineAvailable,
     'chrootEngineActive': chrootEngineActive,
+    'droidspacesEngineEnabled': droidspacesEngineEnabled,
+    'droidspacesEngineAvailable': droidspacesEngineAvailable,
+    'droidspacesEngineActive': droidspacesEngineActive,
+    'droidspacesContainerName': droidspacesContainerName,
     'currentExecutionMode': currentExecutionMode,
     'launchSelectedMode': launchSelectedMode,
     'launchSpawned': launchSpawned,
@@ -401,6 +421,19 @@ class RuntimeStatus {
     chrootEngineEnabled: map['chrootEngineEnabled'] == true,
     chrootEngineAvailable: map['chrootEngineAvailable'] == true,
     chrootEngineActive: map['chrootEngineActive'] == true,
+    droidspacesEngineEnabled: map['droidspacesEngineEnabled'] == true,
+    droidspacesEngineAvailable: map['droidspacesEngineAvailable'] == true,
+    droidspacesEngineActive: map['droidspacesEngineActive'] == true,
+    droidspacesContainerName: (map['droidspacesContainerName'] as String?)?.trim().isNotEmpty == true
+        ? (map['droidspacesContainerName'] as String).trim()
+        : 'ubuntu',
+    droidspacesUser: (map['droidspacesUser'] as String?)?.trim() ?? '',
+    droidspacesBinaryPath: (map['droidspacesBinaryPath'] as String?)?.trim().isNotEmpty == true
+        ? (map['droidspacesBinaryPath'] as String).trim()
+        : '/data/local/Droidspaces/bin/droidspaces',
+    droidspacesWorkdir: (map['droidspacesWorkdir'] as String?)?.trim().isNotEmpty == true
+        ? (map['droidspacesWorkdir'] as String).trim()
+        : '/root/workspace',
     currentExecutionMode: map['currentExecutionMode'] as String?,
     launchSelectedMode: map['launchSelectedMode'] as String?,
     launchSpawned: map['launchSpawned'] == true,
@@ -606,6 +639,86 @@ class ResetKeep {
   String toString() => 'ResetKeep(${wire.join(', ')})';
 }
 
+/// One running Droidspaces container reported by `droidspaces show --json`.
+class DroidspacesContainerInfo {
+  const DroidspacesContainerInfo({
+    required this.name,
+    this.os = '',
+    this.ip = '',
+    this.pid = 0,
+    this.uptime = '',
+    this.ramUsedKb = 0,
+  });
+
+  factory DroidspacesContainerInfo.fromMap(Map<Object?, Object?> map) => DroidspacesContainerInfo(
+    name: map['name'] as String? ?? '',
+    os: map['os'] as String? ?? '',
+    ip: map['ip'] as String? ?? '',
+    pid: (map['pid'] as num?)?.toInt() ?? 0,
+    uptime: map['uptime'] as String? ?? '',
+    ramUsedKb: (map['ramUsedKb'] as num?)?.toInt() ?? 0,
+  );
+
+  final String name;
+  final String os;
+  final String ip;
+  final int pid;
+  final String uptime;
+  final int ramUsedKb;
+}
+
+/// Snapshot returned by `probeDroidspaces`.
+class DroidspacesProbeResult {
+  const DroidspacesProbeResult({
+    this.suAvailable = false,
+    this.binaryFound = false,
+    this.containers = const [],
+    this.containerName = 'ubuntu',
+    this.containerRunning = false,
+    this.hostNetwork = false,
+    this.containerIp,
+    this.guestUid = 0,
+    this.engineDeployed = false,
+    this.deployedVersion,
+    this.error,
+  });
+
+  factory DroidspacesProbeResult.fromMap(Map<Object?, Object?> map) {
+    final rawList = map['containers'];
+    final containers = rawList is List
+        ? [
+            for (final item in rawList)
+              if (item is Map) DroidspacesContainerInfo.fromMap(item.cast<Object?, Object?>()),
+          ]
+        : const <DroidspacesContainerInfo>[];
+    return DroidspacesProbeResult(
+      suAvailable: map['suAvailable'] == true,
+      binaryFound: map['binaryFound'] == true,
+      containers: containers,
+      containerName: map['containerName'] as String? ?? 'ubuntu',
+      containerRunning: map['containerRunning'] == true,
+      hostNetwork: map['hostNetwork'] == true,
+      containerIp: map['containerIp'] as String?,
+      guestUid: (map['guestUid'] as num?)?.toInt() ?? 0,
+      engineDeployed: map['engineDeployed'] == true,
+      deployedVersion: map['deployedVersion'] as String?,
+      error: map['error'] as String?,
+    );
+  }
+
+  final bool suAvailable;
+  final bool binaryFound;
+  final List<DroidspacesContainerInfo> containers;
+  final String containerName;
+  final bool containerRunning;
+  final bool hostNetwork;
+  final String? containerIp;
+  final int guestUid;
+  final bool engineDeployed;
+  final String? deployedVersion;
+  final String? error;
+}
+
 /// Transaction outcome plus whether its native runtime scope is still current.
 class ManagedSkillInstallResponse {
   const ManagedSkillInstallResponse({this.result, this.current = false, this.reason});
@@ -750,6 +863,24 @@ class RuntimeBridge {
   Future<void> setDirectEngine(bool enabled) => _methods.invokeMethod<void>('setDirectEngine', {'enabled': enabled});
   Future<void> setTawcEngine(bool enabled) => _methods.invokeMethod<void>('setTawcEngine', {'enabled': enabled});
   Future<void> setChrootEngine(bool enabled) => _methods.invokeMethod<void>('setChrootEngine', {'enabled': enabled});
+  Future<void> setDroidspacesEngine(bool enabled) =>
+      _methods.invokeMethod<void>('setDroidspacesEngine', {'enabled': enabled});
+  Future<void> setDroidspacesConfig({
+    String? containerName,
+    String? user,
+    String? binaryPath,
+    String? workdir,
+  }) => _methods.invokeMethod<void>('setDroidspacesConfig', {
+    'containerName': ?containerName,
+    'user': ?user,
+    'binaryPath': ?binaryPath,
+    'workdir': ?workdir,
+  });
+
+  Future<DroidspacesProbeResult> probeDroidspaces() async {
+    final map = await _methods.invokeMapMethod<Object?, Object?>('probeDroidspaces');
+    return map == null ? const DroidspacesProbeResult() : DroidspacesProbeResult.fromMap(map);
+  }
 
   /// Output around the last failure, tokens masked.
   Future<List<String>> failureLog() async => (await _methods.invokeListMethod<String>('failureLog')) ?? const [];

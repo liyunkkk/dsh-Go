@@ -30,6 +30,7 @@ internal class SiwcStoreBridge private constructor(
     private val directory: File,
     private val address: String,
     private val secret: ByteArray,
+    private val allowedPeerUids: Set<Int> = emptySet(),
 ) : AutoCloseable {
     private val server = LocalServerSocket(address)
     @Volatile private var closed = false
@@ -86,7 +87,8 @@ internal class SiwcStoreBridge private constructor(
     }
 
     private fun handle(socket: LocalSocket) {
-        if (socket.peerCredentials.uid != Process.myUid()) return
+        val peerUid = socket.peerCredentials.uid
+        if (peerUid != Process.myUid() && peerUid !in allowedPeerUids) return
         socket.soTimeout = 2_000
         val input = DataInputStream(socket.inputStream)
         val output = socket.outputStream
@@ -128,10 +130,10 @@ internal class SiwcStoreBridge private constructor(
     companion object {
         const val ENV = "DSH_APP_SIWC_SOCKET_SECRET"
 
-        fun start(context: Context): SiwcStoreBridge {
+        fun start(context: Context, allowedPeerUids: Set<Int> = emptySet()): SiwcStoreBridge {
             val address = "dsh-app.siwc." + UUID.randomUUID()
             val secret = ByteArray(32).also(SecureRandom()::nextBytes)
-            return SiwcStoreBridge(context.noBackupFilesDir, address, secret).also { bridge ->
+            return SiwcStoreBridge(context.noBackupFilesDir, address, secret, allowedPeerUids.toSet()).also { bridge ->
                 try {
                     thread(name = "dsh-siwc-store", isDaemon = true) { bridge.serve() }
                 } catch (error: Exception) {

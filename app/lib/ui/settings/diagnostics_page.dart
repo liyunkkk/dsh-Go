@@ -432,6 +432,7 @@ class RuntimeLaunchFacts extends StatelessWidget {
       'proot' => l10n.phoneLaunchCompatible,
       'tawcroot' => l10n.phoneLaunchTawcroot,
       'chroot' => l10n.phoneLaunchChroot,
+      'droidspaces' => l10n.phoneLaunchDroidspaces,
       'ohos-embedded' => l10n.harmonyLaunchEmbedded,
       _ => mode,
     };
@@ -464,6 +465,10 @@ class RuntimeLaunchFacts extends StatelessWidget {
               'chrootFailed' => l10n.phoneChrootLaunchFailed,
               'chrootUnsupported' => l10n.phoneChrootUnsupported,
               'chrootToolsUnavailable' || 'chrootSetprivMissing' => l10n.phoneChrootUnavailable,
+              'droidspacesFailed' => l10n.phoneDroidspacesLaunchFailed,
+              'droidspacesUnsupported' => l10n.phoneDroidspacesUnsupported,
+              'droidspacesUnavailable' => l10n.phoneDroidspacesUnavailable,
+              'droidspacesContainerNotRunning' => l10n.phoneDroidspacesNotRunning,
               'safeRecovery' => l10n.phoneSafeMode,
               _ => reason,
             },

@@ -50,6 +50,7 @@ class PhoneBridge(
 ) {
     class EndWork(val reply: String, val finish: () -> Unit)
     @Volatile private var running = false
+    @Volatile private var allowedUids: Set<Int> = emptySet()
     private var local: LocalServerSocket? = null
     private var tcp: ServerSocket? = null
     private val open = Collections.synchronizedSet(HashSet<Closeable>())
@@ -78,8 +79,9 @@ class PhoneBridge(
 
     /** Binds a fresh abstract socket (and TCP when [withTcp]); returns what the relay needs. */
     @Synchronized
-    fun start(withTcp: Boolean): PhoneGuest.Endpoint {
+    fun start(withTcp: Boolean, allowedPeerUids: Set<Int> = emptySet()): PhoneGuest.Endpoint {
         stop()
+        allowedUids = allowedPeerUids.toSet()
         val token = hex(32)
         var name: String? = null
         var lastError: Exception? = null
@@ -127,6 +129,7 @@ class PhoneBridge(
     fun stop() {
         if (!running && local == null && tcp == null) return
         running = false
+        allowedUids = emptySet()
         endpoint = null
         local?.let { s ->
             // close() alone doesn't wake accept() on every Android version: shut the fd down first.
@@ -161,7 +164,7 @@ class PhoneBridge(
             } catch (_: Exception) {
                 -1
             }
-            if (uid != Process.myUid()) {
+            if (uid != Process.myUid() && uid !in allowedUids) {
                 log("[dsh-app] phone bridge: refused a connection from uid $uid")
                 runCatching { sock.close() }
                 continue
@@ -183,7 +186,7 @@ class PhoneBridge(
                 return
             }
             val uid = loopbackPeerUid(sock.port, s.localPort)
-            if (uid != null && uid != Process.myUid()) {
+            if (uid != null && uid != Process.myUid() && uid !in allowedUids) {
                 log("[dsh-app] phone bridge: refused a tcp connection from uid $uid")
                 runCatching { sock.close() }
                 continue
