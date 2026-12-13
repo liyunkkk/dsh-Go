@@ -1136,7 +1136,7 @@
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-fs-sandbox/lib/index.js": {
           "after": "1167a162eca92a9ed08e74a8120c71a6deb6ba5a752641d095c74b38ea4cf80b",
-          "before": "ade29c2f48e94b3c74656c73017413dafa4fe35f4ad84315f30230fc70a467e9"
+          "before": "e0a22cbb4cbd04c10f2b2ca6b223c9956afcd32fdfe0d0b83959a34de8c6841a"
         }
       }
     },
@@ -1188,7 +1188,7 @@
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-session-data-persisted/lib/index.js": {
           "after": "917f76570dcc41956d0aa417138a45fd81d2f2c09a88dd3cda7964e71d059fb2",
-          "before": "72e606fff6ec970e78b6510302842ff0bab5bf4da686313c7f565d56c196af49"
+          "before": "b1693a196ded6de157e6e0d8ec11c90e9c1b1b1a2430d6745aeba1382f765fb5"
         }
       }
     },
@@ -1228,7 +1228,7 @@
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-tool-bash/lib/index.js": {
           "after": "ea281ba4efa1ae752de6d2f36f56d7f68700b6220224b4b666d87ff217dc5f38",
-          "before": "f23fa93bb65322cd31cbd1672f644d6b1c1c138308b6077cb20f6a103d667e54"
+          "before": "2327fb5282a574cee7e6bad849b45a8b21de49c5531e7984986547cf8661ecf0"
         }
       }
     },
