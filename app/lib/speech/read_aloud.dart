@@ -1,13 +1,13 @@
-// 朗读: one reply read aloud at a time, from the button under it (主对话) or
-// its menu (酒馆). Tapping the one being read stops it; starting another,
+// Read one reply at a time from its button or message menu.
+// Tapping the one being read stops it; starting another,
 // sending a message, or leaving the conversation stops it too.
 
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../companion/companion_voice.dart';
-import '../companion/companion_voice_source.dart';
+import 'speaker.dart';
+import 'voice_source.dart';
 import 'deepseek_speech.dart';
 import 'speech_audio.dart';
 import 'speech_out.dart';
@@ -59,7 +59,7 @@ class ReadAloudController extends Notifier<ReadAloudState> {
     final settings = await ref.read(speechVoiceSettingsProvider.notifier).ready();
     if (run != _run || !ref.mounted) return;
     final speaker = ref.read(speechSpeakerProvider);
-    if (settings.source != CompanionVoiceSource.deepseek && !await speaker.ready(settings)) {
+    if (settings.source != SpeechVoiceSource.deepseek && !await speaker.ready(settings)) {
       if (run != _run || !ref.mounted) return;
       state = const ReadAloudState();
       onError?.call(const ReadAloudNotSetUp());

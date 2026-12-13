@@ -236,8 +236,6 @@ List<String> get universalTipPhrases => [
   appL10n.activityTipRemoteHosts,
   appL10n.activityTipAllFeatures,
   appL10n.activityTipPetDrag,
-  appL10n.activityTipCompanionPat,
-  appL10n.activityTipTavern,
   appL10n.activityTipWorkshop,
   appL10n.activityTipSchedules,
 ];
@@ -262,7 +260,6 @@ List<String> get iosTipPhrases => [
 List<String> get ohosTipPhrases => [
   appL10n.activityTipOhosSystemActions,
   appL10n.activityTipOhosLinux,
-  appL10n.activityTipOhosWidget,
 ];
 
 /// 按系统返回可用的技巧池:未指定或其他平台只含通用技巧,三端各自混入专属项。

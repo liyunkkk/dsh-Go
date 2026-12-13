@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart';
 
-Map<String, Object?> _previewContract({List<String> sources = const ['pet-idle', 'companion-preview']}) => {
+Map<String, Object?> _previewContract({List<String> sources = const ['pet-idle', 'theme-preview']}) => {
   'schema': 1, 'sources': sources, 'format': 'png',
   'maxWidth': 512, 'maxHeight': 512, 'maxPixels': 262144, 'maxBytes': 2097152,
 };
@@ -47,7 +47,7 @@ void main() {
   });
 
   test('preview source is a kind-bound declaration preserved through publication and metadata', () {
-    for (final pair in {'pet': 'pet-idle', 'companion': 'companion-preview'}.entries) {
+    for (final pair in {'pet': 'pet-idle', 'theme': 'theme-preview'}.entries) {
       final value = {...workshopMeta(kind: pair.key), 'previewSource': pair.value};
       final metadata = WorkshopMetadata.fromJson(value);
       expect(metadata.previewSource, pair.value);
@@ -62,7 +62,7 @@ void main() {
   });
 
   test('known kinds reject mismatched, null and unknown source declarations', () {
-    for (final pair in {'pet': 'companion-preview', 'companion': 'pet-idle'}.entries) {
+    for (final pair in {'pet': 'theme-preview', 'theme': 'pet-idle'}.entries) {
       for (final mode in <Object?>[pair.value, null, '', 'future-preview', 7]) {
         final value = {...workshopMeta(kind: pair.key), 'previewSource': mode};
         expect(() => WorkshopMetadata.fromJson(value), workshopError('workshop_bad_metadata'));
@@ -71,12 +71,14 @@ void main() {
     }
   });
 
-  test('unknown public kinds retain their unsupported projection without interpreting a future mode', () {
-    final catalog = WorkshopCatalog.fromJson(workshopCatalogJson(entries: [workshopEntryJson(metadata: {
+  test('unlisted kinds ignore unfamiliar preview declarations and never appear in the catalog', () {
+    final raw = workshopEntryJson(metadata: {
       ...workshopMeta(kind: 'wallpaper'), 'size': 40 * 1024 * 1024,
       'license': 'LicenseRef-Future-Kind', 'previewSource': 'wallpaper-first-page',
-    })]));
-    final entry = catalog.entries.single;
+    });
+    final catalog = WorkshopCatalog.fromJson(workshopCatalogJson(entries: [raw]));
+    expect(catalog.entries, isEmpty);
+    final entry = WorkshopEntry.fromJson(raw);
     expect(entry.metadata.kind, 'wallpaper');
     expect(entry.metadata.previewSource, isNull);
     expect(catalog.unavailable(entry, '2.0.0'), 'workshop_unsupported_kind');
@@ -103,11 +105,10 @@ void main() {
 
   test('unknown public kinds ignore a future preview shape while known kinds still reject it', () {
     final futurePreview = {'format': 'webp', 'asset': 'cover', 'width': 1024};
-    final catalog = WorkshopCatalog.fromJson(workshopCatalogJson(entries: [{
-      ...workshopEntryJson(metadata: workshopMeta(kind: 'wallpaper')),
-      'preview': futurePreview,
-    }]));
-    final entry = catalog.entries.single;
+    final raw = {...workshopEntryJson(metadata: workshopMeta(kind: 'wallpaper')), 'preview': futurePreview};
+    final catalog = WorkshopCatalog.fromJson(workshopCatalogJson(entries: [raw]));
+    expect(catalog.entries, isEmpty);
+    final entry = WorkshopEntry.fromJson(raw);
     expect(entry.metadata.title['zh'], '小猫');
     expect(entry.preview, isNull);
     expect(entry.toJson().containsKey('preview'), isFalse);
@@ -148,8 +149,12 @@ void main() {
   });
 
   test('preview capability is optional but a present v1 contract is checked completely', () {
-    final caps = WorkshopCapabilities.fromJson({...workshopCaps(), 'preview': _previewContract()});
-    expect(caps.preview!.sources, {'pet-idle', 'companion-preview'});
+    final caps = WorkshopCapabilities.fromJson({
+      ...workshopCaps(), 'kinds': ['pet', 'companion', 'theme', 'future-kind'],
+      'preview': _previewContract(sources: ['pet-idle', 'companion-preview', 'theme-preview', 'future-preview']),
+    });
+    expect(caps.kinds, {'pet', 'theme'});
+    expect(caps.preview!.sources, {'pet-idle', 'theme-preview'});
     expect(() => caps.preview!.sources.add('later'), throwsUnsupportedError);
     for (final fields in <Map<String, Object?>>[
       {'schema': 2}, {'format': 'jpeg'}, {'maxWidth': 513}, {'maxHeight': 513},
@@ -223,7 +228,7 @@ void main() {
       final metadata = WorkshopMetadata.fromJson({...workshopMeta(), 'previewSource': 'pet-idle'});
       for (final caps in [
         workshopCaps(),
-        {...workshopCaps(), 'preview': _previewContract(sources: ['companion-preview'])},
+        {...workshopCaps(), 'preview': _previewContract(sources: ['theme-preview'])},
       ]) {
         http.route = (_, _, _, _) => workshopJsonResponse(caps);
         await expectLater(client.createSubmission(metadata, requestId: workshopTestId,

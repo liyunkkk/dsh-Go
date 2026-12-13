@@ -12,10 +12,6 @@
 // a texture over the bake of its poster, a layer of its own. Neither does with motion reduced, the
 // playing switched off, the lightweight profile on (a clip), or this page covered by another; the
 // bake alone shows then.
-//
-// [WallpaperBackdrop.scene] does the same for a page's own picture (a tavern chat's background)
-// in place of the app's wallpaper: the gradient when it has none. A scene is always the guarded
-// bake of its first frame.
 
 import 'dart:ui' as ui;
 
@@ -34,16 +30,9 @@ import '../launch/launch_overlay.dart' show LaunchUnder;
 import '../theme/theme.dart';
 
 class WallpaperBackdrop extends ConsumerStatefulWidget {
-  const WallpaperBackdrop({super.key, required this.child}) : scene = false, picture = null;
-
-  /// [picture] instead of the app's wallpaper; null: the gradient.
-  const WallpaperBackdrop.scene({super.key, required this.picture, required this.child}) : scene = true;
+  const WallpaperBackdrop({super.key, required this.child});
 
   final Widget child;
-
-  /// A page's own picture ([picture]) rather than the app's wallpaper.
-  final bool scene;
-  final CustomWallpaper? picture;
 
   /// The composer and what's around it, over the navigation bar (dp).
   static const composerZone = 96.0;
@@ -78,7 +67,7 @@ class _WallpaperBackdropState extends ConsumerState<WallpaperBackdrop> with Sing
   ui.Image? _from;
   bool _fading = false;
 
-  /// The wallpaper [_image] is a bake of; null for a scene's picture.
+  /// The wallpaper [_image] is a bake of.
   CustomWallpaper? _shown;
 
   ThemeData? _theme;
@@ -167,7 +156,7 @@ class _WallpaperBackdropState extends ConsumerState<WallpaperBackdrop> with Sing
     final frame = WallpaperBackdrop.frameOf(context);
     final lightweight = ref.watch(performanceDefaultsProvider.select((p) => p.lightweight));
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
-    final stored = highContrast || widget.scene ? null : ref.watch(customWallpaperProvider).value;
+    final stored = highContrast ? null : ref.watch(customWallpaperProvider).value;
     final activeWallpaper = stored != null && stored.on ? stored : null;
     // A page under another one's route doesn't tick, and doesn't decode either; nor does the app
     // under the launch screen (a clip would be heard behind it).
@@ -177,15 +166,6 @@ class _WallpaperBackdropState extends ConsumerState<WallpaperBackdrop> with Sing
     if (highContrast) {
       // The system's high contrast: the plain page.
       _take(null);
-    } else if (widget.scene) {
-      final scene = widget.picture;
-      if (scene == null) {
-        _take(null);
-      } else {
-        final baked = ref.watch(sceneImageProvider((scene, frame)));
-        // Not as the bake of [scene]: a scene neither plays nor goes unguarded.
-        if (!baked.isLoading) _take(baked.value);
-      }
     } else {
       final baked = ref.watch(wallpaperImageProvider(frame));
       final bakedFailed = !baked.isLoading && baked.value == null;

@@ -30,13 +30,12 @@ import '../common/ask_ai.dart';
 import '../common/overview_card.dart';
 import '../common/search_capsule.dart';
 import '../common/status_chip.dart';
-import '../companion/companion_page.dart';
 import '../engine/engine_screen.dart';
 import '../engine/engine_status.dart';
 import '../engine_settings/engine_settings_hub.dart';
 import '../engine_settings/web_search_page.dart';
 import 'media_settings_page.dart';
-import 'stargazer_plaque.dart' show StargazerHubPill, WhaleIslandSettingsBanner;
+import 'stargazer_plaque.dart' show StargazerHubPill;
 import '../features/feature_catalog.dart' show communityPage;
 import '../features/feature_format.dart' show permissionName;
 import '../features/permission_page.dart';
@@ -151,7 +150,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
         const SettingsOverview(),
-        if (slim.shows(SlimFeature.whaleIsland)) const WhaleIslandSettingsBanner(),
+
         SettingsSection(
           title: l10n.hubGroupAi,
           children: [
@@ -252,7 +251,7 @@ class SettingsScreen extends ConsumerWidget {
               value: settings.foldCompletedTurns,
               onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
             ),
-            if (slim.shows(SlimFeature.pets)) const PetEntryTile(tint: SettingsHues.appearance),
+            const PetEntryTile(tint: SettingsHues.appearance),
           ],
         ),
         SettingsSection(

@@ -1,227 +1,195 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:dsh_app/companion/companion_voice.dart';
-import 'package:dsh_app/companion/companion_voice_source.dart';
 import 'package:dsh_app/speech/deepseek_speech.dart';
+import 'package:dsh_app/speech/speaker.dart';
+import 'package:dsh_app/speech/speech_out.dart';
+import 'package:dsh_app/speech/voice_source.dart';
 import 'package:dsh_app/state/android_features.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 
-const _channel = MethodChannel('dsh/companion_voice');
-const _system = CompanionVoiceSettings(source: CompanionVoiceSource.system);
-const _deepseek = CompanionVoiceSettings(source: CompanionVoiceSource.deepseek);
+import 'speech_output_peer.dart';
 
-class _Native {
-  _Native(this.process) {
-    process.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen((line) {
-      final row = jsonDecode(line) as Map<String, dynamic>;
-      final done = pending.remove(row['id']);
-      if (row.containsKey('error')) {
-        done?.completeError(StateError(row['error'] as String));
-      } else {
-        done?.complete(row['result']);
-      }
-    });
-    process.stderr.transform(utf8.decoder).listen(errors.write);
-  }
-  final Process process;
-  final pending = <int, Completer<Object?>>{};
-  final errors = StringBuffer();
-  int next = 0;
-
-  static Future<_Native> start() async {
-    final node = Platform.environment['NODE'];
-    if (node == null) throw StateError('NODE must name the already installed local Node');
-    return _Native(await Process.start(node, [
-      File('../runtime/tests/ohos/system-tts-preview-rpc.mjs').absolute.path,
-    ]));
-  }
-
-  Future<Object?> request(String method, [Object? args]) {
-    final id = ++next, done = Completer<Object?>();
-    pending[id] = done;
-    process.stdin.writeln(jsonEncode({'id': id, 'method': method, 'args': args}));
-    return done.future.timeout(const Duration(seconds: 10));
-  }
-
-  Future<Map> snapshot() async => await request('snapshot') as Map;
-
-  Future<void> close() async {
-    await request('close');
-    await process.stdin.close();
-    expect(await process.exitCode.timeout(const Duration(seconds: 10)), 0, reason: errors.toString());
-  }
-}
+const system = SpeechVoiceSettings(source: SpeechVoiceSource.system);
+const deepseek = SpeechVoiceSettings(source: SpeechVoiceSource.deepseek);
 
 class _Rig {
-  _Rig(this.native, {this.hold, String platform = 'ohos', bool defaultConstructor = false}) {
-    container = ProviderContainer(overrides: [
-      operatingSystemProvider.overrideWithValue(platform),
-      deepSeekSpeechProvider.overrideWithValue(() async { resolverCalls++; return null; }),
-      companionVoiceClientProvider.overrideWithValue(() => MockClient((_) async {
-        httpRequests++;
-        throw StateError('No external request is allowed');
-      })),
-    ]);
-    speaker = defaultConstructor
-        ? CompanionSpeaker(container.read(companionVoiceProvider), container.read(companionVoiceClientProvider),
-            () async => Directory.systemTemp)
-        : container.read(companionSpeakerProvider);
-    _defaultConstructor = defaultConstructor;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_channel, (call) async {
-      final row = <String, Object?>{'method': call.method, 'arguments': call.arguments};
-      wire.add(row);
-      final result = await native.request('voice', {'method': call.method, 'arguments': call.arguments}) as Map;
-      row['nativeResult'] = result;
-      if (call.method == hold && !_held) {
-        _held = true;
-        // The actual ETS has already computed true. Only delivery to Flutter
-        // is held, never native initialization or acceptance after retirement.
-        expect(result, {'value': true});
-        computed.complete();
-        await delivery.future;
-      }
-      if (result['error'] case final String code) throw PlatformException(code: code);
-      return result['value'];
-    });
+  _Rig(this.peer, String platform, this.direct) {
+    container = ProviderContainer(
+      overrides: [
+        operatingSystemProvider.overrideWithValue(platform),
+        deepSeekSpeechProvider.overrideWithValue(() async {
+          resolutions++;
+          return null;
+        }),
+        speechVoiceClientProvider.overrideWithValue(
+          () => MockClient((_) async {
+            throw StateError('System speech issued an HTTP request');
+          }),
+        ),
+      ],
+    );
+    speaker = direct
+        ? SpeechSpeaker(
+            container.read(speechOutputChannelProvider),
+            container.read(speechVoiceClientProvider),
+            () async => Directory.systemTemp,
+          )
+        : container.read(speechSpeakerProvider);
+    expect(speaker is OhosSpeechSpeaker, platform == 'ohos' && !direct);
+    subscription = speaker.events.listen(events.add);
   }
-  final _Native native;
-  final String? hold;
-  final wire = <Map<String, Object?>>[];
-  final computed = Completer<void>(), delivery = Completer<void>();
+  static Future<_Rig> start({String platform = 'ohos', bool direct = false}) async =>
+      _Rig(await SpeechOutputPeer.start('system-tts-preview-rpc.mjs'), platform, direct);
+  final SpeechOutputPeer peer;
+  final bool direct;
+  final events = <SpeechVoiceEvent>[];
+  late final StreamSubscription<SpeechVoiceEvent> subscription;
   late final ProviderContainer container;
-  late final CompanionSpeaker speaker;
-  bool _held = false, _disposed = false, _defaultConstructor = false;
-  int resolverCalls = 0, httpRequests = 0;
-
+  late final SpeechSpeaker speaker;
+  int resolutions = 0;
+  bool disposed = false;
   void disposeProvider() {
-    if (_disposed) return;
-    _disposed = true;
-    if (_defaultConstructor) speaker.dispose();
+    if (disposed) return;
+    disposed = true;
+    if (direct) speaker.dispose();
     container.dispose();
   }
 
   Future<void> close() async {
-    if (!delivery.isCompleted) delivery.complete();
     disposeProvider();
+    await subscription.cancel();
     await pumpEventQueue();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_channel, null);
-    await native.close();
-  }
-
-  void record(String name, Object? result, Map before, Map after) {
-    debugPrint(jsonEncode({'case': name, 'provider': speaker.runtimeType.toString(), 'wire': wire,
-      'before': before, 'after': after, 'oldResult': result, 'httpRequests': httpRequests,
-      'resolverCalls': resolverCalls}));
+    await peer.close();
   }
 }
-
-List<String> _texts(Map state) => [
-  for (final engine in state['engines'] as List)
-    for (final call in (engine as Map)['calls'] as List) (call as Map)['text'] as String,
-];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('actual OH companion provider keeps a normal system preview and its original wire', () async {
-    final rig = _Rig(await _Native.start());
-    try {
-      final result = await rig.speaker.preview(_system, '正常试听。');
-      final state = await rig.native.snapshot();
-      expect(result, isNull);
-      expect(_texts(state), ['正常试听。']);
-      expect(rig.wire.singleWhere((row) => row['method'] == 'speak')['arguments'],
-        {'id': 'preview-1', 'text': '正常试听。', 'flush': true, 'pitch': 1.12, 'rate': 1.0});
-      expect(rig.httpRequests, 0);
-      rig.record('normal-oh', result, state, state);
-    } finally { await rig.close(); }
-  });
+  for (final (terminal, expected, eventType) in [
+    ('done', null, SpeechVoiceEventType.done),
+    ('error', 'no-phone-voice', SpeechVoiceEventType.error),
+    ('stopped', 'cancelled', SpeechVoiceEventType.stopped),
+  ]) {
+    test('OH system preview waits past acceptance and start for $terminal', () async {
+      final r = await _Rig.start();
+      addTearDown(r.close);
+      var settled = false;
+      const text = '正常的系统试听。';
+      final pending = r.speaker.preview(system, text).whenComplete(() {
+        settled = true;
+      });
+      final wire = await r.peer.admitted(voiceChannel, 'speak', text: text);
+      expect(wire.result, {'value': true});
+      expect(wire.args, {'id': 'system-preview-1', 'text': text, 'flush': false, 'pitch': 1.12, 'rate': 1.0});
+      final state = await r.peer.request('snapshot') as Map;
+      final native = ((state['engines'] as List).last['calls'] as List).single as Map;
+      expect(native['nativeId'], isNot(wire.id));
+      expect(native['soundChannel'], 3, reason: 'ordinary preview is not a voice call');
+      expect(settled, isFalse);
+      await r.peer.callback(text, 'start');
+      await waitFor(() => r.events.any((e) => e.type == SpeechVoiceEventType.start && e.id == wire.id));
+      expect(settled, isFalse);
+      await r.peer.callback(text, terminal);
+      expect(await pending.timeout(deadline), expected);
+      await waitFor(() => r.events.any((e) => e.type == eventType));
+      await r.peer.callback(text, terminal); // the SDK repeats a terminal; the plugin deduplicates it
+      await pumpEventQueue();
+      expect(r.events.map((e) => (e.id, e.type)), [(wire.id, SpeechVoiceEventType.start), (wire.id, eventType)]);
+      if (terminal == 'error') expect(r.speaker.lastError, 'no-phone-voice');
+      expect(r.resolutions, 0);
+    });
+  }
 
   for (final action in ['stop', 'replace-system', 'replace-deepseek', 'dispose']) {
-    test('actual OH companion $action retires a preview whose ready delivery is pending', () async {
-      final rig = _Rig(await _Native.start(), hold: 'ready');
-      try {
-        final old = rig.speaker.preview(_system, '旧系统试听。');
-        await rig.computed.future.timeout(const Duration(seconds: 10));
-        final before = await rig.native.snapshot();
-        if (action == 'stop') rig.speaker.stop();
-        if (action == 'dispose') rig.disposeProvider();
-        if (action == 'replace-system') expect(await rig.speaker.preview(_system, '新系统试听。'), isNull);
-        if (action == 'replace-deepseek') {
-          expect(await rig.speaker.preview(_deepseek, '新的外部音色试听。'), 'unsupported voice format');
-        }
-        await pumpEventQueue();
-        final stopCount = rig.wire.where((row) => row['method'] == 'stop').length;
-        rig.delivery.complete();
-        final result = await old.timeout(const Duration(seconds: 10));
-        final after = await rig.native.snapshot();
-        rig.record(action, result, before, after);
-        expect(_texts(after), action == 'replace-system' ? ['新系统试听。'] : <String>[],
-          reason: 'retired ready continuation must not submit old SDK speak');
-        expect(result, 'cancelled');
-        expect(rig.wire.where((row) => row['method'] == 'stop').length, stopCount,
-          reason: 'old continuation must not globally stop a replacement owner');
-        expect(rig.httpRequests, 0);
-        if (action == 'replace-system') expect((after['engines'] as List).last['closed'], isFalse);
-      } finally { await rig.close(); }
+    test('OH $action retires a successful but not yet delivered ready ACK', () async {
+      final r = await _Rig.start();
+      addTearDown(r.close);
+      final hold = r.peer.holdNext(voiceChannel, 'ready');
+      final old = r.speaker.preview(system, '旧句');
+      expect((await hold.computed.future.timeout(deadline)).result, {'value': true});
+      if (action == 'stop') r.speaker.stop();
+      if (action == 'dispose') r.disposeProvider();
+      if (action == 'replace-system') {
+        final sample = r.speaker.preview(system, '新句');
+        await r.peer.admitted(voiceChannel, 'speak', text: '新句');
+        await r.peer.callback('新句', 'done');
+        expect(await sample.timeout(deadline), isNull);
+      }
+      if (action == 'replace-deepseek') {
+        // The PCM renderer opens, but our synthetic resolver has no credential.
+        expect(await r.speaker.preview(deepseek, 'PCM').timeout(deadline), 'deepseek noCredential');
+        expect(r.peer.matching(pcmChannel, 'open').single.result, {'value': true});
+        expect(r.peer.matching(pcmChannel, 'write'), isEmpty);
+      }
+      await pumpEventQueue();
+      final stops = r.peer.matching(voiceChannel, 'stop').length;
+      hold.deliver();
+      expect(await old.timeout(deadline), 'cancelled');
+      await pumpEventQueue();
+      expect(
+        r.peer.matching(voiceChannel, 'speak').map((c) => c.args['text']),
+        action == 'replace-system' ? ['新句'] : [],
+      );
+      expect(r.peer.matching(voiceChannel, 'stop'), hasLength(stops));
+      expect(r.resolutions, action == 'replace-deepseek' ? 1 : 0);
     });
   }
 
-  test('OH replacement keeps a retired accepted preview from reporting success after its late speak ACK', () async {
-    final rig = _Rig(await _Native.start(), hold: 'speak');
-    try {
-      final old = rig.speaker.preview(_system, '旧句已被接受。');
-      await rig.computed.future.timeout(const Duration(seconds: 10));
-      final before = await rig.native.snapshot();
-      expect(_texts(before), ['旧句已被接受。']);
-      expect(await rig.speaker.preview(_system, '新试听保持播放。'), isNull);
-      final stopCount = rig.wire.where((row) => row['method'] == 'stop').length;
-      rig.delivery.complete();
-      final result = await old.timeout(const Duration(seconds: 10));
-      final after = await rig.native.snapshot();
-      rig.record('late-speak-ack', result, before, after);
-      expect(_texts(after), ['旧句已被接受。', '新试听保持播放。']);
-      expect((after['engines'] as List).last['closed'], isFalse);
-      expect(rig.wire.where((row) => row['method'] == 'stop').length, stopCount);
-      expect(result, 'cancelled', reason: 'retired old acceptance must not report null success to the settings producer');
-    } finally { await rig.close(); }
+  test('old HMS terminal and old speak ACK cannot finish or stop the replacement', () async {
+    final r = await _Rig.start();
+    addTearDown(r.close);
+    final hold = r.peer.holdNext(voiceChannel, 'speak');
+    final old = r.speaker.preview(system, '已接受的旧句');
+    final oldCall = await hold.computed.future.timeout(deadline);
+    expect(oldCall.result, {'value': true});
+    var nextDone = false;
+    final next = r.speaker.preview(system, '仍在播放的新句').whenComplete(() {
+      nextDone = true;
+    });
+    final newCall = await r.peer.admitted(voiceChannel, 'speak', text: '仍在播放的新句');
+    expect(newCall.id, isNot(oldCall.id));
+    final stops = r.peer.matching(voiceChannel, 'stop').length;
+    await r.peer.callback('已接受的旧句', 'done');
+    hold.deliver();
+    expect(await old.timeout(deadline), 'cancelled');
+    await pumpEventQueue();
+    expect(nextDone, isFalse);
+    expect(r.peer.matching(voiceChannel, 'stop'), hasLength(stops));
+    await r.peer.callback('仍在播放的新句', 'done');
+    expect(await next.timeout(deadline), isNull);
+    expect(r.resolutions, 0);
   });
 
-  for (final defaultConstructor in [false, true]) {
-    test('${defaultConstructor ? "default constructor" : "actual Android companion provider"} preserves its original late-ready fallback and wire', () async {
-      final rig = _Rig(await _Native.start(), hold: 'ready', platform: 'android', defaultConstructor: defaultConstructor);
-      try {
-        final old = rig.speaker.preview(_system, '原默认行为。');
-        await rig.computed.future.timeout(const Duration(seconds: 10));
-        final before = await rig.native.snapshot();
-        rig.speaker.stop();
-        await pumpEventQueue();
-        rig.delivery.complete();
-        final result = await old.timeout(const Duration(seconds: 10));
-        final after = await rig.native.snapshot();
-        rig.record(defaultConstructor ? 'default' : 'android', result, before, after);
-        expect(result, isNull);
-        expect(_texts(after), ['原默认行为。']);
-        expect(rig.wire.singleWhere((row) => row['method'] == 'speak')['arguments'],
-          {'id': 'preview-1', 'text': '原默认行为。', 'flush': true, 'pitch': 1.12, 'rate': 1.0});
-      } finally { await rig.close(); }
+  test('unavailable OH system TTS reports a terminal error without speaking', () async {
+    final r = await _Rig.start();
+    addTearDown(r.close);
+    await r.peer.request('unavailable');
+    expect(await r.speaker.preview(system, '无系统服务').timeout(deadline), 'no-phone-voice');
+    expect(r.peer.matching(voiceChannel, 'speak'), isEmpty);
+    expect(r.resolutions, 0);
+  });
+
+  for (final direct in [false, true]) {
+    test('Android/default direct=$direct: cancelled ready is dropped, current speak succeeds on ACK', () async {
+      final r = await _Rig.start(platform: 'android', direct: direct);
+      addTearDown(r.close);
+      final hold = r.peer.holdNext(voiceChannel, 'ready');
+      final old = r.speaker.preview(system, '已取消的预览');
+      expect((await hold.computed.future.timeout(deadline)).result, {'value': true});
+      r.speaker.stop();
+      hold.deliver();
+      expect(await old.timeout(deadline), 'cancelled');
+      expect(r.peer.matching(voiceChannel, 'speak'), isEmpty);
+      expect(await r.speaker.preview(system, '默认试听').timeout(deadline), isNull);
+      final accepted = r.peer.matching(voiceChannel, 'speak').single;
+      expect(accepted.id, matches(RegExp(r'^preview-[1-9]\d*$')));
+      expect(accepted.args, {'id': accepted.id, 'text': '默认试听', 'flush': true, 'pitch': 1.12, 'rate': 1.0});
+      expect(accepted.result, {'value': true});
+      expect(r.events.where((e) => e.type == SpeechVoiceEventType.done), isEmpty);
     });
   }
-
-  test('OH unavailable system service keeps its existing refusal without speaking or external work', () async {
-    final rig = _Rig(await _Native.start());
-    try {
-      await rig.native.request('unavailable');
-      expect(await rig.speaker.preview(_system, '服务不可用。'), 'no-phone-voice');
-      expect(_texts(await rig.native.snapshot()), isEmpty);
-      expect(rig.httpRequests, 0);
-      expect(rig.resolverCalls, 0);
-    } finally { await rig.close(); }
-  });
 }

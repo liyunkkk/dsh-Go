@@ -164,7 +164,12 @@ class PublishDrafts {
   }
   Future<WorkshopPreparedDraft> prepare(WorkshopPublishSource source, WorkshopPublication publication) async {
     events.add('prepare');
-    final probe = _draft('draft-${++preparations}', publication.withArchive('a' * 64, 4), ['pack.json', 'idle.png']);
+    final files = switch (source.kind) {
+      'pet' => ['pack.json', 'idle.png'],
+      'theme' => [if (source.previewSource != null) 'preview.png', 'theme.json'],
+      _ => throw const WorkshopException('workshop_unsupported_kind'),
+    };
+    final probe = _draft('draft-${++preparations}', publication.withArchive('a' * 64, 4), files);
     if (beforeReturn != null) await beforeReturn!(probe);
     return probe.draft;
   }

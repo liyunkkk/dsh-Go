@@ -11,27 +11,6 @@ import '../settings/index/spot_anchor.dart' show seekSpot;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 
-/// Supplies a custom backdrop to descendant [AppPage] widgets in place of the
-/// default [AppBackdrop] (e.g. 伙伴小屋's scene or custom image behind subpages).
-class AppPageBackdrop extends InheritedWidget {
-  const AppPageBackdrop({
-    super.key,
-    required this.token,
-    required this.builder,
-    required super.child,
-  });
-
-  /// Equality key used to rebuild descendant pages when backdrop inputs change.
-  final Object? token;
-  final Widget Function(BuildContext context, Widget child) builder;
-
-  static Widget Function(BuildContext context, Widget child)? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AppPageBackdrop>()?.builder;
-
-  @override
-  bool updateShouldNotify(AppPageBackdrop oldWidget) => oldWidget.token != token;
-}
-
 /// Frame for every secondary page (settings, engine, remote, diagnostics…).
 ///
 /// No app bar slab. A floating glass back button sits top-left, the
@@ -204,7 +183,6 @@ class _AppPageState extends State<AppPage> {
         ),
       );
     }
-    final customBackdrop = AppPageBackdrop.maybeOf(context);
     final scaffold = Scaffold(
       backgroundColor: Colors.transparent,
       body: Stack(
@@ -248,31 +226,13 @@ class _AppPageState extends State<AppPage> {
             right: 0,
             top: 0,
             // The veil paints the page's own backdrop, so it spans the page.
-            bottom: widget.solidBar && customBackdrop == null ? 0 : null,
+            bottom: widget.solidBar ? 0 : null,
             child: ValueListenableBuilder<double>(
               valueListenable: _offset,
               // Only once content is under the bar: at rest it would just
               // tint the glow.
               builder: (context, offset, child) => Opacity(opacity: (offset / 24).clamp(0.0, 1.0), child: child),
-              child: customBackdrop != null
-                  ? IgnorePointer(
-                      child: SizedBox(
-                        height: top + 12,
-                        width: double.infinity,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: featherFade(
-                              color: DshSurfaces.of(context).backdropTop.withValues(
-                                alpha: theme.brightness == Brightness.dark ? 0.86 : 0.88,
-                              ),
-                              height: top + 12,
-                              solidUntil: top - 4,
-                            ),
-                          ),
-                        ),
-                      ),
-                    )
-                  : (widget.solidBar ? BackdropVeil.top(height: top, feather: 12) : TopFade(height: top + 12)),
+              child: widget.solidBar ? BackdropVeil.top(height: top, feather: 12) : TopFade(height: top + 12),
             ),
           ),
           Positioned(
@@ -328,7 +288,7 @@ class _AppPageState extends State<AppPage> {
     );
     final page = AnnotatedRegion<SystemUiOverlayStyle>(
       value: dshSystemOverlay(theme.brightness),
-      child: customBackdrop != null ? customBackdrop(context, scaffold) : AppBackdrop(child: scaffold),
+      child: AppBackdrop(child: scaffold),
     );
     return UiTrace(scope: 'page', child: page);
   }

@@ -2,8 +2,6 @@
 // the end of a row, and the quiet line that says something went wrong without
 // taking the page over.
 
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,7 +9,6 @@ import '../../l10n/l10n.dart';
 import '../../state/market_stats.dart';
 import '../../state/workshop_dependencies.dart';
 import '../../state/workshop_install_state.dart';
-import '../../whale_island/whale_island_dna.dart' show formatWhaleIslandSerial;
 import '../../workshop/workshop_models.dart';
 import '../../workshop/workshop_repository.dart';
 import '../plugins/engagement_widgets.dart';
@@ -47,7 +44,7 @@ Uri? workshopPreviewUri(WidgetRef ref, WorkshopEntry entry) {
   };
 }
 
-/// The picture itself. Pixel pets are drawn with hard edges; a companion's
+/// The picture itself. Pixel pets are drawn with hard edges; a theme's
 /// cover is smoothed. While it loads, and if it cannot be had, [fallback]
 /// stays: a missing picture says nothing about the package.
 class WorkshopPreviewImage extends StatelessWidget {
@@ -288,69 +285,6 @@ class WorkshopNote extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Restrained monochrome Whale Island owner mark shown next to a creator's name
-/// when they have claimed a numbered Whale Island (`✦ NO. 00042`).
-class WorkshopWhaleIslandMark extends StatelessWidget {
-  const WorkshopWhaleIslandMark(this.serialNo, {super.key});
-
-  final int serialNo;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = DshColors.of(context);
-    final ink = colors.textTertiary;
-    final serial = formatWhaleIslandSerial(serialNo);
-    return Semantics(
-      label: '✦ $serial',
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: ink.withValues(alpha: 0.45), width: 0.75),
-          borderRadius: BorderRadius.circular(5),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(5, 2, 6, 2),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CustomPaint(size: const Size.square(8.5), painter: _WhaleStarPainter(ink)),
-              const SizedBox(width: 4),
-              Text(
-                serial,
-                maxLines: 1,
-                softWrap: false,
-                style: AppType.mono(size: 10.5, color: ink, height: 1.05),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _WhaleStarPainter extends CustomPainter {
-  const _WhaleStarPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = size.width / 2;
-    final c = Offset(r, size.height / 2);
-    const waist = 0.22;
-    final star = Path()..moveTo(c.dx, c.dy - r);
-    for (var i = 1; i < 8; i++) {
-      final angle = -math.pi / 2 + i * math.pi / 4;
-      final d = i.isOdd ? r * waist : r;
-      star.lineTo(c.dx + d * math.cos(angle), c.dy + d * math.sin(angle));
-    }
-    canvas.drawPath(star..close(), Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_WhaleStarPainter old) => old.color != color;
 }
 
 /// Visual card for the 2-column Workshop browse grid.

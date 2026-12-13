@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:dsh_app/companion/companion_pack.dart';
 import 'package:dsh_app/pets/pet_library.dart';
 import 'package:dsh_app/workshop/workshop_client.dart';
 import 'package:dsh_app/workshop/workshop_http.dart';
@@ -48,10 +47,7 @@ void main() {
       final pets = PetLibrary(() async => Directory('${temp.path}/pets'));
       final repository = WorkshopRepository(
         client: client,
-        packages: LocalWorkshopPackages(
-          pets: pets,
-          companion: CompanionPackStore(Directory('${temp.path}/companion')),
-        ),
+        packages: LocalWorkshopPackages(pets: pets),
         downloadDirectory: Directory('${temp.path}/downloads'),
         appVersion: '1.0.0',
         // A desktop rehearsal has no Android free-space platform channel.

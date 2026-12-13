@@ -13,7 +13,6 @@ import '../../tool/import_graph.dart';
 
 const _allowed = {
   'links/app_links.dart -> ui/share_hosted/hosted_link_host.dart',
-  'links/page_links.dart -> ui/companion/companion_page.dart',
   'links/page_links.dart -> ui/features/feature_catalog.dart',
   'links/page_links.dart -> ui/settings/index/settings_pages.dart',
   'links/plugin_links.dart -> ui/plugins/plugin_detail_sheet.dart',

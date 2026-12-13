@@ -58,7 +58,7 @@ def main():
         context = next((name for name, files in contexts.items()
                         if all(sha(source / path) == expected for path, expected in files.items())), None)
         if context is None:
-            raise ValueError('companion/diagnostics source context is not pinned')
+            raise ValueError('speech/diagnostics source context is not pinned')
         contract = json.loads((fixture / 'integration-inputs.json').read_text())
         for name, expected in contract['native'].items():
             if sha(source / name) != expected:
@@ -95,7 +95,7 @@ def main():
         tracked += [args.bridge_source.resolve(), source / 'app/pubspec.lock']
         tracked.append(source / 'app/lib/state/android_features.dart')
         for directory in ['app/lib/speech', 'packages/dsh_client/lib',
-                          'app/lib/companion', 'app/lib/diagnostics', 'runtime/tests/ohos/speech-upper']:
+                          'app/lib/diagnostics', 'runtime/tests/ohos/speech-upper']:
             tracked += [path for path in (source / directory).rglob('*') if path.is_file()]
         before = {str(path): sha(path) for path in sorted(set(tracked))}
         save(out / 'source-before.json', before)
@@ -106,7 +106,7 @@ def main():
         if not dart_version.startswith('Dart SDK version: 3.13.'):
             raise ValueError('this recorded gate uses Dart SDK 3.13.x')
         run([sys.executable, '-B', fixture / 'prepare-host.py', '--reference', source,
-             '--out', out / 'host', '--deps-config', config_path, '--real-companion', '--real-diagnostics'],
+             '--out', out / 'host', '--deps-config', config_path, '--real-voice', '--real-diagnostics'],
             'prepare', out, env)
         run([args.dart, 'analyze', '--format', 'machine', out / 'host/app/lib/speech'],
             'dart-analyze-host', out, env)

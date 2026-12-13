@@ -1,54 +1,90 @@
-// 设置 › 语音: whose voice reads replies aloud (the same choices as her voice
-// in 伙伴小屋, DeepSeek's first), the cloud recognizer for 语音输入 when it
-// isn't DeepSeek's, and how a 语音通话 behaves.
+// Voice preferences for Agent read-aloud, speech recognition and calls.
 
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../companion/companion_voice_source.dart';
 import '../secrets/secure_storage.dart';
-import '../state/android_features.dart';
 import 'speech_audio.dart';
+import 'voice_source.dart';
 
-const speechVoiceKeys = VoiceSettingsKeys(
-  on: 'speech_voice_enabled',
-  plain: 'speech_voice_v1',
-  openaiKey: 'speech_voice_openai_key',
-  headers: 'speech_voice_custom_headers',
-  presetKeys: 'speech_voice_preset_keys',
-);
+/// Null until the persisted preferences and secure credentials have been read.
+class SpeechVoiceSettingsController extends Notifier<SpeechVoiceSettings?> {
+  static const _secure = FlutterSecureStorage();
+  static const _plainKey = 'speech_voice_v1';
+  static const _openaiKeyKey = 'speech_voice_openai_key';
+  static const _headersKey = 'speech_voice_custom_headers';
+  static const _presetKeysKey = 'speech_voice_preset_keys';
 
-/// The 朗读 voice: DeepSeek's until the person picks another. Its `on` is
-/// unused (reading aloud is a button, not a switch).
-class SpeechVoiceSettingsController extends VoiceOutputSettingsController {
-  @override
-  VoiceSettingsKeys get keys => speechVoiceKeys;
+  SpeechVoiceSettings get defaults => const SpeechVoiceSettings(source: SpeechVoiceSource.deepseek);
 
   @override
-  CompanionVoiceSettings get defaults => const CompanionVoiceSettings(source: CompanionVoiceSource.deepseek);
+  SpeechVoiceSettings? build() {
+    _loaded = _load();
+    return null;
+  }
+
+  late Future<void> _loaded;
+
+  /// The settings once they have been read (the defaults when nothing could be).
+  Future<SpeechVoiceSettings> ready() async {
+    await _loaded;
+    return state ?? defaults;
+  }
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_plainKey);
+      var settings = SpeechVoiceSettings.fromPlain(
+        raw == null ? null : jsonDecode(raw),
+        defaults: defaults,
+      );
+      try {
+        final keys = await _secure.read(key: _presetKeysKey);
+        final decoded = keys == null ? null : jsonDecode(keys);
+        settings = settings.copyWith(
+          openaiKey: await _secure.read(key: _openaiKeyKey) ?? '',
+          customHeaders: await _secure.read(key: _headersKey) ?? '',
+          presetKeys: {
+            if (decoded is Map)
+              for (final MapEntry(:key, :value) in decoded.entries)
+                if (key is String && value is String) key: value,
+          },
+        );
+      } on Object {
+        // No secure storage (tests, a broken keystore): no keys, nothing else lost.
+      }
+      if (ref.mounted && state == null) state = settings;
+    } on Object {
+      if (ref.mounted && state == null) state = defaults;
+    }
+  }
+
+  Future<void> update(SpeechVoiceSettings next) async {
+    final before = state;
+    state = next;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_plainKey, jsonEncode(next.plain()));
+    try {
+      if (before?.openaiKey != next.openaiKey) await _secure.write(key: _openaiKeyKey, value: next.openaiKey);
+      if (before?.customHeaders != next.customHeaders) await _secure.write(key: _headersKey, value: next.customHeaders);
+      if (!mapEquals(before?.presetKeys, next.presetKeys)) {
+        await _secure.write(key: _presetKeysKey, value: jsonEncode(next.presetKeys));
+      }
+    } on Object {
+      // Kept for this run only.
+    }
+  }
 }
 
-final speechVoiceSettingsProvider = NotifierProvider<SpeechVoiceSettingsController, CompanionVoiceSettings?>(
+final speechVoiceSettingsProvider = NotifierProvider<SpeechVoiceSettingsController, SpeechVoiceSettings?>(
   SpeechVoiceSettingsController.new,
 );
-
-/// Her voice as it is used: her own settings, or 朗读's when she follows them
-/// (still only when she is switched on, and never cloned). On HarmonyOS the
-/// room's speaker plays only the phone's own voice: an external one would be
-/// fetched (and paid for) and then have no player.
-final companionEffectiveVoiceProvider = Provider<CompanionVoiceSettings?>((ref) {
-  final own = ref.watch(companionVoiceSettingsProvider);
-  if (own != null && ref.watch(operatingSystemProvider) == 'ohos') {
-    return own.copyWith(source: CompanionVoiceSource.system, follow: false, cloneOn: false);
-  }
-  if (own == null || !own.follow) return own;
-  final shared = ref.watch(speechVoiceSettingsProvider);
-  if (shared == null) return null;
-  return shared.copyWith(on: own.on, follow: true, cloneOn: false);
-});
 
 // ── Cloud recognizer ───────────────────────────────────────────────────────
 
@@ -125,9 +161,8 @@ final cloudAsrProvider = NotifierProvider<CloudAsrController, CloudAsrSettings>(
 
 // ── Calls ──────────────────────────────────────────────────────────────────
 
-/// What a call shows behind its light: deep water, the person's own picture,
-/// or her (伙伴小屋's character, speaking with the call's voice).
-enum CallBackdrop { sea, image, companion }
+/// Unknown saved backdrop values fall back to the default sea view.
+enum CallBackdrop { sea, image }
 
 /// The light in the middle of a call: the glass orb (the default), or
 /// Libraries.dev's voice ring (a glassy ribbon in the theme's colours) or its single grey line.

@@ -1,11 +1,4 @@
-// 语音通话: one page over the conversation, lit like Siri but quieter: a
-// sphere of clear glass with soft colour drifting inside, the same colour
-// running faintly round the screen's edge, all of it made from the theme's
-// colour and following its light or dark (call/call_visuals.dart). Behind it a dark field, the person's own picture,
-// or 伙伴小屋's character mouthing the reply (call/call_backdrop.dart). What was
-// heard and what she says arrive underneath; mute, hang up and loudspeaker sit
-// at the bottom; an approval or question the conversation waits on comes up
-// above them and is answered right here.
+// An Agent conversation by voice, with live captions and in-call approval and question cards.
 
 import 'dart:async';
 import 'dart:io';
@@ -16,10 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../companion/companion_call.dart';
-import '../../companion/companion_state.dart' show companionSessionsProvider;
-import '../../companion/companion_voice.dart';
-import '../../companion/companion_voice_source.dart';
+import '../../speech/speaker.dart';
+import '../../speech/voice_source.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../performance/performance_state.dart';
@@ -35,13 +26,11 @@ import '../../speech/speech_settings.dart';
 import '../../speech/voice_cloud.dart';
 import '../../state/account_state.dart';
 import '../../state/app_notes.dart';
-import '../../state/hosts_state.dart' show activeHostProvider;
 import '../../state/notify_state.dart';
 import '../../state/voice_settings.dart';
 import '../../state/voice_state.dart';
 import '../chat/voice/voice_bridge.dart';
-import '../companion/companion_ask.dart';
-import '../companion/companion_stage.dart';
+import 'call/call_requests.dart';
 import '../fx/voice_ring/voice_ring.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -67,18 +56,7 @@ Future<void> openChatCall(
   required Future<String?> Function() session,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
-  await openVoiceCall(context, title: title, conversation: ChatCallConversation(container, session));
-}
-
-/// Opens a call with [conversation]; [backdrop], when given, is the picture
-/// behind it whatever the call settings say (her room's call shows her).
-Future<void> openVoiceCall(
-  BuildContext context, {
-  required String title,
-  required CallConversation conversation,
-  CallBackdrop? backdrop,
-}) async {
-  final container = ProviderScope.containerOf(context, listen: false);
+  final conversation = ChatCallConversation(container, session);
   container.read(readAloudProvider.notifier).stop();
   await Navigator.of(context).push(
     PageRouteBuilder<void>(
@@ -86,7 +64,7 @@ Future<void> openVoiceCall(
       fullscreenDialog: true,
       transitionDuration: AppMotion.of(context, const Duration(milliseconds: 520)),
       reverseTransitionDuration: AppMotion.of(context, AppMotion.collapse),
-      pageBuilder: (_, _, _) => VoiceCallPage(title: title, conversation: conversation, backdrop: backdrop),
+      pageBuilder: (_, _, _) => VoiceCallPage(title: title, conversation: conversation),
       transitionsBuilder: (_, animation, _, child) {
         final curve = CurvedAnimation(parent: animation, curve: AppMotion.enter, reverseCurve: AppMotion.exit);
         // Opening: the page rises out of the dark.
@@ -102,14 +80,10 @@ Future<void> openVoiceCall(
 }
 
 class VoiceCallPage extends ConsumerStatefulWidget {
-  const VoiceCallPage({super.key, required this.title, required this.conversation, this.backdrop});
+  const VoiceCallPage({super.key, required this.title, required this.conversation});
 
   final String title;
   final CallConversation conversation;
-
-  /// The picture behind the call instead of the one in the call settings.
-  final CallBackdrop? backdrop;
-
   @override
   ConsumerState<VoiceCallPage> createState() => _VoiceCallPageState();
 }
@@ -127,14 +101,8 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
   void Function(UsageOutcome, {UsageOperation? actual})? _callConnect;
   void Function(UsageOutcome, {UsageOperation? actual})? _callSession;
 
-  // Her, when she is the backdrop.
-  final _stage = CompanionStageController();
-  bool _stageReady = false;
-  bool _stageFailed = false;
   String? _imageChecked;
   bool _imageExists = false;
-  double _mouthAt = 0;
-  bool _mouthOpen = false;
 
   /// A finger on the light: it gives a little.
   bool _pressed = false;
@@ -155,11 +123,7 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
     _call.error,
     _call.turns.isEmpty,
     _call.ended == CallEnd.noRecognizer && ref.read(accountProvider).signedIn,
-    switch (widget.conversation) {
-      final ChatCallConversation chat => chat.sessionId,
-      final CompanionCallConversation room => room.sessionId,
-      _ => null,
-    },
+    _conversationSessionId,
   );
 
   /// [_shows] as of the last build.
@@ -180,10 +144,6 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
     _call = VoiceCallController(
       audio: audio,
       conversation: widget.conversation,
-      verbatimInput: switch (widget.conversation) {
-        final CompanionCallConversation room => room.fullMode,
-        _ => null,
-      },
       recognizer: () async {
         // The phone's own voice warms up while the call starts, not when changed mid-reply.
         await _settleVoice(warm: _call.phase == CallPhase.starting);
@@ -233,8 +193,8 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
   /// Live captions, once the call listens, when the streaming model is on the phone.
   LiveWords? _live;
 
-  /// Her voice for the next reply.
-  late CompanionVoiceSettings _voice;
+  /// The voice for the next reply.
+  late SpeechVoiceSettings _voice;
 
   /// [_voice] from the settings: DeepSeek's with nobody to pay for it here
   /// becomes the phone's own; the phone's own warms up.
@@ -242,10 +202,10 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
     final mine = ++_settling;
     var next = await ref.read(speechVoiceSettingsProvider.notifier).ready();
     if (!mounted) return;
-    if (next.source == CompanionVoiceSource.deepseek) {
+    if (next.source == SpeechVoiceSource.deepseek) {
       final speech = await ref.read(deepSeekSpeechProvider)();
       if (speech == null) {
-        next = next.copyWith(source: CompanionVoiceSource.system);
+        next = next.copyWith(source: SpeechVoiceSource.system);
       } else {
         speech.close();
       }
@@ -255,7 +215,7 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
     // Setting the speaker up would cut a reply it is reading: that only as the
     // call starts; a change later only starts the phone's engine, and takes
     // effect with the next reply.
-    if (next.source != CompanionVoiceSource.deepseek) {
+    if (next.source != SpeechVoiceSource.deepseek) {
       final speaker = ref.read(speechSpeakerProvider);
       unawaited(warm ? speaker.ready(next) : speaker.warmPhone());
     }
@@ -267,7 +227,6 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
 
   String? get _conversationSessionId => switch (widget.conversation) {
     final ChatCallConversation chat => chat.sessionId,
-    final CompanionCallConversation room => room.sessionId,
     _ => null,
   };
 
@@ -317,11 +276,6 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
   }
 
   Future<void> _start() async {
-    if (widget.conversation case final CompanionCallConversation room) {
-      if (room.sessionId case final id?) {
-        ref.read(callChatProvider.notifier).set((host: ref.read(activeHostProvider), sessionId: id));
-      }
-    }
     final found = liveWordsModel(ref).then<({StreamingAsrModel model, NativeTrial? trial})?>(
       (v) => v,
       onError: (Object _) => null,
@@ -380,7 +334,7 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
     if (_shows() != _built) setState(() {});
   }
 
-  /// A new phase: a touch under the finger, and her mood when she is there.
+  /// Haptic feedback when the call changes phase.
   void _arrived(CallPhase phase) {
     switch (phase) {
       case CallPhase.listening when _since == null:
@@ -397,17 +351,6 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
       default:
         break;
     }
-    if (_stageReady) {
-      _stage.command('mood', {
-        'mood': switch (phase) {
-          CallPhase.thinking || CallPhase.starting => 'thinking',
-          CallPhase.speaking => 'speaking',
-          CallPhase.ended => 'idle',
-          _ => 'listening',
-        },
-      });
-      if (phase != CallPhase.speaking) _stage.command('quiet');
-    }
   }
 
   void _tick(double seconds) {
@@ -419,16 +362,6 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
       isMuted: _call.muted,
       still: _still,
     );
-    // Her mouth follows the voice, twenty times a second at most.
-    if (_stageReady && seconds - _mouthAt > 0.05) {
-      final speaking = _call.phase == CallPhase.speaking;
-      final open = speaking ? (_scene.level * 1.3).clamp(0.0, 1.0) : 0.0;
-      if (speaking || _mouthOpen) {
-        _stage.command('mouth', {'value': open});
-        _mouthOpen = open > 0;
-        _mouthAt = seconds;
-      }
-    }
   }
 
   @override
@@ -602,17 +535,11 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
       _imageChecked = settings.image;
       _imageExists = settings.image.isNotEmpty && File(settings.image).existsSync();
     }
-    final backdrop = widget.backdrop ?? settings.backdrop;
+    final backdrop = settings.backdrop;
     final image = backdrop == CallBackdrop.image && _imageExists ? settings.image : null;
-    final her = backdrop == CallBackdrop.companion && !_stageFailed;
     final (status, dots) = _status(l10n);
     final error = _call.error;
-    if (widget.conversation is CompanionCallConversation) ref.watch(companionSessionsProvider);
-    final sessionId = switch (widget.conversation) {
-      final ChatCallConversation chat => chat.sessionId,
-      final CompanionCallConversation room => room.sessionId,
-      _ => null,
-    };
+    final sessionId = _conversationSessionId;
     final width = MediaQuery.sizeOf(context).width;
     final lightSize = math.min(340.0, width * 0.86);
     final hearing = _call.phase == CallPhase.hearing;
@@ -620,8 +547,8 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
     // While the person speaks, her last words step aside for theirs.
     final reply = hearing ? '' : speakable(_call.caption).replaceAll('\n', ' ');
     final failing = ended ? null : error;
-    // Light or dark as the theme is; a picture or her behind always reads as dark.
-    final dark = theme.brightness == Brightness.dark || image != null || her;
+    // A picture is darkened so the captions and controls stay readable.
+    final dark = theme.brightness == Brightness.dark || image != null;
     final palette = CallPalette.of(theme.colorScheme, light: !dark);
     final ink = CallInk(dark: dark, child: const SizedBox());
 
@@ -636,50 +563,18 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
             child: Stack(
               fit: StackFit.expand,
               children: [
-                CallField(scene: _scene, palette: palette, center: her ? 0.66 : 0.4),
+                CallField(scene: _scene, palette: palette),
                 // A new backdrop fades in over the old one.
                 AnimatedSwitcher(
                   duration: AppMotion.of(context, AppMotion.slow),
                   switchInCurve: AppMotion.enter,
                   switchOutCurve: AppMotion.exit,
-                  child: switch ((image, her)) {
-                    (final path?, _) => ImageBackdrop(key: ValueKey(path), path: path, blur: blur),
-                    (_, true) => CompanionBackdrop(
-                      key: const ValueKey('her'),
-                      controller: _stage,
-                      onReady: () {
-                        if (!mounted) return;
-                        setState(() => _stageReady = true);
-                        _arrived(_call.phase);
-                      },
-                      onFailed: () {
-                        if (mounted) {
-                          setState(() {
-                            _stageFailed = true;
-                            _stageReady = false;
-                          });
-                        }
-                      },
-                    ),
-                    _ => const SizedBox.expand(key: ValueKey('sea')),
-                  },
+                  child: image != null
+                      ? ImageBackdrop(key: ValueKey(image), path: image, blur: blur)
+                      : const SizedBox.expand(key: ValueKey('sea')),
                 ),
                 // The screen's edge glows only with the glass orb; the ring is light enough on its own.
                 if (settings.visual == CallVisual.glass) CallEdgeGlow(scene: _scene, palette: palette),
-                if (her)
-                  // Her feet fade into the water so the words below stay readable.
-                  const IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0x00030712), Color(0x00030712), Color(0xD9030712), Color(0xF2030712)],
-                          stops: [0, 0.46, 0.7, 1],
-                        ),
-                      ),
-                    ),
-                  ),
                 SafeArea(
                   child: Column(
                     children: [
@@ -699,21 +594,19 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
                         distance: -14,
                       ),
                       Expanded(
-                        child: her
-                            ? const SizedBox.expand()
-                            : LayoutBuilder(
-                                // The words below take the room they need; the light gives way (to 56 % at least).
-                                builder: (context, box) => Center(
-                                  child: Transform.scale(
-                                    scale: (box.maxHeight / (lightSize * 1.04)).clamp(0.56, 1.0),
-                                    child: OverflowBox(
-                                      maxWidth: lightSize,
-                                      maxHeight: lightSize,
-                                      child: _lightKey(l10n, status, settings.visual, palette, dark, lightSize),
-                                    ),
-                                  ),
-                                ),
+                        child: LayoutBuilder(
+                          // The words below take the room they need; the light gives way (to 56 % at least).
+                          builder: (context, box) => Center(
+                            child: Transform.scale(
+                              scale: (box.maxHeight / (lightSize * 1.04)).clamp(0.56, 1.0),
+                              child: OverflowBox(
+                                maxWidth: lightSize,
+                                maxHeight: lightSize,
+                                child: _lightKey(l10n, status, settings.visual, palette, dark, lightSize),
                               ),
+                            ),
+                          ),
+                        ),
                       ),
                       _rise(
                         0.3,
@@ -771,7 +664,7 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
                       if (sessionId != null)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                          child: CompanionAsk(sessionId: sessionId),
+                          child: CallRequests(sessionId: sessionId),
                         ),
                       const SizedBox(height: 26),
                       Row(

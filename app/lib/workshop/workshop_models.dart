@@ -6,10 +6,10 @@ const workshopExpandedBytes = 256 * 1024 * 1024;
 const workshopPreviewSide = 512;
 const workshopPreviewPixels = 262144;
 const workshopPreviewBytes = 2 * 1024 * 1024;
-const workshopPreviewSources = {'pet': 'pet-idle', 'companion': 'companion-preview', 'theme': 'theme-preview'};
+const workshopSupportedKinds = {'pet', 'theme'};
+const workshopPreviewSources = {'pet': 'pet-idle', 'theme': 'theme-preview'};
 const workshopCategoriesByKind = <String, List<String>>{
   'pet': ['ai', 'game', 'animal', 'anime', 'original', 'other'],
-  'companion': ['dsh', 'fandom', 'original', 'other'],
   'theme': ['minimal', 'glass', 'retro', 'fandom', 'other'],
 };
 bool workshopCategoryValid(String kind, Object? value) {
@@ -144,15 +144,14 @@ DateTime workshopTime(Object? value) {
 }
 
 class WorkshopFeatures {
-  const WorkshopFeatures({required this.uploads, required this.companion});
+  const WorkshopFeatures({required this.uploads});
   factory WorkshopFeatures.fromJson(Object? value) {
     final map = workshopMap(value);
-    if (map['uploads'] is! bool || map['companion'] is! bool) workshopInvalid();
-    return WorkshopFeatures(uploads: map['uploads'] as bool, companion: map['companion'] as bool);
+    if (map['uploads'] is! bool) workshopInvalid();
+    return WorkshopFeatures(uploads: map['uploads'] as bool);
   }
   final bool uploads;
-  final bool companion;
-  Map<String, Object?> toJson() => {'uploads': uploads, 'companion': companion};
+  Map<String, Object?> toJson() => {'uploads': uploads};
 }
 
 class WorkshopMetadata {
@@ -169,7 +168,7 @@ class WorkshopMetadata {
     final m = workshopMap(value), title = m['title'];
     final description = m.containsKey('description') ? m['description'] : '';
     final tags = m.containsKey('tags') ? m['tags'] : const <String>[];
-    final supported = const {'pet', 'companion', 'theme'}.contains(m['kind']);
+    final supported = workshopSupportedKinds.contains(m['kind']);
     // Unknown public kinds retain their existing unsupported-kind projection;
     // this client does not interpret their future preview source modes.
     final previewSource = supported ? m['previewSource'] : null;
@@ -213,7 +212,7 @@ class WorkshopMetadata {
   final String? previewSource;
   String get identity => '$kind/$id';
   String get release => '$identity/$version';
-  bool get supported => kind == 'pet' || kind == 'companion' || kind == 'theme';
+  bool get supported => workshopSupportedKinds.contains(kind);
   String get archivePath => '/market/workshop/$release/$sha256.zip';
   Map<String, Object?> toJson({bool submission = true}) => {
     'kind': kind, 'id': id, 'version': version, 'minApp': minApp, 'title': title,
@@ -307,8 +306,13 @@ class WorkshopCatalog {
     if (m['schema'] != 1 || small is! List || large is! List || small.length + large.length > 1000 || gone is! List || gone.length > 4000) {
       workshopInvalid('workshop_bad_catalog');
     }
-    final smallEntries = small.map(WorkshopEntry.fromJson).toList();
-    final largeEntries = large.map(WorkshopEntry.fromJson).toList();
+    bool supportedRow(Object? row) {
+      final kind = workshopMap(row)['kind'];
+      if (!workshopId(kind)) workshopInvalid('workshop_bad_catalog');
+      return workshopSupportedKinds.contains(kind);
+    }
+    final smallEntries = small.where(supportedRow).map(WorkshopEntry.fromJson).toList();
+    final largeEntries = large.where(supportedRow).map(WorkshopEntry.fromJson).toList();
     final List<WorkshopEntry> entries;
     if (largeEntries.isEmpty) {
       entries = smallEntries;
@@ -331,7 +335,7 @@ class WorkshopCatalog {
         entries.add(largeEntries[j++]);
       }
     }
-    final withdrawals = gone.map(WorkshopWithdrawal.fromJson).toList();
+    final withdrawals = gone.where(supportedRow).map(WorkshopWithdrawal.fromJson).toList();
     if (entries.map((e) => e.metadata.identity).toSet().length != entries.length ||
         withdrawals.map((e) => e.release).toSet().length != withdrawals.length) {
       workshopInvalid('workshop_bad_catalog');
@@ -347,7 +351,6 @@ class WorkshopCatalog {
   String? unavailable(WorkshopEntry entry, String appVersion) {
     final m = entry.metadata;
     if (!m.supported) return 'workshop_unsupported_kind';
-    if (m.kind == 'companion' && !features.companion) return 'workshop_companion_disabled';
     if (blocked(m.kind, m.id, m.version)) return 'workshop_version_withdrawn';
     final installedApp = WorkshopVersion.tryParse(appVersion.split('+').first);
     if (installedApp == null) return 'workshop_app_version_unknown';
@@ -372,7 +375,7 @@ class WorkshopPreviewCapabilities {
       workshopInvalid();
     }
     return WorkshopPreviewCapabilities._(
-      Set.unmodifiable(sources.cast<String>()), m['petIdleDownscale'] == true,
+      Set.unmodifiable(sources.cast<String>().where(workshopPreviewSources.containsValue)), m['petIdleDownscale'] == true,
     );
   }
   final Set<String> sources;
@@ -399,14 +402,13 @@ class WorkshopAccountCapabilities {
 
 class WorkshopCapabilities {
   WorkshopCapabilities._(this.features, this.kinds, this.licenses, this.account, this.archiveBytes,
-    this.expandedBytes, this.maxMocVersion, this.preview, this.categories);
+    this.expandedBytes, this.preview, this.categories);
   factory WorkshopCapabilities.fromJson(Object? value) {
     final m = workshopMap(value), limits = workshopMap(m['limits']);
     final kinds = m['kinds'], licenses = m['licenses'];
     if (m['schema'] != 1 || kinds is! List || kinds.any((k) => !workshopId(k)) || licenses is! List ||
         licenses.any((k) => !workshopText(k, 100)) || limits['archiveBytes'] is! int ||
-        (limits['archiveBytes'] as int) < 1 || limits['expandedBytes'] is! int || (limits['expandedBytes'] as int) < 1 ||
-        m['maxMocVersion'] is! int || (m['maxMocVersion'] as int) < 1) {
+        (limits['archiveBytes'] as int) < 1 || limits['expandedBytes'] is! int || (limits['expandedBytes'] as int) < 1) {
       workshopInvalid();
     }
     Map<String, List<String>>? categories;
@@ -422,14 +424,14 @@ class WorkshopCapabilities {
       }
       categories = Map.unmodifiable(parsed);
     }
-    return WorkshopCapabilities._(WorkshopFeatures.fromJson(m['features']), Set.unmodifiable(kinds.cast<String>()), Set.unmodifiable(licenses.cast<String>()),
-      WorkshopAccountCapabilities.fromJson(m['account']), limits['archiveBytes'] as int, limits['expandedBytes'] as int, m['maxMocVersion'] as int,
+    return WorkshopCapabilities._(WorkshopFeatures.fromJson(m['features']), Set.unmodifiable(kinds.cast<String>().where(workshopSupportedKinds.contains)), Set.unmodifiable(licenses.cast<String>()),
+      WorkshopAccountCapabilities.fromJson(m['account']), limits['archiveBytes'] as int, limits['expandedBytes'] as int,
       m.containsKey('preview') ? WorkshopPreviewCapabilities.fromJson(m['preview']) : null, categories);
   }
   final WorkshopFeatures features;
   final Set<String> kinds, licenses;
   final WorkshopAccountCapabilities account;
-  final int archiveBytes, expandedBytes, maxMocVersion;
+  final int archiveBytes, expandedBytes;
   final WorkshopPreviewCapabilities? preview;
   final Map<String, List<String>>? categories;
   List<String> categoriesFor(String kind) => categories?[kind] ?? workshopCategoriesByKind[kind] ?? const [];

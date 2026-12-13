@@ -1,5 +1,5 @@
-// 投稿: send one of your own pixel pets, or the companion you have now, to
-// the workshop for review (docs/design/workshop.md).
+// 投稿: send one of your own pixel pets or themes to
+// the workshop for review (docs/design/workshop-app.md「投稿与凭据」).
 //
 // A form page that is a different step depending on what the state layer says, in this order:
 //
@@ -243,12 +243,10 @@ class _WorkshopPublishPageState extends ConsumerState<WorkshopPublishPage> {
     if (bytes != null && source?.kind == 'pet') {
       // The Worker derives the actual upload from the pack, not this thumbnail.
       cover = (input: const WorkshopPreviewInput.petIdle(), bytes: bytes);
-    } else if (bytes != null && source != null && source.preview == null && !publish.working &&
+    } else if (bytes != null && source != null && source.kind == 'theme' && source.preview == null && !publish.working &&
         workshopTakesPreview(ref.read(workshopAccessProvider), source.kind)) {
       try {
-        final input = source.kind == 'theme'
-            ? WorkshopPreviewInput.themePng(bytes)
-            : WorkshopPreviewInput.companionPng(bytes);
+        final input = WorkshopPreviewInput.themePng(bytes);
         if (ref.read(workshopPublishProvider.notifier).setPreview(input)) cover = (input: input, bytes: bytes);
       } on WorkshopException {
         // A generated image can fail the same checks as a picked cover.

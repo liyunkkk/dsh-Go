@@ -69,7 +69,7 @@ class _Home extends StatelessWidget {
                 borderRadius: BorderRadius.circular(29),
               ),
               alignment: Alignment.center,
-              child: const Text('进入伙伴小屋', style: TextStyle(fontSize: 17, color: Colors.white)),
+              child: const Text('打开工作区', style: TextStyle(fontSize: 17, color: Colors.white)),
             ),
           ],
         ),
@@ -78,9 +78,9 @@ class _Home extends StatelessWidget {
   }
 }
 
-/// The companion's room: a soft field, her, a line of hers.
-class _Room extends StatelessWidget {
-  const _Room();
+/// A workspace landing page under the transition.
+class _Workspace extends StatelessWidget {
+  const _Workspace();
 
   @override
   Widget build(BuildContext context) {
@@ -111,11 +111,11 @@ class _Room extends StatelessWidget {
           ),
           const SizedBox(height: 28),
           Text(
-            '伙伴小屋',
+            '工作区',
             style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: ink),
           ),
           const SizedBox(height: 12),
-          Text('今天想聊点什么?', style: TextStyle(fontSize: 16, color: ink.withValues(alpha: 0.7))),
+          Text('选择要继续的对话', style: TextStyle(fontSize: 16, color: ink.withValues(alpha: 0.7))),
         ],
       ),
     );
@@ -183,7 +183,7 @@ void main() {
                   source: variant.source,
                   focus: variant.focus,
                   content: const _Home(),
-                  revealed: const _Room(),
+                  revealed: const _Workspace(),
                 ),
               ),
             ),
@@ -222,7 +222,7 @@ void main() {
     navigator.push(
       DistortionWaveRoute<void>(
         source: button,
-        builder: (_) => const Material(type: MaterialType.transparency, child: _Room()),
+        builder: (_) => const Material(type: MaterialType.transparency, child: _Workspace()),
       ),
     );
     var i = 0;

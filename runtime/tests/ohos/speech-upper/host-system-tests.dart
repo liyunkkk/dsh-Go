@@ -2,8 +2,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:dsh_app/companion/companion_voice.dart';
-import 'package:dsh_app/companion/companion_voice_source.dart';
+import 'package:dsh_app/speech/speaker.dart';
+import 'package:dsh_app/speech/voice_source.dart';
 import 'package:dsh_app/speech/deepseek_speech.dart';
 import 'package:dsh_app/speech/speech_audio.dart';
 import 'package:dsh_app/speech/speech_out.dart';
@@ -12,7 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
-const system = CompanionVoiceSettings(source: CompanionVoiceSource.system);
+const system = SpeechVoiceSettings(source: SpeechVoiceSource.system);
 Future<void> settle() async { for (var n = 0; n < 20; n++) { await Future<void>.delayed(Duration.zero); } }
 Future<void> until(bool Function() condition) async {
   final end = DateTime.now().add(const Duration(seconds: 3));
@@ -24,7 +24,7 @@ Future<void> until(bool Function() condition) async {
 
 class Fixture {
   Fixture() {
-    MethodChannel.outbound['dsh/companion_voice'] = (call) async {
+    MethodChannel.outbound['dsh/speech_output'] = (call) async {
       calls.add(call);
       if (call.method == 'ready') return await (readyGate?.future ?? Future.value(ready));
       if (call.method == 'speak') return await (speakGate?.future ?? Future.value(accept));
@@ -32,26 +32,26 @@ class Fixture {
       return null;
     };
     MethodChannel.outbound['dsh/speech'] = (call) async { pcm.add(call); return null; };
-    voice = CompanionVoice(); audio = SpeechAudio();
-    ref = Ref({companionVoiceProvider: voice, speechAudioProvider: audio,
+    voice = SpeechOutputChannel(); audio = SpeechAudio();
+    ref = Ref({speechOutputChannelProvider: voice, speechAudioProvider: audio,
       deepSeekSpeechProvider: () async { resolverCalls++; return null as DeepSeekSpeech?; },
-      companionVoiceClientProvider: () { httpClients++; return http.Client(); },
-      companionVoiceFolderProvider: () async => Directory.systemTemp});
+      speechVoiceClientProvider: () { httpClients++; return http.Client(); },
+      speechVoiceFolderProvider: () async => Directory.systemTemp});
     speaker = ref.read(speechSpeakerProvider);
   }
   bool ready = true, accept = true;
   Completer<bool>? readyGate;
   Completer<bool>? speakGate;
   final calls = <MethodCall>[], pcm = <MethodCall>[];
-  late final CompanionVoice voice;
+  late final SpeechOutputChannel voice;
   late final SpeechAudio audio;
   late final Ref ref;
-  late final CompanionSpeaker speaker;
+  late final SpeechSpeaker speaker;
   int resolverCalls = 0, httpClients = 0;
   List<MethodCall> get spoken => calls.where((c) => c.method == 'speak').toList();
   String get lastId => (spoken.last.arguments as Map)['id'] as String;
   Future<void> event(String type, String id) async {
-    await MethodChannel.inbound['dsh/companion_voice']!(MethodCall('event', {'type': type, 'id': id}));
+    await MethodChannel.inbound['dsh/speech_output']!(MethodCall('event', {'type': type, 'id': id}));
     await settle();
   }
   Future<void> dispose() async {
@@ -142,7 +142,7 @@ Future<Map<String, Object?>> android() async {
     f.speaker.speak('android-wire', '安卓字段保持一致。'); await until(() => f.spoken.length == 1);
     final args = f.spoken.single.arguments as Map;
     final wire = jsonEncode(args);
-    return {'pass': f.speaker.runtimeType.toString() == 'CompanionSpeaker' && ready &&
+    return {'pass': f.speaker.runtimeType.toString() == 'SpeechSpeaker' && ready &&
       wire == jsonEncode({'id': 'android-wire', 'text': '安卓字段保持一致。', 'flush': false, 'pitch': 1.12, 'rate': 1.0}),
       'provider': f.speaker.runtimeType.toString(), 'ready': ready, 'wire': args};
   } finally { await f.dispose(); target.Platform.operatingSystem = 'ohos'; }

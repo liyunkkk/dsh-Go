@@ -1,4 +1,4 @@
-// Actual EntryAbility, companion TTS plugin and playback lane; HMS/Flutter/audio are boundaries.
+// Actual EntryAbility, speech output plugin and playback lane; HMS/Flutter/audio are boundaries.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -129,7 +129,7 @@ export function systemTtsFixture(options = {}) {
     } }) });
     ui.onForeground();
     return { ui, engine, ability, messenger, plugins,
-      methods: channels.findLast(c => c.messenger === messenger && c.name === 'dsh/companion_voice'),
+      methods: channels.findLast(c => c.messenger === messenger && c.name === 'dsh/speech_output'),
       pcm: channels.findLast(c => c.messenger === messenger && c.name === 'dsh/speech'),
       plugin: plugins.find(p => p.getUniqueClassName?.() === 'DshCompanionVoicePlugin'),
       background: () => ui.onBackground(), foreground: () => ui.onForeground(), destroy: () => ui.onDestroy() };

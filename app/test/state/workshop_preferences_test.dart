@@ -118,6 +118,34 @@ void main() {
     expect(await PrefsWorkshopPreferences().pendingSubmission(_scope), isNull);
   });
 
+  for (final kind in ['pet', 'theme']) {
+    test('a pending $kind can finish without replacing a retired draft from the same account', () async {
+      const journalName = 'workshop.pending.v1';
+      final legacy = {..._pending().toJson(), 'metadata': workshopMeta(kind: 'companion'),
+        'directoryName': 'draft-retired', 'files': ['preserved.json']};
+      final elsewhere = _pending().toJson();
+      final original = {_scope: legacy, _otherScope: elsewhere};
+      SharedPreferences.setMockInitialValues({journalName: jsonEncode(original)});
+      final prefs = await SharedPreferences.getInstance();
+      final store = PrefsWorkshopPreferences();
+      expect(await store.pendingSubmission(_scope), isNull);
+      expect(prefs.getString(journalName), jsonEncode(original));
+
+      final fresh = WorkshopPendingSubmission(requestId: _secondId, fingerprint: 'b' * 64,
+        directoryName: 'draft-current', metadata: WorkshopMetadata.fromJson(workshopMeta(kind: kind)),
+        files: [if (kind == 'pet') 'pack.json' else 'theme.json']);
+      await store.savePendingSubmission(_scope, fresh);
+      expect(jsonDecode(prefs.getString(journalName)!), {...original, 'work:$_scope': fresh.toJson()});
+      final restored = await PrefsWorkshopPreferences().pendingSubmission(_scope);
+      expect(restored!.toJson(), fresh.toJson());
+      await store.clearPendingSubmission(_scope, _firstId);
+      expect((await store.pendingSubmission(_scope))!.requestId, fresh.requestId);
+      await store.clearPendingSubmission(_scope, fresh.requestId);
+      expect(await store.pendingSubmission(_scope), isNull);
+      expect(jsonDecode(prefs.getString(journalName)!), original);
+    });
+  }
+
   test('a pending request cannot be replaced by another request or changed metadata', () async {
     final preferences = PrefsWorkshopPreferences(), pending = _pending();
     await preferences.savePendingSubmission(_scope, pending);

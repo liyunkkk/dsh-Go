@@ -24,8 +24,8 @@ Future<WorkshopInstalledListState> installedTrustedLocalIssue() => _installedRow
 Future<WorkshopInstalledListState> installedUntrustedReceiptIssue() => _installedRows([
   const WorkshopInstallationIssue(localId: 'user-unreadable', issue: 'workshop_install_record'),
 ]);
-Future<WorkshopInstalledListState> installedUntrustedCompanionRecoveryIssue() => _installedRows([
-  const WorkshopInstallationIssue(localId: 'companion', issue: 'workshop_readers_busy'),
+Future<WorkshopInstalledListState> installedUnreadableLocalIssue() => _installedRows([
+  const WorkshopInstallationIssue(localId: 'user-dusk', issue: 'workshop_storage'),
 ]);
 
 Future<WorkshopInstalledListState> installedRemoteWithdrawn() {
@@ -33,9 +33,9 @@ Future<WorkshopInstalledListState> installedRemoteWithdrawn() {
   return _installedRows([row], catalog: _sampleCatalog(entries: [], withdrawn: [row]));
 }
 
-Future<WorkshopInstalledListState> installedCompanionDisabled() => _installedRows([
-  workshopSampleInstalled(kind: 'companion', id: 'cloud-traveller'),
-], catalog: _sampleCatalog(entries: [], companion: false));
+Future<WorkshopInstalledListState> installedDelistedTheme() => _installedRows([
+  workshopSampleInstalled(kind: 'theme', id: 'cloud-traveller'),
+], catalog: _sampleCatalog(entries: []));
 
 Future<WorkshopInstalledListState> installedOtherOrigin() => _installedRows([
   workshopSampleInstalled(origin: otherStateOrigin),

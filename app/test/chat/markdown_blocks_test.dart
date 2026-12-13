@@ -250,21 +250,14 @@ void main() {
       }
     });
 
-    testWidgets("an app's own inline patterns keep the text one GptMarkdown", (tester) async {
+    testWidgets('a streamed Agent reply with a link definition keeps one Markdown document', (tester) async {
       usePhoneView(tester);
       MarkdownBody.blockLength = 0;
-      await tester.pumpWidget(
-        testApp(
-          Scaffold(
-            body: SingleChildScrollView(
-              child: MarkdownPatterns(
-                patterns: const [],
-                child: MarkdownBody(text: _paragraphs.join('\n\n'), selectable: false),
-              ),
-            ),
-          ),
-        ),
-      );
+      final text = 'See [the docs][docs].\n\n${_paragraphs.join('\n\n')}\n\n[docs]: https://example.com';
+      await tester.pumpWidget(testApp(Scaffold(body: SingleChildScrollView(
+        child: MarkdownBody(text: text, streaming: true, selectable: false),
+      ))));
+      await tester.pump();
       expect(find.byType(GptMarkdown), findsOneWidget);
     });
   });

@@ -1,5 +1,5 @@
 // The home in the chosen 界面 (lib/state/ui_mode_state.dart) — the native shell
-// or the official web page (switched to from 模式). A switch
+// or the official web page. A switch
 // cross-fades and lands on the same conversation on the same host: the web page
 // opens the native conversation; the native shell opens what the page reported
 // last (WebHome keeps currentSessionProvider current).
@@ -10,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../runtime/android_background_turns.dart';
 import '../../state/sessions_state.dart';
 import '../../state/ui_mode_state.dart';
-import '../modes/mode_switch.dart';
 import '../shell/home_shell.dart';
 import '../theme/theme.dart';
 import 'web_home.dart';
@@ -56,14 +55,11 @@ class _ModeHomeState extends ConsumerState<ModeHome> {
             child: widget.web?.call(_handoff) ?? WebHome(initial: _handoff),
           )
         : KeyedSubtree(key: const ValueKey(UiMode.native), child: widget.native ?? const HomeShell());
-    // A launch into 伙伴 or 酒馆 opens that page over the home first.
-    return ModeLaunch(
-      child: AnimatedSwitcher(
-        duration: AppMotion.of(context, AppMotion.page),
-        switchInCurve: AppMotion.enter,
-        switchOutCurve: AppMotion.exit,
-        child: home,
-      ),
+    return AnimatedSwitcher(
+      duration: AppMotion.of(context, AppMotion.page),
+      switchInCurve: AppMotion.enter,
+      switchOutCurve: AppMotion.exit,
+      child: home,
     );
   }
 }

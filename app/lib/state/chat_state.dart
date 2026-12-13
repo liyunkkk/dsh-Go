@@ -5,7 +5,6 @@ import 'dart:math';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../companion/companion_state.dart';
 import '../diagnostics/app_error_log.dart';
 import '../l10n/l10n.dart';
 import '../usage/usage_stats.dart';
@@ -1402,10 +1401,8 @@ class ChatController extends Notifier<ChatState> {
   ///
   /// [verbatim] sends [text] exactly as given (trimmed only to decide it is
   /// empty): the pending bubble, the retry key and the prompt all carry it.
-  /// [beforeDeliver] runs once this send has chosen its request id (a retry of
-  /// an unsettled send keeps the old one) and before anything goes out, for a
-  /// side channel keyed by that id (伙伴小屋's context). Its failure fails the
-  /// send like any other; false drops the send quietly.
+  /// [beforeDeliver] receives the request id before anything goes out, including
+  /// a retry’s original id. Returning false cancels this delivery.
   Future<bool> send(
     String text, {
     List<DraftAttachment> attachments = const [],
@@ -1463,8 +1460,7 @@ class ChatController extends Notifier<ChatState> {
         final go = await beforeDeliver(requestId);
         if (!_currentOperation(operation)) return retire();
         if (!go) {
-          // The caller let it go (伙伴小屋 left this conversation meanwhile):
-          // nothing went out, so nothing waits and nothing failed.
+          // The caller cancelled before delivery; nothing is pending or failed.
           _pending = List.unmodifiable(_pending.where((p) => p.requestId != requestId));
           state = state.copyWith(pending: _placePending());
           return false;
@@ -1621,14 +1617,11 @@ class ChatController extends Notifier<ChatState> {
   }
 
   /// A message went out: one more turn in the usage statistics (only how
-  /// many), and in today's square of 过去一年的对话 — unless it was to her in
-  /// the companion room, which counts her lines itself.
+  /// many), and in today's square of 过去一年的对话.
   void _sent() {
     if (!ref.mounted) return;
     ref.read(usageStatsProvider.notifier).count(UsageCount.turns);
-    if (!ref.read(companionSessionFilterProvider)(ref.read(activeHostProvider), sessionId)) {
-      ref.read(talkDaysProvider.notifier).count();
-    }
+    ref.read(talkDaysProvider.notifier).count();
   }
 
   void _finishUsageTurn(UsageOutcome outcome) {

@@ -102,7 +102,8 @@ void main() {
           hit.spot?.id,
       ];
       expect(ids('桌面宠物'), contains(Spots.petOutsideApp.id));
-      expect(ids('悬浮窗里显示'), isNot(contains(Spots.petOverlayShows.id)));
+      expect(ids(_zh.botsPetDisplayWhen), contains(Spots.petDisplayWhen.id));
+      expect(SettingsIndex.spots.map((s) => s.id), isNot(contains('pet-overlay-shows')));
     });
 
     test('Android system commands find the phone page, not the engine shell', () {

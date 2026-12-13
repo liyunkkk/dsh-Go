@@ -242,6 +242,25 @@ void main() {
       expect(container.read(chatAlertsProvider), isNull);
     });
 
+    test('a stale task notification leaves the active Agent host, chat and banner intact', () async {
+      make();
+      await settle();
+      container.read(currentSessionProvider.notifier).select('s1');
+      local.emit(approval('pending', 's2'));
+      await settle();
+      final controller = container.read(chatAlertsProvider.notifier);
+      final banner = container.read(chatAlertsProvider);
+      expect(banner?.key, 'pending');
+      for (final id in ['companion:room:t1:r1', 'companion:floating:t2:r2']) {
+        controller.open(_ssh, id);
+        expect(container.read(activeHostProvider), HostRef.local);
+        expect(container.read(currentSessionProvider), 's1');
+        expect(container.read(chatAlertsProvider), same(banner));
+      }
+      controller.open(HostRef.local, 's2');
+      expect(container.read(currentSessionProvider), 's2');
+    });
+
     test('answered elsewhere: notification and banner withdrawn', () async {
       make();
       await settle();

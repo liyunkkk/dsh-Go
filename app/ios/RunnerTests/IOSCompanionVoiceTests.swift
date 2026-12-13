@@ -125,7 +125,7 @@ final class IOSCompanionVoiceTests: XCTestCase {
       return value == true
     }
     func play(_ id: String) {
-      engine.play(["id": id, "path": "/synthetic-cache/companion-voice-\(id).wav"]) {
+      engine.play(["id": id, "path": "/synthetic-cache/speech-output-\(id).wav"]) {
         self.answers.append((id, $0)); self.order.append("reply:\(id):\($0)")
       }
     }
@@ -767,7 +767,7 @@ final class IOSCompanionVoiceTests: XCTestCase {
   }
 
   private func cache() throws -> URL {
-    let value = FileManager.default.temporaryDirectory.appendingPathComponent("dsh-companion-test-\(UUID().uuidString)", isDirectory: true)
+    let value = FileManager.default.temporaryDirectory.appendingPathComponent("speech-output-test-\(UUID().uuidString)", isDirectory: true)
     try FileManager.default.createDirectory(at: value, withIntermediateDirectories: true)
     return value
   }
@@ -778,7 +778,7 @@ final class IOSCompanionVoiceTests: XCTestCase {
 
   func testProductionReadUsesTheExactLocalLeafAndDoesNotChangeOrDeleteIt() throws {
     let root = try cache(); defer { try? FileManager.default.removeItem(at: root) }
-    let file = root.appendingPathComponent("companion-voice-v1.bin")
+    let file = root.appendingPathComponent("speech-output-v1.bin")
     let data = Data([0, 1, 2, 128, 255])
     try data.write(to: file)
     XCTAssertEqual(try read(file, root: root), data)
@@ -787,12 +787,20 @@ final class IOSCompanionVoiceTests: XCTestCase {
     XCTAssertThrowsError(try read(file, root: root, id: "../v1"))
     XCTAssertThrowsError(try IOSCompanionFileLoader.read(id: "v1", path: "https://example.invalid/audio.wav",
       cachesPath: root.path, cancellation: IOSCompanionVoiceCancellation()))
-    XCTAssertThrowsError(try read(root.appendingPathComponent("../companion-voice-v1.bin"), root: root))
+    XCTAssertThrowsError(try read(root.appendingPathComponent("../speech-output-v1.bin"), root: root))
+    // Existing bytes are still private unless both the directory and exact leaf match.
+    let subdirectory = root.appendingPathComponent("nested", isDirectory: true)
+    try FileManager.default.createDirectory(at: subdirectory, withIntermediateDirectories: false)
+    for rejected in [root.appendingPathComponent("v1.bin"), root.appendingPathComponent("speech-output-v1.txt"),
+                     subdirectory.appendingPathComponent(file.lastPathComponent)] {
+      try data.write(to: rejected)
+      XCTAssertThrowsError(try read(rejected, root: root))
+    }
   }
 
   func testProductionReadRejectsEmptyOverLimitDirectoriesAndFinalSymlinks() throws {
     let root = try cache(); defer { try? FileManager.default.removeItem(at: root) }
-    let file = root.appendingPathComponent("companion-voice-v1.wav")
+    let file = root.appendingPathComponent("speech-output-v1.wav")
     try Data().write(to: file)
     XCTAssertThrowsError(try read(file, root: root))
     let descriptor = Darwin.open(file.path, O_WRONLY | O_CLOEXEC)
@@ -814,7 +822,7 @@ final class IOSCompanionVoiceTests: XCTestCase {
 
   func testCancelledProductionReadReturnsWithoutChangingTheOriginal() throws {
     let root = try cache(); defer { try? FileManager.default.removeItem(at: root) }
-    let file = root.appendingPathComponent("companion-voice-v1.bin")
+    let file = root.appendingPathComponent("speech-output-v1.bin")
     try Data([4, 5, 6]).write(to: file)
     let cancellation = IOSCompanionVoiceCancellation(); cancellation.cancel()
     XCTAssertThrowsError(try read(file, root: root, cancellation: cancellation))
@@ -823,7 +831,7 @@ final class IOSCompanionVoiceTests: XCTestCase {
 
   func testProductionLoaderRejectsSyntheticInvalidAudioAndCompletesOnMainActor() async throws {
     let root = try cache(); defer { try? FileManager.default.removeItem(at: root) }
-    let file = root.appendingPathComponent("companion-voice-v1.bin")
+    let file = root.appendingPathComponent("speech-output-v1.bin")
     let bytes = Data("synthetic non-audio; no user file".utf8)
     try bytes.write(to: file)
     let loader = IOSCompanionFileLoader(cachesPath: root.path)
@@ -839,9 +847,9 @@ final class IOSCompanionVoiceTests: XCTestCase {
 
   func testProductionPhysicalLoadSlotSurvivesCancellationAndANewLoaderInstance() async throws {
     let root = try cache(); defer { try? FileManager.default.removeItem(at: root) }
-    let file = root.appendingPathComponent("companion-voice-v1.bin")
+    let file = root.appendingPathComponent("speech-output-v1.bin")
     try Data("synthetic invalid audio".utf8).write(to: file)
-    let queue = DispatchQueue(label: "dsh.companion-test.controlled-read")
+    let queue = DispatchQueue(label: "dsh.speech-output-test.controlled-read")
     queue.suspend()
     var resumed = false
     defer { if !resumed { queue.resume() } }
@@ -878,7 +886,7 @@ final class IOSCompanionVoiceTests: XCTestCase {
 
   func testProductionLoaderConstructsSyntheticPCMWithoutPlayingIt() async throws {
     let root = try cache(); defer { try? FileManager.default.removeItem(at: root) }
-    let file = root.appendingPathComponent("companion-voice-v1.wav")
+    let file = root.appendingPathComponent("speech-output-v1.wav")
     // 50 ms of silent 16 kHz mono PCM16, generated here, never played.
     let samples = 800, count = samples * 2
     var bytes = Data()

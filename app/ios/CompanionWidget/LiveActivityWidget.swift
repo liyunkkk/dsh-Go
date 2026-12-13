@@ -8,7 +8,7 @@ import WidgetKit
 /// ActivityKit: the pet doing what DSH does, how long it has been at it, and the one
 /// thing that matters when it needs you. One accent from the app's theme; amber only
 /// for 等你处理, red only for an error.
-@available(iOS 16.2, *)
+@main
 struct DSHLiveActivityWidget: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: DSHLiveAttributes.self) { context in

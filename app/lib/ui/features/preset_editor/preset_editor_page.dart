@@ -20,6 +20,7 @@ import '../../../l10n/l10n.dart';
 import '../../../state/connection_state.dart';
 import '../../../state/features_state.dart';
 import '../../../state/hosts_state.dart';
+import '../../../state/new_chat_modes.dart' show retiredAppPresetId;
 import '../../../state/preset_editor_state.dart';
 import '../../../state/read_list_identity.dart';
 import '../../common/discard_guard.dart';
@@ -147,7 +148,8 @@ class _PresetEditorPageState extends ConsumerState<PresetEditorPage> {
       selected: _base,
       choices: [
         for (final p in presets)
-          if (p.broken == null) Choice(p.id, agentPresetName(p), subtitle: agentPresetDescription(p)),
+          if (p.broken == null && p.id != retiredAppPresetId)
+            Choice(p.id, agentPresetName(p), subtitle: agentPresetDescription(p)),
       ],
     );
     if (picked == null || picked == _base || !mounted) return;

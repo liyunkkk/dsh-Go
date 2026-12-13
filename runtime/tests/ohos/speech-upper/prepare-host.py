@@ -14,7 +14,7 @@ parser.add_argument('--out', type=Path, required=True)
 parser.add_argument('--deps-config', type=Path, required=True)
 parser.add_argument('--app-after', type=Path)
 parser.add_argument('--connection-after', type=Path)
-parser.add_argument('--real-companion', action='store_true')
+parser.add_argument('--real-voice', action='store_true')
 parser.add_argument('--real-diagnostics', action='store_true')
 args = parser.parse_args()
 here = Path(__file__).resolve().parent
@@ -38,8 +38,8 @@ app_files = ['speech/' + name for name in ['speech_audio.dart', 'speech_out.dart
 app_files.append('state/android_features.dart')
 if (app_root / 'app/lib/speech/speech_compat.dart').exists():
     app_files.append('speech/speech_compat.dart')
-if args.real_companion:
-    app_files += ['companion/companion_voice.dart', 'companion/companion_voice_source.dart']
+if args.real_voice:
+    app_files += ['speech/speaker.dart', 'speech/voice_source.dart']
 if args.real_diagnostics:
     app_files += ['diagnostics/diagnostics_channel.dart', 'diagnostics/system_ime_evidence.dart']
 for name in app_files:
@@ -50,11 +50,11 @@ for name in app_files:
     transformed = data
     substitutions = []
     for old in [
-        '../diagnostics/diagnostics_channel.dart', '../companion/companion_voice.dart',
-        '../companion/companion_voice_source.dart', '../state/account_state.dart',
+        '../diagnostics/diagnostics_channel.dart', 'speaker.dart',
+        'voice_source.dart', '../state/account_state.dart',
         '../state/connection_state.dart', '../state/settings_state.dart',
     ]:
-        if args.real_companion and '/companion/' in old:
+        if args.real_voice and old in ('speaker.dart', 'voice_source.dart'):
             continue
         if args.real_diagnostics and '/diagnostics/' in old:
             continue
@@ -97,14 +97,14 @@ for name in app_files:
 fixtures = here / 'host-fixtures'
 for name in ['host_boundary.dart', 'platform_boundary.dart']:
     shutil.copyfile(fixtures / name, out / 'app/lib' / name)
-if args.real_companion:
+if args.real_voice:
     target = out / 'app/lib/host_boundary.dart'
-    target.write_text(target.read_text().split('enum CompanionVoiceSource')[0])
+    target.write_text(target.read_text().split('enum SpeechVoiceSource')[0])
 fixture_packages = [('flutter', ['services.dart', 'foundation.dart']),
                     ('flutter_riverpod', ['flutter_riverpod.dart'])]
-if args.real_companion:
+if args.real_voice:
     fixture_packages += [(name, [name + '.dart']) for name in
-                         ['shared_preferences', 'flutter_secure_storage', 'path_provider', 'file_picker']]
+                         ['path_provider']]
 for package, names in fixture_packages:
     folder = out / package / 'lib'
     folder.mkdir(parents=True)
@@ -127,7 +127,7 @@ config['packages'] += [{'name': name, 'rootUri': (out / folder).as_uri() + '/',
 (out / '.dart_tool').mkdir()
 (out / '.dart_tool/package_config.json').write_text(json.dumps(config, indent=2) + '\n')
 (out / 'SOURCES.json').write_text(json.dumps({'scope': 'actual Dart bodies; Flutter framework, app state services and OS transport are explicit host boundaries',
-                                            'realCompanionBodies': args.real_companion,
+                                            'realVoiceBodies': args.real_voice,
                                             'realDiagnosticsBodies': args.real_diagnostics,
                                             'files': source_records}, indent=2) + '\n')
 print(json.dumps({'out': str(out), 'sourceFiles': len(source_records), 'methodBodiesPreserved': True}))

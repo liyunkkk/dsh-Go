@@ -68,18 +68,6 @@ test('media close gives the preparation callback an explicit Error', () => {
   assert.equal(argument.type.getText(file), 'Error');
 });
 
-test('widget store static cache is accessed through the class', () => {
-  const file = source('app/ohos/entry/src/main/ets/companion/CompanionWidgetStore.ets');
-  const at = nodes(file, node => ts.isMethodDeclaration(node) && node.name.getText(file) === 'at');
-  assert.equal(at.length, 1);
-  const accesses = nodes(at[0], node => ts.isPropertyAccessExpression(node) && node.name.text === 'stores');
-  assert.equal(accesses.length, 2);
-  for (const access of accesses) {
-    assert.equal(access.expression.getText(file), 'CompanionWidgetStore',
-      'SDK owner finding: static this is not supported here');
-  }
-});
-
 test('keyboard source typechecks with required AvoidArea.visible and keeps four rectangle JSON', () => {
   const stage = mkdtempSync(join(tmpdir(), 'dsh-arkts-compatibility-'));
   try {
@@ -114,21 +102,6 @@ test('keyboard source typechecks with required AvoidArea.visible and keeps four 
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }
-});
-
-test('speech upper retains distinct recorded 1306 and 1317 source contexts', () => {
-  const contexts = JSON.parse(readFileSync(join(product, 'runtime/tests/ohos/speech-upper/source-contexts.json'), 'utf8'));
-  const voice = 'app/lib/companion/companion_voice_source.dart';
-  const diagnostics = 'app/lib/diagnostics/diagnostics_channel.dart';
-  assert.deepEqual(contexts['1306'], {
-    [voice]: 'cc9924c384708d37787b66a5f093ae55854252ad274e8060ba1589d20bae7562',
-    [diagnostics]: '0680013a0bab6859fb91a52df5a9ffa4586978cf0e12baae7327f97440531df7',
-  });
-  assert.deepEqual(contexts['1317'], {
-    [voice]: 'cc9924c384708d37787b66a5f093ae55854252ad274e8060ba1589d20bae7562',
-    [diagnostics]: '0ddc68345c6b271f63af885443bac7ac30963349c6626eb137b59b147219a384',
-  });
-  assert.ok(contexts.a836 && contexts.b452, 'Earlier recorded contexts stay available');
 });
 
 test('independent runtime-channel EntryAbility fixture includes its four existing plugin stubs', () => {

@@ -45,6 +45,8 @@ def check_bundle(flavor):
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if not isinstance(manifest, dict) or manifest.get("abi") != abi:
         raise ValueError(f"{manifest_path}: expected ABI {abi}")
+    if manifest.get("runtimeFlavor") != "work-only":
+        raise ValueError(f"{manifest_path}: expected a work-only runtime; rebuild the bundled engine")
     schema = manifest.get("schema", 1)
     if type(schema) is not int or schema not in (1, 2):
         raise ValueError(f"{manifest_path}: unsupported runtime schema {schema!r}")

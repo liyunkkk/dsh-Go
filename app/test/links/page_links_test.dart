@@ -42,6 +42,9 @@ void main() {
         'dshgo://open:8080/engine',
         'dshgo://open/Engine',
         'dshgo://open/nope',
+        'dshgo://open/companion',
+        'dshgo://open/tavern',
+        'dshgo://open/whale-island',
         // 全部功能 entries that are actions, web pages or need a conversation.
         'dshgo://open/search',
         'dshgo://open/share-profile',

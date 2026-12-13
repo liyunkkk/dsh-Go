@@ -31,26 +31,17 @@ final _currentAgentsProvider = Provider.autoDispose<(String, HeaderAgents)?>((re
 /// The left key: [menu] (the drawer), or 「‹ 上级对话」 in a subagent
 /// conversation.
 class HeaderLeadSlot extends ConsumerWidget {
-  const HeaderLeadSlot({super.key, required this.menu, this.back});
+  const HeaderLeadSlot({super.key, required this.menu});
 
   final Widget menu;
 
-  /// The page this chat was opened over (伙伴小屋): its 「‹」 replaces the menu.
-  final HeaderBack? back;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (back case final back?) {
-      return HeaderBackPill(label: back.label, onTap: back.onTap);
-    }
     final parent = ref.watch(_currentAgentsProvider)?.$2.parent;
     if (parent == null) return menu;
     return HeaderBackKey(parent: parent);
   }
 }
-
-/// Where the header's 「‹」 goes when the chat sits over another page.
-typedef HeaderBack = ({String label, VoidCallback onTap});
 
 /// The title pill's first line: a subagent conversation is named by the task
 /// its parent gave it (its creation label, as DSH Web's breadcrumb does).

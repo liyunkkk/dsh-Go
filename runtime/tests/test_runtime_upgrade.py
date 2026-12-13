@@ -64,7 +64,7 @@ class RuntimeUpgradePackaging(unittest.TestCase):
             pnpm.mkdir(parents=True)
             (pnpm / 'pnpm.mjs').write_text('pnpm fixture')
             (pnpm / 'pnpx.mjs').write_text('pnpx fixture')
-            versions = dict(runtimeVersion='test-engine', abi='arm64-v8a', ubuntuVersion='24.04.5',
+            versions = dict(runtimeVersion='test-engine', runtimeFlavor='work-only', abi='arm64-v8a', ubuntuVersion='24.04.5',
                             nodeVersion='24', dshVersion='test', pnpmVersion='11', prootVersion='5',
                             tallocVersion='2', androidShmemVersion='0')
             out, report = root / 'rootfs.tar.gz', root / 'report.json'

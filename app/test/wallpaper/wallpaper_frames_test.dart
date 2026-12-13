@@ -4,8 +4,7 @@
 // another, paused while the app is off screen (not while it is only out of focus).
 //
 // On the page: a frame is painted the way the bake draws the still (same framing, blur and
-// tone), and an animated wallpaper plays over that bake unless motion is reduced. A scene's
-// picture (a tavern chat's) never plays. A new frame repaints the backdrop's own layers only.
+// tone), and an animated wallpaper plays over that bake unless motion is reduced. A new frame repaints the backdrop's own layers only.
 
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -269,10 +268,11 @@ void main() {
     expect(frames.value, isNull);
   });
 
-  testWidgets('a scene\'s picture never plays and is always guarded, whatever it says of itself', (tester) async {
-    // A tavern chat's GIF as the import hands it over, and unguarded besides: its page has no
-    // switch for either.
-    const w = CustomWallpaper(path: gifFixture, width: 120, height: 200, blur: 0, dim: 0, guard: false, animated: true);
+  testWidgets('a guarded Agent wallpaper keeps a readable still when motion is reduced', (tester) async {
+    const w = CustomWallpaper(path: gifFixture, width: 120, height: 200, blur: 0, dim: 0, guard: true, animated: true);
+    SharedPreferences.setMockInitialValues({CustomWallpaper.prefsKey: jsonOf(w)});
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     tester.view.devicePixelRatio = 2;
     tester.view.physicalSize = const Size(400, 600);
     addTearDown(tester.view.reset);
@@ -280,7 +280,7 @@ void main() {
       ProviderScope(
         child: MaterialApp(
           theme: buildDarkTheme(),
-          home: const WallpaperBackdrop.scene(picture: w, child: SizedBox.expand()),
+          home: const WallpaperBackdrop(child: SizedBox.expand()),
         ),
       ),
     );

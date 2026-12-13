@@ -5,8 +5,6 @@
 //
 //   flutter test --update-goldens test/agents/lineage_test.dart
 
-import 'dart:async';
-
 import 'package:dsh_app/state/agents_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -191,63 +189,56 @@ void main() {
       expect(container.read(currentSessionProvider), parentId);
     });
 
-    testWidgets('a chat opened over another page goes back to it from 「‹」', (tester) async {
+    testWidgets('an Agent chat pushed over a page returns to that page on system back', (tester) async {
       usePhoneView(tester);
-      await tester.pumpWidget(
-        testApp(
-          Builder(
-            builder: (context) => Center(
-              child: TextButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (context) => ChatScreen(back: (label: '伙伴小屋', onTap: Navigator.of(context).maybePop)),
-                  ),
-                ),
-                child: const Text('room'),
-              ),
-            ),
-          ),
-          overrides: [..._harness(parentId).overrides, hostSessionsProvider.overrideWithValue(const {})],
-        ),
-      );
-      await pumpFrames(tester, 4);
-      await tester.tap(find.text('room'));
-      await pumpFrames(tester, 8);
-      // 「‹ 伙伴小屋」 takes the menu key's place.
-      expect(find.widgetWithText(HeaderBackPill, '伙伴小屋'), findsOneWidget);
-      expect(find.byIcon(AppIcons.menu), findsNothing);
-      await tester.tap(find.byType(HeaderBackPill));
-      await pumpFrames(tester, 8);
-      expect(find.byType(ChatScreen), findsNothing);
-      expect(find.text('room'), findsOneWidget);
-    });
-
-    testWidgets('a draft typed in the same chat on top is there when the one below comes back', (tester) async {
-      usePhoneView(tester);
-      await tester.pumpWidget(
-        testApp(
-          const ChatScreen(),
-          overrides: [..._harness(parentId).overrides, hostSessionsProvider.overrideWithValue(const {})],
-        ),
-      );
-      await pumpFrames(tester, 6);
-      final below = tester.element(find.byType(ChatScreen));
-      unawaited(
-        Navigator.of(below).push(
-          MaterialPageRoute<void>(
-            builder: (context) => ChatScreen(back: (label: '伙伴小屋', onTap: Navigator.of(context).maybePop)),
-          ),
-        ),
-      );
-      await pumpFrames(tester, 8);
-      // The chat on top only goes back; it starts no new chat of its own.
-      expect(find.byKey(const ValueKey('chat-new-chat')), findsNothing);
-      await tester.enterText(find.byType(TextField).last, '回来还在');
-      await pumpFrames(tester, 2);
-      await tester.tap(find.byType(HeaderBackPill));
+      await tester.pumpWidget(testApp(
+        Builder(builder: (context) => Center(child: TextButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ChatScreen())),
+          child: const Text('details'),
+        ))),
+        overrides: [..._harness(parentId).overrides, hostSessionsProvider.overrideWithValue(const {})],
+      ));
+      await tester.tap(find.text('details'));
       await pumpFrames(tester, 8);
       expect(find.byType(ChatScreen), findsOneWidget);
-      expect(find.text('回来还在'), findsOneWidget);
+      expect(find.byKey(const ValueKey('chat-new-chat')), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await pumpFrames(tester, 8);
+      expect(find.byType(ChatScreen), findsNothing);
+      expect(find.text('details'), findsOneWidget);
+    });
+
+    testWidgets('a draft edited on a second route survives when the original chat is revealed', (tester) async {
+      final container = await _pumpChat(tester, parentId);
+      final navigator = Navigator.of(tester.element(find.byType(ChatScreen)));
+      navigator.push(MaterialPageRoute<void>(builder: (_) => const ChatScreen()));
+      await pumpFrames(tester, 8);
+      await tester.enterText(find.byType(TextField).last, '回到对话后还在');
+      await pumpFrames(tester, 2);
+      navigator.pop();
+      await pumpFrames(tester, 8);
+      expect(container.read(currentSessionProvider), parentId);
+      expect(find.byType(ChatScreen), findsOneWidget);
+      expect(find.text('回到对话后还在'), findsOneWidget);
+    });
+
+    testWidgets('moving between a child and its parent keeps their unsent drafts separate', (tester) async {
+      final container = await _pumpChat(tester, parentId);
+      await tester.enterText(find.byType(TextField).last, '上级的草稿');
+      await pumpFrames(tester, 2);
+      container.read(currentSessionProvider.notifier).select(reviewerId);
+      await pumpFrames(tester, 6);
+      expect(find.text('上级的草稿'), findsNothing);
+      await tester.enterText(find.byType(TextField).last, '审查的草稿');
+      await pumpFrames(tester, 2);
+      await tester.tap(find.byType(HeaderBackKey));
+      await pumpFrames(tester, 6);
+      expect(container.read(currentSessionProvider), parentId);
+      expect(find.text('上级的草稿'), findsOneWidget);
+      expect(find.text('审查的草稿'), findsNothing);
+      container.read(currentSessionProvider.notifier).select(reviewerId);
+      await pumpFrames(tester, 6);
+      expect(find.text('审查的草稿'), findsOneWidget);
     });
 
     testWidgets('nothing changes without subagents', (tester) async {

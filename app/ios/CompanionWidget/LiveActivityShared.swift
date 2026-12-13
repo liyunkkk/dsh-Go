@@ -58,9 +58,9 @@ struct DSHLiveAttributes: ActivityAttributes {
 }
 
 /// The pet's current still. The extension can read neither the app's assets nor its
-/// files, so the app draws the picture and leaves it in the companion widget's Keychain
-/// group: unlike an App Group it needs nothing more in a provisioning profile, and it
-/// stays readable on the lock screen after the first unlock.
+/// files, so the app draws the picture and leaves it in the extension's existing
+/// Keychain group. Keep its signing identifier for upgrades; the picture stays
+/// readable on the lock screen after the first unlock.
 enum LiveArtStore {
   static let maxBytes = 262_144
   private static let service = "dsh.live.art.v1"

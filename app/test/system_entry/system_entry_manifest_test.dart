@@ -96,8 +96,7 @@ void main() {
   });
 
   test('the shared engine registers both plugins and MainActivity keeps its metadata', () {
-    // The engine is shared with the resident companion, so plugins are added
-    // where it is created, not in the Activity.
+    // Sharing and shortcuts follow the engine lifetime, not Activity recreation.
     final engine = File('android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/DshFlutterEngine.kt')
         .readAsStringSync();
     expect(engine, contains('engine.plugins.add(SharePlugin())'));
