@@ -1,5 +1,5 @@
 // 投稿: send one of your own pixel pets or themes to
-// the workshop for review (docs/design/workshop-app.md「投稿与凭据」).
+// the workshop for review (docs/design/workshop.md「投稿与凭据」).
 //
 // A form page that is a different step depending on what the state layer says, in this order:
 //
