@@ -16,6 +16,7 @@ class _Runtime extends LocalRuntimeController {
   final RuntimeStatus initial;
   @override
   LocalRuntimeState build() => LocalRuntimeState(status: initial, loaded: true);
+  void update(RuntimeStatus next) => state = state.copyWith(status: next);
 }
 
 class _Bridge extends RuntimeBridge {
@@ -62,17 +63,14 @@ void main() {
 
   testWidgets('toggles Droidspaces when stopped and disables toggle while running', (tester) async {
     final bridge = _Bridge();
-    await show(
-      tester,
-      _Runtime(
-        const RuntimeStatus(
-          phase: RuntimePhase.installed,
-          droidspacesEngineAvailable: true,
-          droidspacesContainerName: 'ubuntu',
-        ),
+    final runtime = _Runtime(
+      const RuntimeStatus(
+        phase: RuntimePhase.installed,
+        droidspacesEngineAvailable: true,
+        droidspacesContainerName: 'ubuntu',
       ),
-      bridge,
     );
+    await show(tester, runtime, bridge);
 
     final toggle = tester.widget<SettingsSwitchTile>(find.byType(SettingsSwitchTile));
     expect(toggle.onChanged, isNotNull);
@@ -80,19 +78,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(bridge.toggleCalls, [true]);
 
-    await show(
-      tester,
-      _Runtime(
-        const RuntimeStatus(
-          phase: RuntimePhase.running,
-          droidspacesEngineAvailable: true,
-          droidspacesEngineEnabled: true,
-          droidspacesEngineActive: true,
-          currentExecutionMode: 'droidspaces',
-        ),
+    runtime.update(
+      const RuntimeStatus(
+        phase: RuntimePhase.running,
+        droidspacesEngineAvailable: true,
+        droidspacesEngineEnabled: true,
+        droidspacesEngineActive: true,
+        currentExecutionMode: 'droidspaces',
       ),
-      bridge,
     );
+    await tester.pumpAndSettle();
     final runningToggle = tester.widget<SettingsSwitchTile>(find.byType(SettingsSwitchTile));
     expect(runningToggle.onChanged, isNull);
   });
