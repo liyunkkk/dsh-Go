@@ -124,8 +124,10 @@ class DroidspacesRuntimeTest {
         assertTrue(script.contains("'/opt/dsh-go-runtime/current/bin/dsh' 'web'"))
         assertTrue(script.contains("'--patch' '/opt/dsh-go-runtime/current/etc/dsh-app/dsh-web.droidspaces.patch.yml'"))
         assertTrue(script.contains("'--patch' '/opt/dsh-app/phone/phone.patch.yml'"))
-        assertTrue(script.contains("'--host' '127.0.0.1' '--port' '3080' '--no-open' </dev/null &"))
-        assertTrue(script.contains("cat >/dev/null 2>&1 || true"))
+        assertTrue(script.contains("'--host' '127.0.0.1' '--port' '3080' '--no-open' </dev/null 3<&- &"))
+        assertTrue(script.contains("exec 3<&0"))
+        assertTrue(script.contains("cat <&3 >/dev/null 2>&1 || true"))
+        assertTrue(script.contains("exec 3<&-"))
         assertTrue(script.contains("kill_instance KILL"))
     }
 

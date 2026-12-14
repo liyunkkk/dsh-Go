@@ -948,10 +948,13 @@ object DroidspacesRuntime {
         // Kernel stdin-EOF watchdog (0% CPU): when Android kills or swipes away the app
         // (even via SIGKILL), the kernel closes the --stdin pipe immediately and the
         // watchdog gracefully stops dsh web + any children carrying this instance marker.
+        // Note: POSIX non-interactive /bin/sh (dash) redirects stdin of background jobs `&`
+        // to /dev/null automatically, so duplicate fd 0 onto fd 3 first and read `<&3`.
         sb.appendLine("PID_FILE=$pidQ")
         sb.appendLine("MARKER=$marker")
+        sb.appendLine("exec 3<&0")
         // Scope DSH_GO_INSTANCE_ID strictly to dsh web and its descendants so the watchdog itself never matches MARKER.
-        sb.appendLine("DSH_GO_INSTANCE_ID=${shellQuote(instanceId)} $dshCmd </dev/null &")
+        sb.appendLine("DSH_GO_INSTANCE_ID=${shellQuote(instanceId)} $dshCmd </dev/null 3<&- &")
         sb.appendLine("DSH_PID=\$!")
         sb.appendLine("echo \"\$DSH_PID\" > \"\$PID_FILE\"")
         sb.appendLine("kill_instance() {")
@@ -966,7 +969,7 @@ object DroidspacesRuntime {
         sb.appendLine("  done")
         sb.appendLine("}")
         sb.appendLine("(")
-        sb.appendLine("  cat >/dev/null 2>&1 || true")
+        sb.appendLine("  cat <&3 >/dev/null 2>&1 || true")
         sb.appendLine("  kill -TERM \"\$DSH_PID\" 2>/dev/null || true")
         sb.appendLine("  i=0")
         sb.appendLine("  while [ \"\$i\" -lt 15 ]; do")
@@ -979,6 +982,7 @@ object DroidspacesRuntime {
         sb.appendLine("  kill_instance KILL")
         sb.appendLine(") &")
         sb.appendLine("WATCH_PID=\$!")
+        sb.appendLine("exec 3<&-")
         sb.appendLine("set +e")
         sb.appendLine("wait \"\$DSH_PID\"")
         sb.appendLine("RC=\$?")
