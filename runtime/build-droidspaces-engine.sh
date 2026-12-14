@@ -40,6 +40,37 @@ cat > "$STAGE/bin/dsh" <<'EOF'
 #!/bin/sh
 CUR=$(readlink -f /opt/dsh-go-runtime/current 2>/dev/null || echo /opt/dsh-go-runtime/current)
 if [ "$1" = web ]; then
+  if command -v taskset >/dev/null 2>&1; then
+    MIN_F=""
+    for f in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/cpuinfo_max_freq; do
+      [ -r "$f" ] || continue
+      v=$(cat "$f" 2>/dev/null) || continue
+      [ -z "$MIN_F" ] || [ "$v" -lt "$MIN_F" ] && MIN_F="$v"
+    done
+    BIG=""
+    ALL=""
+    for f in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/cpuinfo_max_freq; do
+      [ -r "$f" ] || continue
+      d=${f%/cpufreq/cpuinfo_max_freq}
+      c=${d##*cpu}
+      ALL="${ALL:+$ALL,}$c"
+      v=$(cat "$f" 2>/dev/null) || continue
+      [ "$v" -gt "$MIN_F" ] && BIG="${BIG:+$BIG,}$c"
+    done
+    if [ -n "$BIG" ] && [ -n "$ALL" ]; then
+      taskset -pc "$BIG" "$$" >/dev/null 2>&1 || true
+      renice -n -5 -p "$$" >/dev/null 2>&1 || true
+      (
+        sleep 8
+        taskset -apc "$ALL" "$$" >/dev/null 2>&1 || true
+        renice -n 0 -p "$$" >/dev/null 2>&1 || true
+        for cp in $(pgrep -P "$$" 2>/dev/null || true); do
+          taskset -apc "$ALL" "$cp" >/dev/null 2>&1 || true
+          renice -n 0 -p "$cp" >/dev/null 2>&1 || true
+        done
+      ) </dev/null >/dev/null 2>&1 &
+    fi
+  fi
   exec "$CUR/opt/node/bin/node" --import="$CUR/opt/dsh-go/boot-cache.mjs" "$CUR/opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js" "$@"
 fi
 exec "$CUR/opt/node/bin/node" "$CUR/opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js" "$@"
