@@ -621,6 +621,7 @@ class _SlidingGlassState extends State<SlidingGlass> with SingleTickerProviderSt
     duration: AppMotion.glassIn,
     value: _atRest ? 1 : 0,
   );
+  bool _isLiquidGlass = false;
 
   bool get _atRest =>
       widget.motion.value == 1 &&
@@ -644,6 +645,7 @@ class _SlidingGlassState extends State<SlidingGlass> with SingleTickerProviderSt
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _isLiquidGlass = DshSurfaces.of(context).isLiquidGlass;
     _sync();
   }
 
@@ -682,6 +684,10 @@ class _SlidingGlassState extends State<SlidingGlass> with SingleTickerProviderSt
     if (value == 0) {
       // Out of sight: nothing to fade, and no reason to keep sampling.
       if (_settled.value != 0) _settled.value = 0;
+    } else if (_isLiquidGlass) {
+      // Liquid Glass keeps real-time translucent backdrop glass active throughout
+      // the entire slide-in / drag / slide-out transition (no solid-white flash).
+      if (_settled.value != 1.0 || _settled.isAnimating) _settled.value = 1.0;
     } else if (_instant(context)) {
       final target = atRest ? 1.0 : 0.0;
       if (_settled.value != target || _settled.isAnimating) _settled.value = target;
