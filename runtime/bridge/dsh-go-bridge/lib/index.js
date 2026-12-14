@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { STATUS_CODES, get as httpGet } from "node:http";
 import { get as httpsGet } from "node:https";
 import { injectPromiseWithResolvers } from "./web-promise.js";
-import { requestAdmission } from "./companion/request-admission.js";
+import { requestAdmission } from "./request-admission.js";
 import { createUsage } from "./usage.js";
 import { NativeCore } from "./native/core.js";
 import { effectiveLimits } from "./native/limits.js";
