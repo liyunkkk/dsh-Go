@@ -427,14 +427,6 @@ class DshProcess(
             onLog = { listener.onLog(it, "system") },
         )
 
-        val renderedAgents = agentsMdText?.invoke()
-        DroidspacesRuntime.syncLaunchFiles(
-            config = dsConfig,
-            rootfs = rootfs,
-            agentsMdText = renderedAgents,
-            phoneStorage = phoneStorage,
-        )
-
         val patchPaths = buildList {
             if (phone && File(rootfs, PhoneGuest.PATCH.removePrefix("/")).isFile) {
                 add(PhoneGuest.PATCH)
@@ -457,7 +449,17 @@ class DshProcess(
             guestEnv = guestEnv,
             patchPaths = patchPaths,
         )
-        DroidspacesRuntime.writeLaunchScript(dsConfig, launchScriptPath, launchScript)
+
+        val renderedAgents = agentsMdText?.invoke()
+        // Sync overlays, AGENTS.md, and transient 0700 launch script in one single su/tar invocation.
+        DroidspacesRuntime.syncLaunchFiles(
+            config = dsConfig,
+            rootfs = rootfs,
+            agentsMdText = renderedAgents,
+            phoneStorage = phoneStorage,
+            launchScriptPath = launchScriptPath,
+            launchScriptContent = launchScript,
+        )
 
         val hostCmd = DroidspacesRuntime.buildDroidspacesCommand(
             config = dsConfig,

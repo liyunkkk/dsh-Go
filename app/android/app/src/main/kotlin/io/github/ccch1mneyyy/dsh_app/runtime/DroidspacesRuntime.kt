@@ -334,28 +334,44 @@ object DroidspacesRuntime {
 
         val suBin = findSuBinary()
         val dsBin = config.effectiveBinaryPath
-        val showCmd = listOf(
+        val targetName = config.effectiveContainerName
+        val probeScript = """
+            echo "GUEST_UID=$(id -u 2>/dev/null || echo 0)"
+            echo "GUEST_NETNS=$(readlink /proc/1/ns/net 2>/dev/null || readlink /proc/self/ns/net 2>/dev/null || true)"
+            if [ -f ${shellQuote("$RUNTIME_CURRENT/$VERSION_FILE")} ] && [ -x ${shellQuote("$RUNTIME_CURRENT/bin/dsh")} ] && [ -x ${shellQuote("$RUNTIME_CURRENT/opt/node/bin/node")} ]; then
+              echo "DEPLOYED_VER=$(head -n 1 ${shellQuote("$RUNTIME_CURRENT/$VERSION_FILE")} 2>/dev/null || true)"
+            else
+              echo "DEPLOYED_VER="
+            fi
+        """.trimIndent()
+        val userArg = if (config.effectiveUser.isNotEmpty()) "--user=${shellQuote(config.effectiveUser)} " else ""
+        // Single su invocation: check host netns, list running containers, and probe target container in one shot.
+        val combinedCmd = listOf(
             suBin,
             "-c",
             "HOST_NETNS=\$(readlink /proc/1/ns/net 2>/dev/null || true); " +
                 "echo \"__DS_HOST_NETNS__=\$HOST_NETNS\"; " +
                 "if [ ! -x ${shellQuote(dsBin)} ]; then echo __DS_NO_BIN__; exit 0; fi; " +
-                "${shellQuote(dsBin)} show --json",
+                "SHOW_OUT=\$(${shellQuote(dsBin)} show --json 2>&1); SHOW_RC=\$?; " +
+                "echo __DS_SHOW_BEGIN__; printf '%s\\n' \"\$SHOW_OUT\"; echo __DS_SHOW_END__; " +
+                "if [ \"\$SHOW_RC\" -ne 0 ]; then exit \"\$SHOW_RC\"; fi; " +
+                "echo __DS_PROBE_BEGIN__; " +
+                "${shellQuote(dsBin)} --name=${shellQuote(targetName)} ${userArg}run -- /bin/sh -c ${shellQuote(probeScript)} 2>&1 || echo \"__DS_PROBE_ERR__=\$?\"",
         )
-        val (showCode, showOut) = runHostCommand(showCmd, timeoutSec)
-        if (showCode != 0 && showOut.isBlank()) {
+        val (showCode, fullOut) = runHostCommand(combinedCmd, timeoutSec)
+        if (showCode != 0 && fullOut.isBlank()) {
             return ProbeResult(
                 suAvailable = false,
                 error = "未获取到 Root 权限，请在 KernelSU / Magisk 中授予 Root 权限",
             )
         }
-        val hostNetNs = showOut.lineSequence()
+        val hostNetNs = fullOut.lineSequence()
             .firstOrNull { it.startsWith("__DS_HOST_NETNS__=") }
             ?.removePrefix("__DS_HOST_NETNS__=")
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
 
-        if (showOut.contains("__DS_NO_BIN__")) {
+        if (fullOut.contains("__DS_NO_BIN__")) {
             return ProbeResult(
                 suAvailable = true,
                 binaryFound = false,
@@ -363,21 +379,22 @@ object DroidspacesRuntime {
             )
         }
 
+        val showBlock = fullOut.substringAfter("__DS_SHOW_BEGIN__", fullOut)
+            .substringBefore("__DS_SHOW_END__")
         val containers = try {
-            parseRunningContainersJson(showOut)
+            parseRunningContainersJson(showBlock)
         } catch (e: Exception) {
             return ProbeResult(
                 suAvailable = showCode == 0,
                 binaryFound = showCode == 0,
                 error = if (showCode != 0) {
-                    "无法执行 su / droidspaces（exit $showCode）：${showOut.trim().take(160)}"
+                    "无法执行 su / droidspaces（exit $showCode）：${showBlock.trim().take(160)}"
                 } else {
                     "解析 Droidspaces 容器列表失败：${e.message}"
                 },
             )
         }
 
-        val targetName = config.effectiveContainerName
         val info = containers.firstOrNull { it.name == targetName }
         if (info == null) {
             return ProbeResult(
@@ -393,25 +410,10 @@ object DroidspacesRuntime {
             )
         }
 
-        val probeScript = """
-            echo "GUEST_UID=$(id -u 2>/dev/null || echo 0)"
-            echo "GUEST_NETNS=$(readlink /proc/1/ns/net 2>/dev/null || readlink /proc/self/ns/net 2>/dev/null || true)"
-            if [ -f ${shellQuote("$RUNTIME_CURRENT/$VERSION_FILE")} ] && [ -x ${shellQuote("$RUNTIME_CURRENT/bin/dsh")} ] && [ -x ${shellQuote("$RUNTIME_CURRENT/opt/node/bin/node")} ]; then
-              echo "DEPLOYED_VER=$(head -n 1 ${shellQuote("$RUNTIME_CURRENT/$VERSION_FILE")} 2>/dev/null || true)"
-            else
-              echo "DEPLOYED_VER="
-            fi
-        """.trimIndent()
-
-        val probeCmd = buildDroidspacesCommand(
-            config = config,
-            guestArgs = listOf("/bin/sh", "-c", probeScript),
-            asRoot = false,
-            forwardStdin = false,
-            suBinary = suBin,
-        )
-        val (probeCode, probeOut) = runHostCommand(probeCmd, timeoutSec)
-        if (probeCode != 0 && probeOut.isBlank()) {
+        val probeOut = fullOut.substringAfter("__DS_PROBE_BEGIN__", "")
+        val probeErrLine = probeOut.lineSequence().firstOrNull { it.startsWith("__DS_PROBE_ERR__=") }
+        if (probeErrLine != null && !probeOut.contains("GUEST_UID=")) {
+            val probeCode = probeErrLine.removePrefix("__DS_PROBE_ERR__=").trim()
             return ProbeResult(
                 suAvailable = true,
                 binaryFound = true,
@@ -550,7 +552,7 @@ object DroidspacesRuntime {
 
     internal fun buildDshShim(): String = """
         #!/bin/sh
-        CUR=$RUNTIME_CURRENT
+        CUR=$(readlink -f $RUNTIME_CURRENT 2>/dev/null || echo $RUNTIME_CURRENT)
         if [ "${'$'}1" = web ]; then
           exec "${'$'}CUR/opt/node/bin/node" --import="${'$'}CUR/opt/dsh-go/boot-cache.mjs" "${'$'}CUR/opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js" "${'$'}@"
         fi
@@ -596,6 +598,8 @@ object DroidspacesRuntime {
         rootfs: File,
         agentsMdText: String?,
         phoneStorage: Boolean,
+        launchScriptPath: String? = null,
+        launchScriptContent: String? = null,
         timeoutSec: Long = 20L,
     ) {
         validateConfig(config)
@@ -642,6 +646,19 @@ object DroidspacesRuntime {
             """.trimIndent()
         } else ""
 
+        val scriptInstall = if (launchScriptPath != null && launchScriptContent != null) {
+            val spQ = shellQuote(launchScriptPath)
+            val ownerCmd = if (user.isNotEmpty() && user != "root") {
+                "chown ${shellQuote(user)} $spQ && "
+            } else ""
+            """
+            if [ -f "${'$'}STAGE/launch.sh" ]; then
+              mv -f "${'$'}STAGE/launch.sh" $spQ
+              ${ownerCmd}chmod 700 $spQ
+            fi
+            """.trimIndent()
+        } else ""
+
         val script = """
             set -e
             STAGE="/tmp/.dsh-go-sync-${'$'}${'$'}"
@@ -661,6 +678,7 @@ object DroidspacesRuntime {
               rm -f /var/lib/dsh-app/phone/bridge.json
             fi
             $agentsInstall
+            $scriptInstall
             $storageLine
             $chownUserLine
             rm -rf "${'$'}STAGE"
@@ -689,6 +707,9 @@ object DroidspacesRuntime {
             }
             if (agentsMdText != null) {
                 tar.addFileBytes("AGENTS.md", agentsMdText.toByteArray(StandardCharsets.UTF_8), 0b110_100_100)
+            }
+            if (launchScriptPath != null && launchScriptContent != null) {
+                tar.addFileBytes("launch.sh", launchScriptContent.toByteArray(StandardCharsets.UTF_8), 0b111_000_000)
             }
         }
         if (code != 0) {

@@ -214,7 +214,12 @@ export function install({ roots = ROOTS, fsImpl = fs, stdout = process.stdout, m
 if (isMainThread && process.argv[2] === 'web' && process.env.DSH_GO_BOOT_CACHE !== '0') {
   try {
     const root = globalThis[Symbol.for('dsh.go.direct')]?.root;
-    install({ roots: root ? ROOTS.map((path) => root + path) : ROOTS });
+    let roots = root ? ROOTS.map((path) => root + path) : ROOTS;
+    const selfPath = new URL(import.meta.url).pathname;
+    if (!root && selfPath.startsWith('/opt/dsh-go-runtime/')) {
+      roots = ['/opt/dsh-go-runtime/', ...ROOTS];
+    }
+    install({ roots });
   } catch {
     // Never in the way of the launch: without the cache DSH just boots slower.
   }
