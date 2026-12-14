@@ -12,11 +12,10 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/test_fonts.dart';
 
 class _Runtime extends LocalRuntimeController {
-  _Runtime(this.initial, {this.loaded = true});
+  _Runtime(this.initial);
   final RuntimeStatus initial;
-  final bool loaded;
   @override
-  LocalRuntimeState build() => LocalRuntimeState(status: initial, loaded: loaded);
+  LocalRuntimeState build() => LocalRuntimeState(status: initial, loaded: true);
 }
 
 class _Bridge extends RuntimeBridge {
