@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit
  * Key invariants:
  * - Isolated engine installation under `/opt/dsh-go-runtime/releases/<version>` with an atomic
  *   `/opt/dsh-go-runtime/current` symlink. Never overwrites the container's `/opt/node`,
- *   `/opt/dsh`, `/opt/dsh-go`, `/etc/dsh-app`, or `/usr/local/bin/*` so shared containers (e.g.
+ *   `/opt/dsh`, `/opt/dsh-go`, `/etc/dsh-app`, or `/usr/local/bin/` so shared containers (e.g.
  *   running AGY Go or user toolchains) remain untouched.
  * - Pure POSIX `sh` + standard `tar -xf -` streaming via `droidspaces --stdin run`, using an
  *   internal POSIX USTAR+PAX tar writer (zero Python dependency, handles paths/linkpaths > 99 B).
