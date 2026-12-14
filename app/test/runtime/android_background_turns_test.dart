@@ -102,7 +102,7 @@ void main() {
     await container.pump();
     expect(bridge.signals, [true, false, true, false]);
     expect(bridge.localWorkSignals, [true, false, true]);
-    await host.proof(client, running: true);
+    await host.status(client, running: true);
     expect(bridge.signals, [true, false, true, false]);
     expect(bridge.localWorkSignals, [true, false, true]);
 
@@ -118,7 +118,7 @@ void main() {
   });
 
   test('reports live local turn edges even when audio and location opt-ins are off', () async {
-    final host = await CompanionSignalTestHost.start();
+    final host = await SessionMuxHost.start();
     addTearDown(host.close);
     final client = _Client(await host.connect());
     final bridge = _Bridge();
@@ -143,7 +143,7 @@ void main() {
     expect(bridge.signals, isEmpty);
     expect(bridge.localWorkSignals, isEmpty);
 
-    await host.proof(client, session: 'turn-1', running: true);
+    await host.status(client, session: 'turn-1', running: true);
     expect(bridge.signals, [true]);
     expect(bridge.localWorkSignals, [true]);
 
@@ -155,7 +155,7 @@ void main() {
     expect(bridge.signals, [true, false]);
     expect(bridge.localWorkSignals, [true]);
 
-    await host.proof(client, session: 'turn-1');
+    await host.status(client, session: 'turn-1');
     expect(bridge.signals, [true, false]);
     expect(bridge.localWorkSignals, [true, false]);
 
