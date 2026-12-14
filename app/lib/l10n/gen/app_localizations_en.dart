@@ -13536,6 +13536,9 @@ class L10nEn extends L10n {
   String get phoneDroidspacesFieldWorkdir => 'Container working directory';
 
   @override
+  String get phoneLaunchMethods => 'Launch methods';
+
+  @override
   String get phoneActualLaunchMode => 'Current launch';
 
   @override

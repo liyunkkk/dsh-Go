@@ -158,7 +158,10 @@ class DiagnosticsPage extends ConsumerWidget {
         // The note belongs to the export card; the next group starts 24 below
         // it, as groups do.
         const DiagnosticsBundleNote(),
-        if (ref.watch(androidSystemFeaturesProvider)) ...[const SizedBox(height: 24), const DirectEngineSettings()],
+        if (ref.watch(androidSystemFeaturesProvider)) ...[
+          const SizedBox(height: 24),
+          const DirectEngineSettings(showLaunchSwitches: false),
+        ],
       ],
     );
   }

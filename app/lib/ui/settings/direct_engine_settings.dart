@@ -11,7 +11,11 @@ import 'settings_widgets.dart';
 /// Direct launch (off by default) and tawcroot launch (on by default), at most one on; a
 /// change applies only after a deliberate engine stop/start.
 class DirectEngineSettings extends ConsumerStatefulWidget {
-  const DirectEngineSettings({super.key});
+  const DirectEngineSettings({super.key, this.showLaunchSwitches = true});
+
+  /// When false (Diagnostics page), only keeps developer diagnostics entries
+  /// because launch-method switches live on the Local Engine screen.
+  final bool showLaunchSwitches;
 
   @override
   ConsumerState<DirectEngineSettings> createState() => _DirectEngineSettingsState();
@@ -91,32 +95,34 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
           title: '${l10n.phoneControlTitle} · ${l10n.activityTraceTitle}',
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PhoneTracePage())),
         ),
-        // Only after a direct launch failed: a fallback already runs compatibly
-        // and the switch's hint says so.
-        if (status.directEngineEnabled && status.launchSelectedMode == 'direct' && status.launchFailureReason != null)
-          SettingsTile(
-            title: l10n.phoneReturnCompatible,
-            subtitle: stopped ? null : l10n.phoneDirectStopFirst,
-            onTap: enabled ? () => _change(false) : null,
+        if (widget.showLaunchSwitches) ...[
+          // Only after a direct launch failed: a fallback already runs compatibly
+          // and the switch's hint says so.
+          if (status.directEngineEnabled && status.launchSelectedMode == 'direct' && status.launchFailureReason != null)
+            SettingsTile(
+              title: l10n.phoneReturnCompatible,
+              subtitle: stopped ? null : l10n.phoneDirectStopFirst,
+              onTap: enabled ? () => _change(false) : null,
+            ),
+          SettingsSwitchTile(
+            title: l10n.phoneDirectEngine,
+            subtitle: hint,
+            value: status.directEngineEnabled,
+            onChanged: enabled ? _change : null,
           ),
-        SettingsSwitchTile(
-          title: l10n.phoneDirectEngine,
-          subtitle: hint,
-          value: status.directEngineEnabled,
-          onChanged: enabled ? _change : null,
-        ),
-        SettingsSwitchTile(
-          title: l10n.phoneTawcEngine,
-          subtitle: tawcHint,
-          value: status.tawcEngineEnabled,
-          onChanged: tawcEnabled ? _changeTawc : null,
-        ),
-        SettingsSwitchTile(
-          title: l10n.phoneChrootEngine,
-          subtitle: chrootHint,
-          value: status.chrootEngineEnabled,
-          onChanged: chrootEnabled ? _changeChroot : null,
-        ),
+          SettingsSwitchTile(
+            title: l10n.phoneTawcEngine,
+            subtitle: tawcHint,
+            value: status.tawcEngineEnabled,
+            onChanged: tawcEnabled ? _changeTawc : null,
+          ),
+          SettingsSwitchTile(
+            title: l10n.phoneChrootEngine,
+            subtitle: chrootHint,
+            value: status.chrootEngineEnabled,
+            onChanged: chrootEnabled ? _changeChroot : null,
+          ),
+        ],
       ],
     );
   }

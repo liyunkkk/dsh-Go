@@ -3970,6 +3970,7 @@
   "phoneDroidspacesFieldUser": "Container user (empty for root)",
   "phoneDroidspacesFieldBinary": "droidspaces binary path",
   "phoneDroidspacesFieldWorkdir": "Container working directory",
+  "phoneLaunchMethods": "Launch methods",
   "phoneActualLaunchMode": "Current launch",
   "phoneLaunchNotObserved": "Not running",
   "phoneLastLaunchSelection": "Last launch",

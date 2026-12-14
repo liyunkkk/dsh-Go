@@ -20,12 +20,24 @@ class _Runtime extends LocalRuntimeController {
 }
 
 class _Bridge extends RuntimeBridge {
-  final toggleCalls = <bool>[];
+  final droidspacesCalls = <bool>[];
+  final chrootCalls = <bool>[];
+  final tawcCalls = <bool>[];
+  final directCalls = <bool>[];
   final configCalls = <String?>[];
   DroidspacesProbeResult probeResult = const DroidspacesProbeResult();
 
   @override
-  Future<void> setDroidspacesEngine(bool enabled) async => toggleCalls.add(enabled);
+  Future<void> setDroidspacesEngine(bool enabled) async => droidspacesCalls.add(enabled);
+
+  @override
+  Future<void> setChrootEngine(bool enabled) async => chrootCalls.add(enabled);
+
+  @override
+  Future<void> setTawcEngine(bool enabled) async => tawcCalls.add(enabled);
+
+  @override
+  Future<void> setDirectEngine(bool enabled) async => directCalls.add(enabled);
 
   @override
   Future<void> setDroidspacesConfig({
@@ -43,7 +55,7 @@ class _Bridge extends RuntimeBridge {
 
 void main() {
   Future<void> show(WidgetTester tester, _Runtime runtime, _Bridge bridge) async {
-    tester.view.physicalSize = const Size(360, 800);
+    tester.view.physicalSize = const Size(360, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -61,22 +73,39 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('toggles Droidspaces when stopped and disables toggle while running', (tester) async {
+  SettingsSwitchTile switchFor(WidgetTester tester, String title) =>
+      tester.widget<SettingsSwitchTile>(find.ancestor(of: find.text(title), matching: find.byType(SettingsSwitchTile)));
+
+  testWidgets('exposes all four launch modes on Engine screen and disables while running', (tester) async {
+    final l10n = lookupL10n(AppLocale.zhCN);
     final bridge = _Bridge();
     final runtime = _Runtime(
       const RuntimeStatus(
         phase: RuntimePhase.installed,
         droidspacesEngineAvailable: true,
+        chrootEngineAvailable: true,
+        tawcEngineAvailable: true,
+        directEngineAvailable: true,
         droidspacesContainerName: 'ubuntu',
       ),
     );
     await show(tester, runtime, bridge);
 
-    final toggle = tester.widget<SettingsSwitchTile>(find.byType(SettingsSwitchTile));
-    expect(toggle.onChanged, isNotNull);
-    toggle.onChanged!(true);
+    switchFor(tester, l10n.phoneDroidspacesEngine).onChanged!(true);
     await tester.pumpAndSettle();
-    expect(bridge.toggleCalls, [true]);
+    expect(bridge.droidspacesCalls, [true]);
+
+    switchFor(tester, l10n.phoneChrootEngine).onChanged!(true);
+    await tester.pumpAndSettle();
+    expect(bridge.chrootCalls, [true]);
+
+    switchFor(tester, l10n.phoneTawcEngine).onChanged!(true);
+    await tester.pumpAndSettle();
+    expect(bridge.tawcCalls, [true]);
+
+    switchFor(tester, l10n.phoneDirectEngine).onChanged!(true);
+    await tester.pumpAndSettle();
+    expect(bridge.directCalls, [true]);
 
     runtime.update(
       const RuntimeStatus(
@@ -84,12 +113,17 @@ void main() {
         droidspacesEngineAvailable: true,
         droidspacesEngineEnabled: true,
         droidspacesEngineActive: true,
+        chrootEngineAvailable: true,
+        tawcEngineAvailable: true,
+        directEngineAvailable: true,
         currentExecutionMode: 'droidspaces',
       ),
     );
     await tester.pumpAndSettle();
-    final runningToggle = tester.widget<SettingsSwitchTile>(find.byType(SettingsSwitchTile));
-    expect(runningToggle.onChanged, isNull);
+    expect(switchFor(tester, l10n.phoneDroidspacesEngine).onChanged, isNull);
+    expect(switchFor(tester, l10n.phoneChrootEngine).onChanged, isNull);
+    expect(switchFor(tester, l10n.phoneTawcEngine).onChanged, isNull);
+    expect(switchFor(tester, l10n.phoneDirectEngine).onChanged, isNull);
   });
 
   testWidgets('probe displays host network status and selectable container chips', (tester) async {

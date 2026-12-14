@@ -7408,6 +7408,7 @@
   "phoneDroidspacesFieldUser": "容器用户（留空为 root）",
   "phoneDroidspacesFieldBinary": "droidspaces 路径",
   "phoneDroidspacesFieldWorkdir": "容器内工作目录",
+  "phoneLaunchMethods": "启动方式",
   "phoneActualLaunchMode": "当前运行方式",
   "phoneLaunchNotObserved": "未运行",
   "phoneLastLaunchSelection": "上次启动方式",

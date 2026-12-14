@@ -23912,6 +23912,12 @@ abstract class L10n {
   /// **'容器内工作目录'**
   String get phoneDroidspacesFieldWorkdir;
 
+  /// No description provided for @phoneLaunchMethods.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动方式'**
+  String get phoneLaunchMethods;
+
   /// No description provided for @phoneActualLaunchMode.
   ///
   /// In zh, this message translates to:

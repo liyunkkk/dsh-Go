@@ -9,7 +9,10 @@ import '../common/brief_notice.dart';
 import '../settings/settings_widgets.dart';
 import '../theme/theme.dart';
 
-/// Droidspaces native Linux container controls on the Engine screen (Android only).
+/// Unified launch-method controls on the Engine screen (Android only):
+/// Droidspaces native container (with config & live probe), Root chroot,
+/// tawcroot, and Direct glibc launch. Mutually exclusive; changes apply on
+/// the next start after stopping the engine.
 class DroidspacesSection extends ConsumerStatefulWidget {
   const DroidspacesSection({super.key});
 
@@ -29,10 +32,12 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
     final l10n = context.l10n;
     final colors = DshColors.of(context);
     final stopped = !status.phase.isBusy && status.phase != RuntimePhase.running;
-    final canToggle =
-        runtime.loaded && stopped && !_saving && (status.droidspacesEngineAvailable || status.droidspacesEngineEnabled);
     final fallback = status.directEngineFallbackReason;
+
+    // 1. Droidspaces native container
     final dsFailed = fallback == 'droidspacesFailed';
+    final dsCanToggle =
+        runtime.loaded && stopped && !_saving && (status.droidspacesEngineAvailable || status.droidspacesEngineEnabled);
     final dsHint = !status.droidspacesEngineAvailable
         ? l10n.phoneDroidspacesUnavailable
         : dsFailed && !status.droidspacesEngineEnabled
@@ -47,18 +52,76 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
         ? l10n.phoneDirectSafeHint
         : l10n.phoneDroidspacesHint;
 
+    // 2. Root chroot
+    final chrootFailed = fallback == 'chrootFailed';
+    final chrootCanToggle =
+        runtime.loaded && stopped && !_saving && (status.chrootEngineAvailable || status.chrootEngineEnabled);
+    final chrootHint = !status.chrootEngineAvailable
+        ? l10n.phoneChrootUnavailable
+        : chrootFailed && !status.chrootEngineEnabled
+        ? l10n.phoneChrootFailedHint
+        : status.chrootEngineEnabled && fallback != null && fallback != 'safeRecovery'
+        ? l10n.phoneDirectCompatibleHint
+        : !stopped
+        ? l10n.phoneDirectStopFirst
+        : status.inSafeMode
+        ? l10n.phoneDirectSafeHint
+        : l10n.phoneChrootHint;
+
+    // 3. tawcroot
+    final tawcFailed = fallback == 'tawcrootFailed';
+    final tawcCanToggle =
+        runtime.loaded && stopped && !_saving && (status.tawcEngineAvailable || status.tawcEngineEnabled);
+    final tawcHint = !status.tawcEngineAvailable
+        ? l10n.phoneTawcUnavailable
+        : tawcFailed && !status.tawcEngineEnabled
+        ? l10n.phoneTawcFailedHint
+        : status.tawcEngineEnabled && fallback != null && fallback != 'safeRecovery'
+        ? l10n.phoneDirectCompatibleHint
+        : !stopped
+        ? l10n.phoneDirectStopFirst
+        : status.inSafeMode
+        ? l10n.phoneDirectSafeHint
+        : l10n.phoneTawcHint;
+
+    // 4. Direct glibc launch
+    final directFailed = fallback == 'directFailed';
+    final runtimeNeedsCompatible =
+        !status.tawcEngineEnabled &&
+        !status.chrootEngineEnabled &&
+        !status.droidspacesEngineEnabled &&
+        fallback != null &&
+        fallback != 'safeRecovery' &&
+        !directFailed &&
+        !fallback.startsWith('tawcroot') &&
+        !fallback.startsWith('chroot') &&
+        !fallback.startsWith('droidspaces');
+    final directCanToggle =
+        runtime.loaded && stopped && !_saving && (status.directEngineAvailable || status.directEngineEnabled);
+    final directHint = !status.directEngineAvailable
+        ? l10n.phoneDirectNeedsRuntime
+        : directFailed && !status.directEngineEnabled
+        ? l10n.phoneDirectFailedHint
+        : runtimeNeedsCompatible
+        ? l10n.phoneDirectCompatibleHint
+        : !stopped
+        ? l10n.phoneDirectStopFirst
+        : status.inSafeMode
+        ? l10n.phoneDirectSafeHint
+        : l10n.phoneDirectHint;
+
     final configSummary = status.droidspacesUser.isEmpty
         ? '${status.droidspacesContainerName} · root'
         : '${status.droidspacesContainerName} · ${status.droidspacesUser}';
 
     return SettingsSection(
-      title: l10n.phoneDroidspacesSectionTitle,
+      title: l10n.phoneLaunchMethods,
       children: [
         SettingsSwitchTile(
           title: l10n.phoneDroidspacesEngine,
           subtitle: dsHint,
           value: status.droidspacesEngineEnabled,
-          onChanged: canToggle ? _toggle : null,
+          onChanged: dsCanToggle ? _changeDroidspaces : null,
         ),
         SettingsTile(
           title: l10n.phoneDroidspacesContainerConfig,
@@ -75,6 +138,30 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
           onTap: _probing ? null : _runProbe,
         ),
         if (_probe case final probe?) _buildProbeDetails(context, probe, status, stopped, colors),
+        SettingsSwitchTile(
+          title: l10n.phoneChrootEngine,
+          subtitle: chrootHint,
+          value: status.chrootEngineEnabled,
+          onChanged: chrootCanToggle ? _changeChroot : null,
+        ),
+        SettingsSwitchTile(
+          title: l10n.phoneTawcEngine,
+          subtitle: tawcHint,
+          value: status.tawcEngineEnabled,
+          onChanged: tawcCanToggle ? _changeTawc : null,
+        ),
+        if (status.directEngineEnabled && status.launchSelectedMode == 'direct' && status.launchFailureReason != null)
+          SettingsTile(
+            title: l10n.phoneReturnCompatible,
+            subtitle: stopped ? null : l10n.phoneDirectStopFirst,
+            onTap: directCanToggle ? () => _changeDirect(false) : null,
+          ),
+        SettingsSwitchTile(
+          title: l10n.phoneDirectEngine,
+          subtitle: directHint,
+          value: status.directEngineEnabled,
+          onChanged: directCanToggle ? _changeDirect : null,
+        ),
       ],
     );
   }
@@ -142,10 +229,43 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
     );
   }
 
-  Future<void> _toggle(bool value) async {
+  Future<void> _changeDroidspaces(bool value) async {
     setState(() => _saving = true);
     try {
       await ref.read(runtimeBridgeProvider).setDroidspacesEngine(value);
+    } catch (_) {
+      if (mounted) showBriefNotice(context, context.l10n.phoneDirectChangeFailed);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _changeChroot(bool value) async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(runtimeBridgeProvider).setChrootEngine(value);
+    } catch (_) {
+      if (mounted) showBriefNotice(context, context.l10n.phoneDirectChangeFailed);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _changeTawc(bool value) async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(runtimeBridgeProvider).setTawcEngine(value);
+    } catch (_) {
+      if (mounted) showBriefNotice(context, context.l10n.phoneDirectChangeFailed);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _changeDirect(bool value) async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(runtimeBridgeProvider).setDirectEngine(value);
     } catch (_) {
       if (mounted) showBriefNotice(context, context.l10n.phoneDirectChangeFailed);
     } finally {

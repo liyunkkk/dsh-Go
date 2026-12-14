@@ -12846,6 +12846,9 @@ class L10nZh extends L10n {
   String get phoneDroidspacesFieldWorkdir => '容器内工作目录';
 
   @override
+  String get phoneLaunchMethods => '启动方式';
+
+  @override
   String get phoneActualLaunchMode => '当前运行方式';
 
   @override
