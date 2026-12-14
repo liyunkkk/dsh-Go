@@ -211,6 +211,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             "chrootEngineEnabled" to chroot.enabled,
             "chrootEngineAvailable" to chroot.available,
             "chrootEngineActive" to (process?.executionMode == "chroot"),
+            "droidspacesOnly" to isDroidspacesOnly(),
+            "legacyLocalRootfsMb" to runCatching { installer.legacyLocalRootfsMb() }.getOrDefault(0),
             "droidspacesEngineEnabled" to droidspaces.enabled,
             "droidspacesEngineAvailable" to droidspaces.available,
             "droidspacesEngineActive" to (process?.executionMode == DroidspacesRuntime.MODE_DROIDSPACES),
@@ -226,13 +228,23 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         )
     }
 
-    private fun directEngine() = DirectLaunch.Preference(
-        saved = if (prefs.contains(K_DIRECT_ENGINE)) prefs.getBoolean(K_DIRECT_ENGINE, false) else null,
-        available = directEngineAvailable(),
-        failedRuntime = prefs.getString(K_DIRECT_FAILED, null),
-        runtime = runCatching { manifest.runtimeVersion }.getOrNull(),
-    )
+    private fun isDroidspacesOnly(): Boolean = runCatching { manifest.droidspacesOnly }.getOrDefault(false)
+
+    private fun directEngine(): DirectLaunch.Preference {
+        if (isDroidspacesOnly()) {
+            return DirectLaunch.Preference(saved = false, available = false, failedRuntime = null, runtime = null)
+        }
+        return DirectLaunch.Preference(
+            saved = if (prefs.contains(K_DIRECT_ENGINE)) prefs.getBoolean(K_DIRECT_ENGINE, false) else null,
+            available = directEngineAvailable(),
+            failedRuntime = prefs.getString(K_DIRECT_FAILED, null),
+            runtime = runCatching { manifest.runtimeVersion }.getOrNull(),
+        )
+    }
     private fun tawcEngine(): DirectLaunch.Preference {
+        if (isDroidspacesOnly()) {
+            return DirectLaunch.Preference(saved = false, available = false, failedRuntime = null, runtime = null)
+        }
         val available = tawcEngineUnavailable() == null
         return DirectLaunch.Preference(
             // On by default where this build can run it, unless Direct, chroot or Droidspaces was chosen. A start that
@@ -246,9 +258,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         )
     }
     private fun tawcEngineUnavailable(): String? =
-        TawcrootLaunch.unavailable(app.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT)
+        if (isDroidspacesOnly()) "droidspacesOnly"
+        else TawcrootLaunch.unavailable(app.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT)
 
     private fun chrootEngine(): DirectLaunch.Preference {
+        if (isDroidspacesOnly()) {
+            return DirectLaunch.Preference(saved = false, available = false, failedRuntime = null, runtime = null)
+        }
         val available = chrootEngineUnavailable() == null
         return DirectLaunch.Preference(
             // Opt-in only (requires Root `su`); never overrides existing users' tawcroot/PRoot defaults.
@@ -259,7 +275,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         )
     }
     private fun chrootEngineUnavailable(): String? =
-        ChrootLaunch.unavailable(installer.rootfs.takeIf { it.isDirectory })
+        if (isDroidspacesOnly()) "droidspacesOnly"
+        else ChrootLaunch.unavailable(installer.rootfs.takeIf { it.isDirectory })
 
     fun droidspacesConfig(): DroidspacesRuntime.Config = DroidspacesRuntime.Config(
         containerName = prefs.getString(K_DROIDSPACES_CONTAINER, DroidspacesRuntime.DEFAULT_CONTAINER_NAME)
@@ -273,6 +290,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
 
     private fun droidspacesEngine(): DirectLaunch.Preference {
         val available = DroidspacesRuntime.unavailable(droidspacesConfig()) == null
+        if (isDroidspacesOnly()) {
+            return DirectLaunch.Preference(
+                saved = true,
+                available = available,
+                failedRuntime = null,
+                runtime = runCatching { manifest.runtimeVersion }.getOrNull(),
+            )
+        }
         return DirectLaunch.Preference(
             saved = if (prefs.contains(K_DROIDSPACES_ENGINE)) prefs.getBoolean(K_DROIDSPACES_ENGINE, false) else false,
             available = available,
@@ -330,6 +355,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
      */
     @Synchronized fun setDroidspacesEngine(enabled: Boolean) {
         check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
+        check(enabled || !isDroidspacesOnly()) { "Droidspaces-only build requires Droidspaces container mode" }
         check(!enabled || DroidspacesRuntime.unavailable(droidspacesConfig()) == null) { "Droidspaces launch is unavailable with current settings" }
         val edit = prefs.edit().putBoolean(K_DROIDSPACES_ENGINE, enabled).remove(K_DROIDSPACES_FAILED)
         if (enabled) edit.putBoolean(K_DIRECT_ENGINE, false).putBoolean(K_TAWC_ENGINE, false).putBoolean(K_CHROOT_ENGINE, false)
@@ -366,10 +392,57 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     /** Non-blocking probe of Root, Droidspaces binary, running containers, `--net=host`, and engine deployment. */
     fun probeDroidspaces(onDone: (Map<String, Any?>) -> Unit) {
         val cfg = droidspacesConfig()
-        val expectedVer = runCatching { manifest.runtimeVersion }.getOrNull()
+        val expectedVer = if (isDroidspacesOnly()) null else runCatching { manifest.runtimeVersion }.getOrNull()
         probeWorker.execute {
             val result = DroidspacesRuntime.probe(cfg, expectedRuntimeVersion = expectedVer)
             main.post { onDone(result.toMap(cfg)) }
+        }
+    }
+
+    /** Installs/upgrades the standalone container engine from a `.tar.xz`/`.tar.gz` archive into `/opt/dsh-go-runtime`. */
+    fun installDroidspacesEngine(archivePath: String, onDone: (Throwable?) -> Unit) {
+        synchronized(this) {
+            if (process != null || phase in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) || resetting) {
+                main.post { onDone(IllegalStateException("请先停止本机引擎，再导入容器引擎包")) }
+                return
+            }
+        }
+        val cfg = droidspacesConfig()
+        val fallbackVer = runCatching { manifest.runtimeVersion }.getOrDefault("dsh-engine-custom")
+        worker.execute {
+            try {
+                DroidspacesRuntime.installEngineArchive(
+                    config = cfg,
+                    archivePath = archivePath,
+                    fallbackVersion = fallbackVer,
+                    onLog = { log(it, "system") },
+                )
+                emitStatus()
+                main.post { onDone(null) }
+            } catch (e: Throwable) {
+                log("[dsh-app] droidspaces engine import failed: ${e.message}", "system")
+                main.post { onDone(e) }
+            }
+        }
+    }
+
+    /** Safely removes legacy read-only local rootfs trees (`usr`, `opt/node`, `opt/dsh`, etc.) to reclaim ~850 MB. */
+    fun clearLegacyLocalRootfs(onDone: (Int, Throwable?) -> Unit) {
+        synchronized(this) {
+            if (process != null || phase in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) || resetting) {
+                main.post { onDone(0, IllegalStateException("请先停止本机引擎，再清理旧版内置容器缓存")) }
+                return
+            }
+        }
+        worker.execute {
+            try {
+                val freedMb = installer.clearLegacyLocalRootfs()
+                log("[dsh-app] cleared legacy local rootfs cache (~${freedMb} MB freed)", "system")
+                emitStatus()
+                main.post { onDone(freedMb, null) }
+            } catch (e: Throwable) {
+                main.post { onDone(0, e) }
+            }
         }
     }
 
@@ -858,8 +931,12 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 PhoneStorage.syncShortcut(installer.rootfs, storage)
                 val dsPref = droidspacesEngine()
                 val dsConfig = droidspacesConfig()
-                val dsProbe = if (!safe && dsPref.saved == true && !dsPref.failed && dsPref.available) {
-                    DroidspacesRuntime.probe(dsConfig, expectedRuntimeVersion = manifest.runtimeVersion)
+                val dsOnly = isDroidspacesOnly()
+                val dsProbe = if ((dsOnly || !safe) && dsPref.saved == true && !dsPref.failed && dsPref.available) {
+                    DroidspacesRuntime.probe(
+                        dsConfig,
+                        expectedRuntimeVersion = if (dsOnly) null else manifest.runtimeVersion,
+                    )
                 } else null
                 val usingDroidspaces = dsProbe != null && dsProbe.containerRunning
                 val dsAllowedUids = if (usingDroidspaces) setOf(dsProbe!!.guestUid) else emptySet()
@@ -988,7 +1065,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     launchQueued = false
                     process = null
                     PhoneControl.get(app).onEngineStopped()
-                    if (launched?.droidspaces == true && stopGen < gen && !resetting) {
+                    if (launched?.droidspaces == true && !isDroidspacesOnly() && stopGen < gen && !resetting) {
                         val runtime = manifest.runtimeVersion
                         if (prefs.getString(K_DROIDSPACES_FAILED, null) != runtime) {
                             prefs.edit().putString(K_DROIDSPACES_FAILED, runtime).apply()
@@ -1495,7 +1572,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             token = null
             healthyAt = null
             log("[dsh-app] DSH exited with code $code", "system")
-            if (source.droidspaces && readyAt == null && !expected && stopGen < runGen) {
+            if (source.droidspaces && !isDroidspacesOnly() && readyAt == null && !expected && stopGen < runGen) {
                 // Droidspaces never got DSH up: fall back cleanly without a failure card or safe-mode strike.
                 prefs.edit().putString(K_DROIDSPACES_FAILED, manifest.runtimeVersion).apply()
                 log("[dsh-app] droidspaces launch failed (exit $code${source.startupError?.let { ": $it" } ?: ""}); starting again with compatible launch", "system")

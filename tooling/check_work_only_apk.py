@@ -59,10 +59,21 @@ def check(apk_path, aapt2=None):
         abi = manifest['abi']
         if abi not in ('arm64-v8a', 'x86_64') or not {f'lib/{abi}/libapp.so', f'lib/{abi}/libflutter.so'} <= names:
             raise ValueError('missing Agent Flutter binary for the runtime ABI')
-        if manifest.get('schema', 1) == 1:
+        schema = manifest.get('schema', 1)
+        if schema == 1:
             archives = [manifest['rootfs']]
-        elif manifest['schema'] == 2 and set(manifest['layers']) == {'base', 'engine'}:
+        elif schema == 2 and set(manifest['layers']) == {'base', 'engine'}:
             archives = [manifest['layers'][k]['asset'] for k in ('base', 'engine')]
+        elif schema == 3 and manifest.get('runtimeMode') == 'droidspaces':
+            archives = []
+            bundled_archives = sorted(n for n in names if n.startswith('assets/runtime/') and '.tar.' in n)
+            if bundled_archives:
+                raise ValueError('droidspaces-only APK must not bundle runtime archives: ' + ', '.join(bundled_archives))
+            retired_jni = sorted(n for n in names if n in {
+                f'lib/{abi}/libproot.so', f'lib/{abi}/libproot-loader.so', f'lib/{abi}/libtawcroot.so',
+            })
+            if retired_jni:
+                raise ValueError('droidspaces-only APK must not bundle local container JNI: ' + ', '.join(retired_jni))
         else:
             raise ValueError('unrecognized runtime archive layout')
         for archive in archives:

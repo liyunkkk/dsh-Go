@@ -306,6 +306,32 @@ apk.write_bytes(b'fake APK: shell flow only')
             with self.subTest(arg=arg):
                 self.assert_blocked(self.run_script("--debug", "--", arg), "set by this script")
 
+    def test_droidspaces_only_schema3_release_skips_tawcroot_and_allows_empty_archives(self):
+        abi = ABIS["arm64"]
+        assets = self.root / "runtime/out" / abi / "assets/runtime"
+        assets.mkdir(parents=True, exist_ok=True)
+        manifest = {
+            "schema": 3,
+            "runtimeFlavor": "work-only",
+            "runtimeMode": "droidspaces",
+            "abi": abi,
+            "runtimeVersion": "r16-work-dsh0.3.0-rc.1-node24.22.3-droidspaces",
+            "dshVersion": "0.3.0-rc.1",
+            "nodeVersion": "24.22.3",
+            "jniLibs": {},
+            "launch": {"argv": [], "env": {}},
+        }
+        (assets / "manifest.json").write_text(json.dumps(manifest))
+        self.env["TAWCROOT_EXIT"] = "1"  # Must be skipped for schema 3
+        result = self.run_script("--release", "-f", "arm64")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("skipping libtawcroot.so", result.stderr)
+        self.assertEqual(len(self.calls()), 1)
+
+        # Stray archive must be rejected for schema 3
+        (assets / "rootfs-arm64-v8a.tar.xz").write_bytes(b"stray")
+        self.assert_blocked(self.run_script("--release", "-f", "arm64"), "must not bundle archives")
+
 
 if __name__ == "__main__":
     unittest.main()

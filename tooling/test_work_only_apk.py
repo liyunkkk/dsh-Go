@@ -65,6 +65,29 @@ class WorkOnlyReleaseTest(unittest.TestCase):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'retired feature in bundled'):
                 check(self.apk(guest=name, layered=True))
 
+    def test_accepts_droidspaces_only_schema3_and_blocks_stray_container_files(self):
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        abi = 'arm64-v8a'
+        cfg = {'runtimeFlavor': 'work-only', 'runtimeMode': 'droidspaces', 'abi': abi, 'schema': 3, 'jniLibs': {}}
+
+        def make_ds_apk(name, extra=()):
+            path = Path(tmp.name, name)
+            with zipfile.ZipFile(path, 'w') as z:
+                z.writestr('AndroidManifest.xml', b'<manifest/>')
+                z.writestr('classes.dex', b'Lexample/Ordinary$Companion;')
+                for lib in ('libapp.so', 'libflutter.so'):
+                    z.writestr(f'lib/{abi}/{lib}', 'fixture')
+                z.writestr('assets/runtime/manifest.json', json.dumps(cfg))
+                for k, v in extra:
+                    z.writestr(k, v)
+            return path
+
+        check(make_ds_apk('slim.apk'))
+        with self.assertRaisesRegex(ValueError, 'must not bundle runtime archives'):
+            check(make_ds_apk('bad-tar.apk', [('assets/runtime/rootfs-arm64-v8a.tar.xz', b'x')]))
+        with self.assertRaisesRegex(ValueError, 'must not bundle local container JNI'):
+            check(make_ds_apk('bad-jni.apk', [(f'lib/{abi}/libproot.so', b'x')]))
+
 
 if __name__ == '__main__':
     unittest.main()

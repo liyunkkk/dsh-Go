@@ -5,6 +5,11 @@ permissions:
 
 on:
   workflow_dispatch:
+    inputs:
+      build_engine:
+        description: 'Also build standalone dsh-engine-arm64-v8a.tar.xz for fresh containers / upgrades'
+        type: boolean
+        default: false
   push:
     branches: [work-only, feat/droidspaces-v2]
 
@@ -44,20 +49,6 @@ jobs:
       - name: Accept Android licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
 
-      - name: Install NDK for tawcroot (pinned 28.2.13676358)
-        run: |
-          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          NDK_DIR="$ANDROID_HOME/ndk/28.2.13676358"
-          if [ ! -f "$NDK_DIR/source.properties" ]; then
-            yes | "$SDKM" --licenses > /dev/null 2>&1 || true
-            "$SDKM" --install "ndk;28.2.13676358"
-          fi
-          grep '^Pkg.Revision' "$NDK_DIR/source.properties"
-          # runner 预装的 NDK 会让 ANDROID_NDK_HOME 指向别的版本，
-          # tawcroot/build.py 优先读它，版本不符就报 "needs NDK"。
-          echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$NDK_DIR" >> "$GITHUB_ENV"
-
       - name: Install toolchain deps
         run: |
           sudo apt-get update -qq
@@ -92,10 +83,14 @@ jobs:
             --tests "io.github.ccch1mneyyy.dsh_app.runtime.ManagedSkill*" \
             --tests "io.github.ccch1mneyyy.dsh_app.runtime.GuestSetupTest"
 
-      - name: Build runtime (arm64-v8a)
-        run: bash runtime/build-runtime.sh arm64-v8a
+      - name: Build standalone Droidspaces engine archive (optional)
+        if: ${{ inputs.build_engine == true }}
+        run: bash runtime/build-droidspaces-engine.sh arm64-v8a "$RUNNER_TEMP/droidspaces-engine"
 
-      - name: Build APK
+      - name: Generate slim Droidspaces runtime manifest (schema 3)
+        run: python3 runtime/build-droidspaces-manifest.py arm64-v8a
+
+      - name: Build slim Droidspaces APK
         run: |
           DSH_BETA_TOKEN_FILE= bash tooling/build-apk.sh -f arm64
 
@@ -106,6 +101,7 @@ jobs:
           out="$RUNNER_TEMP/work-only-apk"
           mkdir -p "$out"
           cp app/build/app/outputs/flutter-apk/app-arm64-release.apk "$out/app-arm64-release.apk"
+          ls -lh "$out/app-arm64-release.apk"
           signer=$(ls -1d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
           "$signer" verify --verbose --print-certs "$out/app-arm64-release.apk" > "$out/verified-signature.txt"
           printf '%s\n' "$GITHUB_SHA" > "$out/BUILD_COMMIT"
@@ -113,8 +109,17 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: dsh-go-droidspaces-arm64
+          name: dsh-go-droidspaces-slim-arm64
           path: ${{ runner.temp }}/work-only-apk/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.build_engine == true }}
+        with:
+          name: dsh-engine-arm64-v8a
+          path: ${{ runner.temp }}/droidspaces-engine/
           if-no-files-found: error
           compression-level: 0
           retention-days: 1

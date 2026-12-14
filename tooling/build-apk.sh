@@ -191,9 +191,30 @@ if ((beta)); then
     "$beta_file" >"$beta_json")
 fi
 
+# Detect schema-3 droidspaces-only bundles: no bundled rootfs and no libtawcroot.so needed.
+droidspaces_only=0
+if [[ $mode == release ]]; then
+  if python3 -I -c '
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+abis = {"arm64": "arm64-v8a", "x64": "x86_64"}
+modes = []
+for f in sys.argv[2:]:
+    p = root / "runtime" / "out" / abis[f] / "assets" / "runtime" / "manifest.json"
+    m = json.loads(p.read_text(encoding="utf-8"))
+    modes.append(m.get("schema") == 3 and m.get("runtimeMode") == "droidspaces")
+sys.exit(0 if modes and all(modes) else 1)
+' "$ROOT" "${flavors[@]}"; then
+    droidspaces_only=1
+  fi
+fi
+
 # libtawcroot.so for the tawcroot launch method (the default where available), from the pinned tawc commit.
-# Release builds must carry it; other builds go on without it (the option shows unavailable).
-if ! python3 -I "$ROOT/runtime/tawcroot/build.py"; then
+# Release builds with bundled rootfs must carry it; droidspaces-only builds omit it cleanly.
+if ((droidspaces_only)); then
+  rm -rf "$ROOT/runtime/out-tawcroot"
+  echo "build-apk: droidspaces-only runtime (schema 3); skipping libtawcroot.so" >&2
+elif ! python3 -I "$ROOT/runtime/tawcroot/build.py"; then
   [[ $mode == release ]] && die "tawcroot: libtawcroot.so did not build"
   rm -rf "$ROOT/runtime/out-tawcroot" # never package an older build's library
   echo "build-apk: building without libtawcroot.so; the tawcroot launch option will be unavailable" >&2

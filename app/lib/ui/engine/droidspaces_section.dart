@@ -23,6 +23,8 @@ class DroidspacesSection extends ConsumerStatefulWidget {
 class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
   bool _saving = false;
   bool _probing = false;
+  bool _importing = false;
+  bool _clearingLegacy = false;
   DroidspacesProbeResult? _probe;
 
   @override
@@ -33,6 +35,54 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
     final colors = DshColors.of(context);
     final stopped = !status.phase.isBusy && status.phase != RuntimePhase.running;
     final fallback = status.directEngineFallbackReason;
+    final busy = _saving || _importing || _clearingLegacy;
+
+    final configSummary = status.droidspacesUser.isEmpty
+        ? '${status.droidspacesContainerName} · root'
+        : '${status.droidspacesContainerName} · ${status.droidspacesUser}';
+
+    if (status.droidspacesOnly) {
+      return SettingsSection(
+        title: l10n.phoneDroidspacesSectionTitle,
+        children: [
+          InfoRow(label: l10n.phoneLaunchMethods, value: l10n.phoneDroidspacesOnlyBadge),
+          SettingsTile(
+            title: l10n.phoneDroidspacesContainerConfig,
+            subtitle: status.droidspacesWorkdir,
+            value: Text(configSummary),
+            onTap: stopped && !busy ? () => _editConfig(status) : null,
+          ),
+          SettingsTile(
+            title: _probing ? l10n.phoneDroidspacesProbing : l10n.phoneDroidspacesProbe,
+            subtitle: _probeSubtitle(l10n, droidspacesOnly: true),
+            trailing: _probing
+                ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : null,
+            onTap: _probing ? null : _runProbe,
+          ),
+          if (_probe case final probe?) _buildProbeDetails(context, probe, status, stopped, colors),
+          SettingsTile(
+            title: _importing ? l10n.phoneDroidspacesImportRunning : l10n.phoneDroidspacesImportEngine,
+            subtitle: stopped ? l10n.phoneDroidspacesImportEngineHint : l10n.phoneDirectStopFirst,
+            trailing: _importing
+                ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : null,
+            onTap: stopped && !busy ? _importEngine : null,
+          ),
+          if (status.legacyLocalRootfsMb > 0)
+            SettingsTile(
+              title: l10n.phoneDroidspacesClearLegacyTitle,
+              subtitle: stopped
+                  ? l10n.phoneDroidspacesClearLegacyHint(status.legacyLocalRootfsMb)
+                  : l10n.phoneDirectStopFirst,
+              trailing: _clearingLegacy
+                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : null,
+              onTap: stopped && !busy ? () => _clearLegacy(status.legacyLocalRootfsMb) : null,
+            ),
+        ],
+      );
+    }
 
     // 1. Droidspaces native container
     final dsFailed = fallback == 'droidspacesFailed';
@@ -110,10 +160,6 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
         ? l10n.phoneDirectSafeHint
         : l10n.phoneDirectHint;
 
-    final configSummary = status.droidspacesUser.isEmpty
-        ? '${status.droidspacesContainerName} · root'
-        : '${status.droidspacesContainerName} · ${status.droidspacesUser}';
-
     return SettingsSection(
       title: l10n.phoneLaunchMethods,
       children: [
@@ -131,7 +177,7 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
         ),
         SettingsTile(
           title: _probing ? l10n.phoneDroidspacesProbing : l10n.phoneDroidspacesProbe,
-          subtitle: _probeSubtitle(l10n),
+          subtitle: _probeSubtitle(l10n, droidspacesOnly: false),
           trailing: _probing
               ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
               : null,
@@ -166,12 +212,13 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
     );
   }
 
-  String? _probeSubtitle(L10n l10n) {
+  String? _probeSubtitle(L10n l10n, {required bool droidspacesOnly}) {
     final probe = _probe;
     if (probe == null) return null;
     if (probe.error != null && probe.error!.isNotEmpty) return probe.error;
     if (probe.containerRunning) {
-      return probe.engineDeployed ? l10n.phoneDroidspacesEngineReady : l10n.phoneDroidspacesEnginePending;
+      if (probe.engineDeployed) return l10n.phoneDroidspacesEngineReady;
+      return droidspacesOnly ? l10n.phoneDroidspacesEngineMissingSlim : l10n.phoneDroidspacesEnginePending;
     }
     return null;
   }
@@ -363,6 +410,65 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
       if (mounted) showBriefNotice(context, l10n.phoneDroidspacesConfigFailed);
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _importEngine() async {
+    final l10n = context.l10n;
+    final pathCtrl = TextEditingController(text: '/storage/emulated/0/Download/dsh-engine-arm64-v8a.tar.xz');
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.phoneDroidspacesImportEngine),
+        content: TextField(
+          controller: pathCtrl,
+          decoration: InputDecoration(labelText: l10n.phoneDroidspacesImportFieldPath),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.commonInstall)),
+        ],
+      ),
+    );
+    final archivePath = pathCtrl.text.trim();
+    pathCtrl.dispose();
+    if (confirmed != true || archivePath.isEmpty || !mounted) return;
+    setState(() => _importing = true);
+    try {
+      await ref.read(runtimeBridgeProvider).installDroidspacesEngine(archivePath);
+      if (mounted) {
+        showBriefNotice(context, l10n.phoneDroidspacesImportSuccess);
+        await _runProbe();
+      }
+    } catch (_) {
+      if (mounted) showBriefNotice(context, l10n.phoneDroidspacesImportFailed);
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
+  Future<void> _clearLegacy(int approxMb) async {
+    final l10n = context.l10n;
+    final ok = await showAppDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.phoneDroidspacesClearLegacyTitle),
+        content: Text(l10n.phoneDroidspacesClearLegacyConfirm),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.commonClear)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _clearingLegacy = true);
+    try {
+      final freed = await ref.read(runtimeBridgeProvider).clearLegacyLocalRootfs();
+      if (mounted) showBriefNotice(context, l10n.phoneDroidspacesClearLegacyDone(freed > 0 ? freed : approxMb));
+    } catch (_) {
+      if (mounted) showBriefNotice(context, l10n.phoneDirectChangeFailed);
+    } finally {
+      if (mounted) setState(() => _clearingLegacy = false);
     }
   }
 }

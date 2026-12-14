@@ -211,11 +211,11 @@ class EngineScreen extends ConsumerWidget {
                 ...engineCapabilityRows(l10n, ref.watch(runtimeCapabilitiesProvider).value),
               ],
             ),
-            // Host-side SAF directory sharing & rootfs maintenance mode (works even if rootfs won't boot).
-            const FileSharingSettings(),
+            // Host-side SAF directory sharing & rootfs maintenance mode (local rootfs builds only).
+            if (!status.droidspacesOnly) const FileSharingSettings(),
             // A way around a broken index, next to the other ways out of trouble.
-            if (!missing) const WorkspaceRecoverySettings(),
-            if (!missing)
+            if (!missing && !status.droidspacesOnly) const WorkspaceRecoverySettings(),
+            if (!missing && !status.droidspacesOnly)
               SettingsSection(
                 children: [
                   _ResetRow(enabled: !status.phase.isBusy && !status.rootMaintenanceEnabled),

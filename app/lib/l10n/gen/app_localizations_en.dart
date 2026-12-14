@@ -13539,6 +13539,46 @@ class L10nEn extends L10n {
   String get phoneLaunchMethods => 'Launch methods';
 
   @override
+  String get phoneDroidspacesOnlyBadge => 'Droidspaces only';
+
+  @override
+  String get phoneDroidspacesEngineMissingSlim => 'No DSH engine in container; tap “Import container engine” below';
+
+  @override
+  String get phoneDroidspacesImportEngine => 'Import container engine';
+
+  @override
+  String get phoneDroidspacesImportEngineHint => 'Install or upgrade container DSH from a .tar.xz / .tar.gz archive';
+
+  @override
+  String get phoneDroidspacesImportFieldPath => 'Archive path (host or container path)';
+
+  @override
+  String get phoneDroidspacesImportRunning => 'Importing container engine…';
+
+  @override
+  String get phoneDroidspacesImportSuccess => 'Container engine imported and activated';
+
+  @override
+  String get phoneDroidspacesImportFailed => 'Engine import failed; check container status and path';
+
+  @override
+  String get phoneDroidspacesClearLegacyTitle => 'Clear legacy bundled cache';
+
+  @override
+  String phoneDroidspacesClearLegacyHint(int mb) {
+    return 'Frees ~$mb MB (legacy read-only files only; container data stays intact)';
+  }
+
+  @override
+  String get phoneDroidspacesClearLegacyConfirm => 'Removes only legacy read-only files; container data stays intact.';
+
+  @override
+  String phoneDroidspacesClearLegacyDone(int mb) {
+    return 'Cleared legacy bundled cache (~$mb MB freed)';
+  }
+
+  @override
   String get phoneActualLaunchMode => 'Current launch';
 
   @override

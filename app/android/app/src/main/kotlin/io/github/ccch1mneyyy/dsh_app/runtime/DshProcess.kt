@@ -123,12 +123,38 @@ class DshProcess(
             }
             runCatching { dsMarkerFile.delete() }
         }
-        // Priority: droidspaces > chroot > tawcroot > Direct > PRoot; safe mode stays PRoot.
+        // Priority: droidspaces > chroot > tawcroot > Direct > PRoot; safe mode stays PRoot unless droidspacesOnly.
         val dsConfig = droidspacesConfig ?: DroidspacesRuntime.Config()
-        val droidspacesWanted = droidspacesEngine && !safe
+        val droidspacesWanted = manifest.droidspacesOnly || (droidspacesEngine && !safe)
         val droidspacesMissing = if (droidspacesWanted) DroidspacesRuntime.unavailable(dsConfig) else null
         val droidspacesNotRunning = if (droidspacesWanted && droidspacesMissing == null && !droidspacesFailed &&
             droidspacesProbe != null && !droidspacesProbe.containerRunning) DroidspacesRuntime.CONTAINER_NOT_RUNNING else null
+        if (manifest.droidspacesOnly) {
+            if (droidspacesMissing != null) {
+                throw IllegalStateException("当前 Droidspaces 配置不可用（$droidspacesMissing），请检查容器名称与路径")
+            }
+            if (droidspacesProbe != null && !droidspacesProbe.containerRunning) {
+                throw IllegalStateException(
+                    droidspacesProbe.error ?: "Droidspaces 容器「${dsConfig.effectiveContainerName}」未运行，请先启动容器",
+                )
+            }
+            startInDroidspaces(
+                dsConfig = dsConfig,
+                probe = droidspacesProbe,
+                runtimeVersion = runtimeVersion ?: manifest.runtimeVersion,
+                guestEnv = guestEnv,
+                safe = safe,
+                phone = phone,
+                searchOverlay = searchOverlay,
+                authOverlay = authOverlay,
+                speechOverlay = speechOverlay,
+                phoneStorage = phoneStorage,
+                agentsMdText = agentsMdText,
+                dsMarkerFile = dsMarkerFile,
+                onLaunchMethod = onLaunchMethod,
+            )
+            return
+        }
         val droidspacesReady = droidspacesWanted && !droidspacesFailed && droidspacesMissing == null && droidspacesNotRunning == null
         if (droidspacesReady) {
             startInDroidspaces(
@@ -136,6 +162,7 @@ class DshProcess(
                 probe = droidspacesProbe,
                 runtimeVersion = runtimeVersion ?: manifest.runtimeVersion,
                 guestEnv = guestEnv,
+                safe = false,
                 phone = phone,
                 searchOverlay = searchOverlay,
                 authOverlay = authOverlay,
@@ -382,6 +409,7 @@ class DshProcess(
         probe: DroidspacesRuntime.ProbeResult?,
         runtimeVersion: String,
         guestEnv: Map<String, String>,
+        safe: Boolean,
         phone: Boolean,
         searchOverlay: Boolean,
         authOverlay: Boolean,
@@ -419,15 +447,23 @@ class DshProcess(
             }
         }
 
-        DroidspacesRuntime.ensureEngineDeployed(
-            config = dsConfig,
-            rootfs = rootfs,
-            runtimeVersion = runtimeVersion,
-            alreadyDeployed = probe?.engineDeployed == true,
-            onLog = { listener.onLog(it, "system") },
-        )
+        if (manifest.droidspacesOnly) {
+            DroidspacesRuntime.verifyEngineInstalled(
+                config = dsConfig,
+                probe = probe,
+                onLog = { listener.onLog(it, "system") },
+            )
+        } else {
+            DroidspacesRuntime.ensureEngineDeployed(
+                config = dsConfig,
+                rootfs = rootfs,
+                runtimeVersion = runtimeVersion,
+                alreadyDeployed = probe?.engineDeployed == true,
+                onLog = { listener.onLog(it, "system") },
+            )
+        }
 
-        val patchPaths = buildList {
+        val patchPaths = if (safe) emptyList() else buildList {
             if (phone && File(rootfs, PhoneGuest.PATCH.removePrefix("/")).isFile) {
                 add(PhoneGuest.PATCH)
                 phoneMounted = true
@@ -448,6 +484,7 @@ class DshProcess(
             pidFile = pidFile,
             guestEnv = guestEnv,
             patchPaths = patchPaths,
+            safe = safe,
         )
 
         val renderedAgents = agentsMdText?.invoke()

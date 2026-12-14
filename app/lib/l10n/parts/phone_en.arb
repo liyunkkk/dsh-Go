@@ -493,6 +493,32 @@
   "phoneDroidspacesFieldBinary": "droidspaces binary path",
   "phoneDroidspacesFieldWorkdir": "Container working directory",
   "phoneLaunchMethods": "Launch methods",
+  "phoneDroidspacesOnlyBadge": "Droidspaces only",
+  "phoneDroidspacesEngineMissingSlim": "No DSH engine in container; tap “Import container engine” below",
+  "phoneDroidspacesImportEngine": "Import container engine",
+  "phoneDroidspacesImportEngineHint": "Install or upgrade container DSH from a .tar.xz / .tar.gz archive",
+  "phoneDroidspacesImportFieldPath": "Archive path (host or container path)",
+  "phoneDroidspacesImportRunning": "Importing container engine…",
+  "phoneDroidspacesImportSuccess": "Container engine imported and activated",
+  "phoneDroidspacesImportFailed": "Engine import failed; check container status and path",
+  "phoneDroidspacesClearLegacyTitle": "Clear legacy bundled cache",
+  "phoneDroidspacesClearLegacyHint": "Frees ~{mb} MB (legacy read-only files only; container data stays intact)",
+  "@phoneDroidspacesClearLegacyHint": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneDroidspacesClearLegacyConfirm": "Removes only legacy read-only files; container data stays intact.",
+  "phoneDroidspacesClearLegacyDone": "Cleared legacy bundled cache (~{mb} MB freed)",
+  "@phoneDroidspacesClearLegacyDone": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
   "phoneActualLaunchMode": "Current launch",
   "phoneLaunchNotObserved": "Not running",
   "phoneLastLaunchSelection": "Last launch",

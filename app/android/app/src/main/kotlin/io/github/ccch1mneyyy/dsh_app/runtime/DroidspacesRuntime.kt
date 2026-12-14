@@ -338,9 +338,11 @@ object DroidspacesRuntime {
         val probeScript = """
             echo "GUEST_UID=$(id -u 2>/dev/null || echo 0)"
             echo "GUEST_NETNS=$(readlink /proc/1/ns/net 2>/dev/null || readlink /proc/self/ns/net 2>/dev/null || true)"
-            if [ -f ${shellQuote("$RUNTIME_CURRENT/$VERSION_FILE")} ] && [ -x ${shellQuote("$RUNTIME_CURRENT/bin/dsh")} ] && [ -x ${shellQuote("$RUNTIME_CURRENT/opt/node/bin/node")} ]; then
+            if [ -x ${shellQuote("$RUNTIME_CURRENT/bin/dsh")} ] && [ -x ${shellQuote("$RUNTIME_CURRENT/opt/node/bin/node")} ]; then
+              echo "ENGINE_BIN_OK=1"
               echo "DEPLOYED_VER=$(head -n 1 ${shellQuote("$RUNTIME_CURRENT/$VERSION_FILE")} 2>/dev/null || true)"
             else
+              echo "ENGINE_BIN_OK=0"
               echo "DEPLOYED_VER="
             fi
         """.trimIndent()
@@ -427,6 +429,7 @@ object DroidspacesRuntime {
         var guestUid = 0
         var guestNetNs: String? = null
         var deployedVer: String? = null
+        var engineBinOk = false
         for (line in probeOut.lineSequence()) {
             when {
                 line.startsWith("GUEST_UID=") -> {
@@ -434,6 +437,9 @@ object DroidspacesRuntime {
                 }
                 line.startsWith("GUEST_NETNS=") -> {
                     guestNetNs = line.removePrefix("GUEST_NETNS=").trim().takeIf { it.isNotEmpty() }
+                }
+                line.startsWith("ENGINE_BIN_OK=") -> {
+                    engineBinOk = line.removePrefix("ENGINE_BIN_OK=").trim() == "1"
                 }
                 line.startsWith("DEPLOYED_VER=") -> {
                     deployedVer = line.removePrefix("DEPLOYED_VER=").trim().takeIf { it.isNotEmpty() }
@@ -447,7 +453,7 @@ object DroidspacesRuntime {
             else -> false
         }
         val expectedSanitized = expectedRuntimeVersion?.let { runCatching { sanitizeVersion(it) }.getOrNull() }
-        val engineDeployed = deployedVer != null && (expectedSanitized == null || deployedVer == expectedSanitized)
+        val engineDeployed = engineBinOk && (expectedSanitized == null || deployedVer == expectedSanitized)
 
         return ProbeResult(
             suAvailable = true,
@@ -548,6 +554,138 @@ object DroidspacesRuntime {
         }
         val elapsedMs = System.currentTimeMillis() - startedAt
         onLog?.invoke("[dsh-app] droidspaces: isolated engine $safeVer ready in ${elapsedMs}ms")
+    }
+
+    /**
+     * Verifies that a standalone DSH engine is already installed inside the container at
+     * `/opt/dsh-go-runtime/current` (used by slim schema-3 Droidspaces-only APKs).
+     */
+    fun verifyEngineInstalled(
+        config: Config,
+        probe: ProbeResult?,
+        onLog: ((String) -> Unit)? = null,
+    ) {
+        validateConfig(config)
+        if (probe?.engineDeployed == true) {
+            val ver = probe.deployedVersion ?: "current"
+            onLog?.invoke("[dsh-app] droidspaces: using container engine $ver in ${config.effectiveContainerName}")
+            return
+        }
+        val checkScript = """
+            if [ -x ${shellQuote("$RUNTIME_CURRENT/bin/dsh")} ] && [ -x ${shellQuote("$RUNTIME_CURRENT/opt/node/bin/node")} ]; then
+              echo "__DS_ENGINE_OK__=$(head -n 1 ${shellQuote("$RUNTIME_CURRENT/$VERSION_FILE")} 2>/dev/null || echo current)"
+            fi
+        """.trimIndent()
+        val (checkCode, checkOut) = runHostCommand(
+            buildDroidspacesCommand(config, listOf("/bin/sh", "-c", checkScript), asRoot = true),
+            timeoutSec = 10L,
+        )
+        val okLine = checkOut.lineSequence().firstOrNull { it.startsWith("__DS_ENGINE_OK__=") }
+        if (checkCode == 0 && okLine != null) {
+            val ver = okLine.removePrefix("__DS_ENGINE_OK__=").trim().ifEmpty { "current" }
+            onLog?.invoke("[dsh-app] droidspaces: using container engine $ver in ${config.effectiveContainerName}")
+            return
+        }
+        throw IOException(
+            "容器「${config.effectiveContainerName}」内尚未安装 DSH 引擎（缺少 $RUNTIME_CURRENT/bin/dsh），" +
+                "请在本机引擎页点击「导入容器引擎包」",
+        )
+    }
+
+    /**
+     * Installs or upgrades `/opt/dsh-go-runtime/current` inside the container from a standalone
+     * `dsh-engine-*.tar.xz` / `.tar.gz` / `.tar` archive. Reads directly from Android storage
+     * when readable, otherwise falls back to reading [archivePath] inside the container (e.g.
+     * `/storage/emulated/0/Download/dsh-engine-arm64-v8a.tar.xz`).
+     */
+    fun installEngineArchive(
+        config: Config,
+        archivePath: String,
+        fallbackVersion: String,
+        onLog: ((String) -> Unit)? = null,
+        timeoutSec: Long = 240L,
+    ) {
+        validateConfig(config)
+        val trimmed = archivePath.trim()
+        require(trimmed.startsWith("/") && !trimmed.contains("..") && !trimmed.contains('\u0000')) {
+            "引擎包路径必须为绝对路径：$trimmed"
+        }
+        val safeFallback = sanitizeVersion(fallbackVersion)
+        val tarFlag = when {
+            trimmed.endsWith(".tar.xz", ignoreCase = true) || trimmed.endsWith(".txz", ignoreCase = true) -> "-xJf"
+            trimmed.endsWith(".tar.gz", ignoreCase = true) || trimmed.endsWith(".tgz", ignoreCase = true) -> "-xzf"
+            trimmed.endsWith(".tar", ignoreCase = true) -> "-xf"
+            else -> "-xf"
+        }
+        val hostFile = File(trimmed)
+        val streamFromHost = hostFile.isFile && hostFile.canRead()
+        val unpackScript = buildArchiveInstallScript(
+            safeFallback = safeFallback,
+            tarFlag = tarFlag,
+            sourceArg = if (streamFromHost) "-" else trimmed,
+        )
+        onLog?.invoke("[dsh-app] droidspaces: installing standalone engine archive $trimmed into ${config.effectiveContainerName}")
+        val startedAt = System.currentTimeMillis()
+        val (code, output) = if (streamFromHost) {
+            val cmd = buildDroidspacesCommand(
+                config = config,
+                guestArgs = listOf("/bin/sh", "-c", unpackScript),
+                asRoot = true,
+                forwardStdin = true,
+            )
+            streamFileToCommand(cmd, hostFile, timeoutSec)
+        } else {
+            val cmd = buildDroidspacesCommand(
+                config = config,
+                guestArgs = listOf("/bin/sh", "-c", unpackScript),
+                asRoot = true,
+                forwardStdin = false,
+            )
+            runHostCommand(cmd, timeoutSec)
+        }
+        if (code != 0) {
+            throw IOException("导入容器引擎失败（exit $code）：${output.trim().take(240)}")
+        }
+        val elapsedMs = System.currentTimeMillis() - startedAt
+        onLog?.invoke("[dsh-app] droidspaces: standalone engine installed in ${elapsedMs}ms")
+    }
+
+    internal fun buildArchiveInstallScript(
+        safeFallback: String,
+        tarFlag: String,
+        sourceArg: String,
+    ): String {
+        val baseQ = shellQuote(RUNTIME_ROOT)
+        val fallbackQ = shellQuote(safeFallback)
+        val srcQ = if (sourceArg == "-") "-" else shellQuote(sourceArg)
+        val checkSrc = if (sourceArg == "-") "" else "[ -f $srcQ ] || { printf 'engine archive not found: %s\\n' $srcQ >&2; exit 10; }\n"
+        return """
+            set -e
+            BASE=$baseQ
+            STAGE="${'$'}BASE/.stage-import-${'$'}${'$'}"
+            rm -rf "${'$'}STAGE"
+            mkdir -p "${'$'}STAGE" "${'$'}BASE/releases"
+            ${checkSrc}tar $tarFlag $srcQ -C "${'$'}STAGE"
+            [ -x "${'$'}STAGE/opt/node/bin/node" ] || { echo "missing node binary in archive" >&2; rm -rf "${'$'}STAGE"; exit 11; }
+            [ -x "${'$'}STAGE/bin/dsh" ] || { echo "missing bin/dsh shim in archive" >&2; rm -rf "${'$'}STAGE"; exit 12; }
+            VER=""
+            if [ -f "${'$'}STAGE/$VERSION_FILE" ]; then
+              VER=$(head -n 1 "${'$'}STAGE/$VERSION_FILE" 2>/dev/null | tr -cd 'A-Za-z0-9._-' || true)
+            fi
+            if [ -z "${'$'}VER" ]; then
+              VER=$fallbackQ
+              printf '%s\n' "${'$'}VER" > "${'$'}STAGE/$VERSION_FILE"
+            fi
+            REL="${'$'}BASE/releases/${'$'}VER"
+            rm -rf "${'$'}REL"
+            mv "${'$'}STAGE" "${'$'}REL"
+            ln -sfn "releases/${'$'}VER" "${'$'}BASE/.current.tmp.${'$'}${'$'}"
+            mv -Tf "${'$'}BASE/.current.tmp.${'$'}${'$'}" "${'$'}BASE/current" 2>/dev/null || ln -sfn "releases/${'$'}VER" "${'$'}BASE/current"
+            for d in "${'$'}BASE/releases"/*; do
+              [ "${'$'}d" = "${'$'}REL" ] && continue
+              rm -rf "${'$'}d" 2>/dev/null || true
+            done
+        """.trimIndent()
     }
 
     internal fun buildDshShim(): String = """
@@ -730,6 +868,7 @@ object DroidspacesRuntime {
         pidFile: String,
         guestEnv: Map<String, String>,
         patchPaths: List<String>,
+        safe: Boolean = false,
     ): String {
         validateConfig(config)
         val guestHome = config.guestHomeDir
@@ -756,14 +895,23 @@ object DroidspacesRuntime {
             if (k == "DSH_HOME" || k == "HOME" || k == "PATH" || k == "DSH_GO_RUNTIME_ROOT") continue
             mergedEnv[k] = v
         }
+        if (safe) {
+            mergedEnv["DSH_HOME"] = "$dshHome/safe-home"
+            mergedEnv["DSH_APP_ORIGINAL_HOME"] = dshHome
+            mergedEnv["DSH_APP_SAFE_MODE"] = "1"
+        }
         mergedEnv["DSH_GO_INSTANCE_ID"] = instanceId
 
-        val patchArgs = buildList {
-            add("--patch")
-            add("$RUNTIME_CURRENT/$DSH_WEB_PATCH_REL")
-            for (p in patchPaths) {
+        val patchArgs = if (safe) {
+            listOf("--patch", "$RUNTIME_CURRENT/$DSH_WEB_PATCH_REL")
+        } else {
+            buildList {
                 add("--patch")
-                add(p)
+                add("$RUNTIME_CURRENT/$DSH_WEB_PATCH_REL")
+                for (p in patchPaths) {
+                    add("--patch")
+                    add(p)
+                }
             }
         }
 
@@ -771,7 +919,7 @@ object DroidspacesRuntime {
         sb.appendLine("#!/bin/sh")
         sb.appendLine("set -e")
         sb.appendLine("rm -f \"\$0\" 2>/dev/null || true")
-        sb.appendLine("mkdir -p ${shellQuote(dshHome)} ${shellQuote(workdir)}")
+        sb.appendLine("mkdir -p ${shellQuote(mergedEnv["DSH_HOME"] ?: dshHome)} ${shellQuote(workdir)}")
         sb.appendLine("cd ${shellQuote(workdir)}")
         for ((k, v) in mergedEnv) {
             if (k == "DSH_GO_INSTANCE_ID") continue
@@ -780,7 +928,14 @@ object DroidspacesRuntime {
         }
         val dshCmd = buildList {
             add("$RUNTIME_CURRENT/bin/dsh")
-            add("web")
+            if (safe) {
+                add("--profile")
+                add(SafeMode.PROFILE)
+                add("--from-default-profile")
+                add("web")
+            } else {
+                add("web")
+            }
             addAll(patchArgs)
             add("--host")
             add(hostBind)
@@ -1044,6 +1199,45 @@ object DroidspacesRuntime {
                 populate(writer)
                 writer.finish()
                 bos.flush()
+            }
+            val finished = proc.waitFor(timeoutSec, TimeUnit.SECONDS)
+            if (!finished) {
+                proc.destroyForcibly()
+                runCatching { proc.inputStream.close() }
+                reader.join(500)
+                return -1 to "command timed out (${timeoutSec}s)"
+            }
+            reader.join(1000)
+            return proc.exitValue() to out.toString()
+        } catch (t: Throwable) {
+            runCatching { proc.destroyForcibly() }
+            reader.join(500)
+            return -1 to (out.toString().ifBlank { t.message ?: t.javaClass.simpleName })
+        } finally {
+            runCatching { proc.inputStream.close() }
+            runCatching { proc.outputStream.close() }
+        }
+    }
+
+    private fun streamFileToCommand(
+        cmd: List<String>,
+        file: File,
+        timeoutSec: Long,
+    ): Pair<Int, String> {
+        val proc = ProcessBuilder(cmd).redirectErrorStream(true).start()
+        val out = StringBuilder()
+        val reader = startDrainThread(proc, out, "ds-file-reader")
+        try {
+            proc.outputStream.use { os ->
+                FileInputStream(file).use { fis ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = fis.read(buf)
+                        if (n < 0) break
+                        os.write(buf, 0, n)
+                    }
+                }
+                os.flush()
             }
             val finished = proc.waitFor(timeoutSec, TimeUnit.SECONDS)
             if (!finished) {

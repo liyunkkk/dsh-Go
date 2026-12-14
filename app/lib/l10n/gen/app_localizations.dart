@@ -23918,6 +23918,78 @@ abstract class L10n {
   /// **'启动方式'**
   String get phoneLaunchMethods;
 
+  /// No description provided for @phoneDroidspacesOnlyBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces 纯容器'**
+  String get phoneDroidspacesOnlyBadge;
+
+  /// No description provided for @phoneDroidspacesEngineMissingSlim.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器内尚未安装 DSH 引擎，请点击下方「导入容器引擎包」'**
+  String get phoneDroidspacesEngineMissingSlim;
+
+  /// No description provided for @phoneDroidspacesImportEngine.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入容器引擎包'**
+  String get phoneDroidspacesImportEngine;
+
+  /// No description provided for @phoneDroidspacesImportEngineHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'从本地 .tar.xz / .tar.gz 引擎包安装或升级容器内 DSH'**
+  String get phoneDroidspacesImportEngineHint;
+
+  /// No description provided for @phoneDroidspacesImportFieldPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'引擎包路径（宿主机或容器内路径）'**
+  String get phoneDroidspacesImportFieldPath;
+
+  /// No description provided for @phoneDroidspacesImportRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在导入容器引擎包…'**
+  String get phoneDroidspacesImportRunning;
+
+  /// No description provided for @phoneDroidspacesImportSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入并切换至新容器引擎'**
+  String get phoneDroidspacesImportSuccess;
+
+  /// No description provided for @phoneDroidspacesImportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入容器引擎失败，请检查容器状态和文件路径'**
+  String get phoneDroidspacesImportFailed;
+
+  /// No description provided for @phoneDroidspacesClearLegacyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理旧版内置容器缓存'**
+  String get phoneDroidspacesClearLegacyTitle;
+
+  /// No description provided for @phoneDroidspacesClearLegacyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'可释放约 {mb} MB（仅删旧版只读系统与引擎，不影响容器数据）'**
+  String phoneDroidspacesClearLegacyHint(int mb);
+
+  /// No description provided for @phoneDroidspacesClearLegacyConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅删除旧版内置容器的只读系统文件，不会触碰 Droidspaces 容器内的数据。是否继续？'**
+  String get phoneDroidspacesClearLegacyConfirm;
+
+  /// No description provided for @phoneDroidspacesClearLegacyDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已清理旧版内置容器缓存，释放约 {mb} MB'**
+  String phoneDroidspacesClearLegacyDone(int mb);
+
   /// No description provided for @phoneActualLaunchMode.
   ///
   /// In zh, this message translates to:

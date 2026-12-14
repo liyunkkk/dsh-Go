@@ -206,6 +206,8 @@ class RuntimeStatus {
     this.chrootEngineEnabled = false,
     this.chrootEngineAvailable = false,
     this.chrootEngineActive = false,
+    this.droidspacesOnly = false,
+    this.legacyLocalRootfsMb = 0,
     this.droidspacesEngineEnabled = false,
     this.droidspacesEngineAvailable = false,
     this.droidspacesEngineActive = false,
@@ -304,6 +306,12 @@ class RuntimeStatus {
   final bool chrootEngineAvailable;
   final bool chrootEngineActive;
 
+  /// True when this slim APK omits the bundled rootfs/proot and runs exclusively in Droidspaces.
+  final bool droidspacesOnly;
+
+  /// Approximate MB of legacy read-only local rootfs files left over from an earlier full-bundle APK.
+  final int legacyLocalRootfsMb;
+
   /// Optional Droidspaces native Linux container launch (off by default, mutually exclusive with Direct/tawcroot/chroot).
   final bool droidspacesEngineEnabled;
   final bool droidspacesEngineAvailable;
@@ -355,6 +363,7 @@ class RuntimeStatus {
     'chrootEngineEnabled': chrootEngineEnabled,
     'chrootEngineAvailable': chrootEngineAvailable,
     'chrootEngineActive': chrootEngineActive,
+    'droidspacesOnly': droidspacesOnly,
     'droidspacesEngineEnabled': droidspacesEngineEnabled,
     'droidspacesEngineAvailable': droidspacesEngineAvailable,
     'droidspacesEngineActive': droidspacesEngineActive,
@@ -421,6 +430,8 @@ class RuntimeStatus {
     chrootEngineEnabled: map['chrootEngineEnabled'] == true,
     chrootEngineAvailable: map['chrootEngineAvailable'] == true,
     chrootEngineActive: map['chrootEngineActive'] == true,
+    droidspacesOnly: map['droidspacesOnly'] == true,
+    legacyLocalRootfsMb: (map['legacyLocalRootfsMb'] as num?)?.toInt() ?? 0,
     droidspacesEngineEnabled: map['droidspacesEngineEnabled'] == true,
     droidspacesEngineAvailable: map['droidspacesEngineAvailable'] == true,
     droidspacesEngineActive: map['droidspacesEngineActive'] == true,
@@ -881,6 +892,14 @@ class RuntimeBridge {
     final map = await _methods.invokeMapMethod<Object?, Object?>('probeDroidspaces');
     return map == null ? const DroidspacesProbeResult() : DroidspacesProbeResult.fromMap(map);
   }
+
+  /// Installs or upgrades `/opt/dsh-go-runtime/current` from a local `.tar.xz`/`.tar.gz` archive.
+  Future<void> installDroidspacesEngine(String archivePath) =>
+      _methods.invokeMethod<void>('installDroidspacesEngine', {'archivePath': archivePath});
+
+  /// Deletes legacy read-only local rootfs files and returns approximate freed MB.
+  Future<int> clearLegacyLocalRootfs() async =>
+      (await _methods.invokeMethod<num>('clearLegacyLocalRootfs'))?.toInt() ?? 0;
 
   /// Output around the last failure, tokens masked.
   Future<List<String>> failureLog() async => (await _methods.invokeListMethod<String>('failureLog')) ?? const [];

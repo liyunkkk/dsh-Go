@@ -25,6 +25,8 @@ class _Bridge extends RuntimeBridge {
   final tawcCalls = <bool>[];
   final directCalls = <bool>[];
   final configCalls = <String?>[];
+  final importCalls = <String>[];
+  int clearLegacyCalls = 0;
   DroidspacesProbeResult probeResult = const DroidspacesProbeResult();
 
   @override
@@ -51,6 +53,15 @@ class _Bridge extends RuntimeBridge {
 
   @override
   Future<DroidspacesProbeResult> probeDroidspaces() async => probeResult;
+
+  @override
+  Future<void> installDroidspacesEngine(String archivePath) async => importCalls.add(archivePath);
+
+  @override
+  Future<int> clearLegacyLocalRootfs() async {
+    clearLegacyCalls++;
+    return 820;
+  }
 }
 
 void main() {
@@ -161,5 +172,43 @@ void main() {
     await tester.tap(find.text('debian (Debian 12)'));
     await tester.pumpAndSettle();
     expect(bridge.configCalls, ['debian']);
+  });
+
+  testWidgets('droidspacesOnly mode hides local switches and exposes engine import & legacy cache cleanup', (
+    tester,
+  ) async {
+    final l10n = lookupL10n(AppLocale.zhCN);
+    final bridge = _Bridge();
+    await show(
+      tester,
+      _Runtime(
+        const RuntimeStatus(
+          phase: RuntimePhase.installed,
+          droidspacesOnly: true,
+          legacyLocalRootfsMb: 820,
+          droidspacesEngineAvailable: true,
+          droidspacesEngineEnabled: true,
+          droidspacesContainerName: 'ubuntu',
+        ),
+      ),
+      bridge,
+    );
+
+    expect(find.text(l10n.phoneDroidspacesOnlyBadge), findsOneWidget);
+    expect(find.text(l10n.phoneChrootEngine), findsNothing);
+    expect(find.text(l10n.phoneTawcEngine), findsNothing);
+    expect(find.text(l10n.phoneDirectEngine), findsNothing);
+
+    await tester.tap(find.text(l10n.phoneDroidspacesImportEngine));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.commonInstall));
+    await tester.pumpAndSettle();
+    expect(bridge.importCalls, ['/storage/emulated/0/Download/dsh-engine-arm64-v8a.tar.xz']);
+
+    await tester.tap(find.text(l10n.phoneDroidspacesClearLegacyTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.commonClear));
+    await tester.pumpAndSettle();
+    expect(bridge.clearLegacyCalls, 1);
   });
 }

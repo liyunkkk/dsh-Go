@@ -43,13 +43,98 @@ class RuntimeInstaller(
 
     private val engineUpgrade = EngineUpgrade(baseDir, sync)
 
-    fun installedVersion(): String? =
-        if (!engineUpgrade.isPending() && rootfs.isDirectory && versionFile.isFile) versionFile.readText().trim().ifEmpty { null } else null
+    /** Ensures tiny staging directories and DSH-0.3 capability markers exist for Droidspaces overlays. */
+    internal fun ensureDroidspacesStagingDir() {
+        listOf(
+            "opt/dsh-app",
+            "var/lib/dsh-app/phone",
+            "root/.dsh",
+            "etc/dsh-app",
+            "opt/dsh/node_modules/@deepseek-ai/dsh-tool-registry-native",
+            "tmp",
+        ).forEach { File(rootfs, it).mkdirs() }
+        // PhoneGuest inspects these two tiny markers when generating phone.patch.yml.
+        val runtimeJson = File(rootfs, "etc/dsh-app/runtime.json")
+        if (!runtimeJson.isFile) {
+            runCatching { runtimeJson.writeText("""{"dshPatches":["dsh-mcp-client.diff"]}""" + "\n") }
+        }
+        val registryPkg = File(rootfs, "opt/dsh/node_modules/@deepseek-ai/dsh-tool-registry-native/package.json")
+        if (!registryPkg.isFile) {
+            runCatching { registryPkg.writeText("""{"name":"@deepseek-ai/dsh-tool-registry-native"}""" + "\n") }
+        }
+    }
 
-    fun isCurrent(): Boolean = installedVersion() == manifest.runtimeVersion
+    fun installedVersion(): String? {
+        if (manifest.droidspacesOnly) {
+            ensureDroidspacesStagingDir()
+            return manifest.runtimeVersion
+        }
+        return if (!engineUpgrade.isPending() && rootfs.isDirectory && versionFile.isFile) versionFile.readText().trim().ifEmpty { null } else null
+    }
+
+    fun isCurrent(): Boolean {
+        if (manifest.droidspacesOnly) {
+            ensureDroidspacesStagingDir()
+            return true
+        }
+        return installedVersion() == manifest.runtimeVersion
+    }
+
+    /** Approximate MB occupied by legacy read-only local rootfs trees (never counts user /root). */
+    fun legacyLocalRootfsMb(): Int {
+        if (!manifest.droidspacesOnly || !rootfs.isDirectory) return 0
+        val markers = listOf("usr", "opt/node/bin/node", "opt/dsh-go")
+        if (markers.none { File(rootfs, it).exists() }) return 0
+        var total = 0L
+        for (rel in LEGACY_ROOTFS_DIRS) {
+            total += dirBytesBounded(File(rootfs, rel))
+        }
+        for (extra in listOf(staging, File(baseDir, "rootfs.old"))) {
+            total += dirBytesBounded(extra)
+        }
+        return (total / (1024L * 1024L)).toInt()
+    }
+
+    /**
+     * Deletes only legacy read-only local Linux OS & bundled engine trees (`usr`, `lib`,
+     * `opt/node`, `opt/dsh`, etc.) after switching to the slim Droidspaces build.
+     * Preserves `rootfs/root`, `rootfs/opt/dsh-app`, `rootfs/var/lib/dsh-app/phone`, and logs.
+     */
+    fun clearLegacyLocalRootfs(): Int {
+        if (!manifest.droidspacesOnly || !rootfs.isDirectory) return 0
+        val beforeMb = legacyLocalRootfsMb()
+        for (rel in LEGACY_ROOTFS_DIRS) {
+            File(rootfs, rel).deleteRecursivelySafely()
+        }
+        versionFile.delete()
+        staging.deleteRecursivelySafely()
+        File(baseDir, "rootfs.old").deleteRecursivelySafely()
+        ensureDroidspacesStagingDir()
+        return beforeMb
+    }
+
+    private fun dirBytesBounded(root: File): Long {
+        if (!root.exists()) return 0L
+        var sum = 0L
+        val stack = ArrayDeque<File>()
+        stack.addLast(root)
+        while (stack.isNotEmpty()) {
+            val cur = stack.removeLast()
+            if (cur.isSymlink()) continue
+            if (cur.isDirectory) {
+                cur.listFiles()?.forEach { stack.addLast(it) }
+            } else {
+                sum += cur.length()
+            }
+        }
+        return sum
+    }
 
     /** A current runtime skips install(), but an interrupted final cleanup can still need this. */
-    fun cleanupCommittedUpgrade() = engineUpgrade.cleanupCommitted()
+    fun cleanupCommittedUpgrade() {
+        if (manifest.droidspacesOnly) return
+        engineUpgrade.cleanupCommitted()
+    }
 
     /**
      * Extracts the bundled rootfs; [onProgress] gets (compressedBytesRead, totalCompressedBytes).
@@ -57,6 +142,11 @@ class RuntimeInstaller(
      * whatever cannot and installs anyway.
      */
     fun install(dropKept: Boolean = false, onProgress: (Long, Long) -> Unit) {
+        if (manifest.droidspacesOnly) {
+            ensureDroidspacesStagingDir()
+            onProgress(1L, 1L)
+            return
+        }
         // A reset killed halfway finishes first, so what it keeps is in runtime-keep for the restore.
         settleReset(baseDir, retiredDir, keepDir, dropKept, sync)
         baseDir.mkdirs()
@@ -170,6 +260,16 @@ class RuntimeInstaller(
         context.assets.openFd(path).use { it.length }
     } catch (_: Exception) {
         -1L // compressed asset; fall back to the manifest
+    }
+
+    companion object {
+        private val LEGACY_ROOTFS_DIRS = listOf(
+            "bin", "boot", "dev", "home", "lib", "lib64", "media", "mnt",
+            "opt/node", "opt/dsh", "opt/dsh-go",
+            "proc", "run", "sbin", "srv", "sys", "usr",
+            "var/cache", "var/lib/apt", "var/lib/dpkg", "var/log",
+            "etc/apt", "etc/alternatives", "etc/dsh-app", "etc/ssl",
+        )
     }
 }
 

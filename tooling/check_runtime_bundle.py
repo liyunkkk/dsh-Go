@@ -48,8 +48,25 @@ def check_bundle(flavor):
     if manifest.get("runtimeFlavor") != "work-only":
         raise ValueError(f"{manifest_path}: expected a work-only runtime; rebuild the bundled engine")
     schema = manifest.get("schema", 1)
-    if type(schema) is not int or schema not in (1, 2):
+    if type(schema) is not int or schema not in (1, 2, 3):
         raise ValueError(f"{manifest_path}: unsupported runtime schema {schema!r}")
+    if schema == 3:
+        if manifest.get("runtimeMode") != "droidspaces":
+            raise ValueError(f"{manifest_path}: schema 3 requires runtimeMode='droidspaces'")
+        if any(key in manifest for key in ("rootfs", "rootfsSha256", "rootfsFormat", "layers")):
+            raise ValueError(f"{manifest_path}: schema 3 must not contain bundled rootfs or layers")
+        jni = manifest.get("jniLibs", {})
+        if not isinstance(jni, dict) or jni:
+            raise ValueError(f"{manifest_path}: schema 3 must not declare jniLibs")
+        stray_archives = sorted(p.name for p in assets.glob("*.tar.*"))
+        if stray_archives:
+            raise ValueError(f"{manifest_path}: schema 3 must not bundle archives: {', '.join(stray_archives)}")
+        jni_dir = bundle / "jniLibs" / abi
+        stray_jni = sorted(p.name for p in jni_dir.glob("*.so")) if jni_dir.is_dir() else []
+        if stray_jni:
+            raise ValueError(f"{manifest_path}: schema 3 must not bundle JNI libraries: {', '.join(stray_jni)}")
+        print(f"runtime verified: {flavor} ({abi}), schema 3 (droidspaces-only, 0 bundled archives)")
+        return
     if schema == 1:
         if "layers" in manifest:
             raise ValueError(f"{manifest_path}: schema 1 must not contain layers")

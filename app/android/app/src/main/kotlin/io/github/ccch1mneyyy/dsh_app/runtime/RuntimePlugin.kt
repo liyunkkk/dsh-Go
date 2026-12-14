@@ -268,6 +268,21 @@ class RuntimePlugin :
                 }
             }
             "probeDroidspaces" -> controller.probeDroidspaces { result.success(it) }
+            "installDroidspacesEngine" -> {
+                val archivePath = call.argument<String>("archivePath")?.trim().orEmpty()
+                if (archivePath.isEmpty()) {
+                    result.error("droidspaces_engine_invalid", "archivePath is required", null)
+                } else {
+                    controller.installDroidspacesEngine(archivePath) { error ->
+                        if (error == null) result.success(null)
+                        else result.error("droidspaces_engine_install_failed", error.message, null)
+                    }
+                }
+            }
+            "clearLegacyLocalRootfs" -> controller.clearLegacyLocalRootfs { freedMb, error ->
+                if (error == null) result.success(freedMb)
+                else result.error("legacy_rootfs_clear_failed", error.message, null)
+            }
             "failureLog" -> result.success(controller.failureLog())
             "batteryExempt" -> {
                 val pm = appContext.getSystemService(Context.POWER_SERVICE) as PowerManager

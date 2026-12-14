@@ -228,4 +228,63 @@ class DroidspacesRuntimeTest {
             dstRoot.deleteRecursively()
         }
     }
+
+    @Test
+    fun schema3ManifestParsesDroidspacesOnlyAndRejectsLegacyFields() {
+        val raw = org.json.JSONObject(
+            """
+            {
+              "schema": 3,
+              "runtimeFlavor": "work-only",
+              "runtimeMode": "droidspaces",
+              "abi": "arm64-v8a",
+              "runtimeVersion": "r16-work-dsh0.3.0-rc.1-node24.22.3-droidspaces",
+              "dshVersion": "0.3.0-rc.1",
+              "nodeVersion": "24.22.3",
+              "jniLibs": {},
+              "launch": {"argv": [], "env": {}}
+            }
+            """.trimIndent(),
+        )
+        val manifest = RuntimeManifest.fromJson(raw)
+        assertTrue(manifest.droidspacesOnly)
+        assertTrue(manifest.archives.isEmpty())
+        assertTrue(manifest.archivesForInstall(false).isEmpty())
+        assertEquals("0.3.0-rc.1", manifest.dshVersion)
+
+        val bad = org.json.JSONObject(raw.toString()).put("rootfs", "rootfs-arm64-v8a.tar.xz")
+        var blocked = false
+        try {
+            RuntimeManifest.fromJson(bad)
+        } catch (_: RuntimeUpgradeBlocked) {
+            blocked = true
+        }
+        assertTrue("schema 3 with rootfs must be rejected", blocked)
+    }
+
+    @Test
+    fun buildLaunchScriptSupportsSafeModeAndArchiveInstallScriptHandlesStdinOrPath() {
+        val cfg = DroidspacesRuntime.Config(containerName = "ubuntu", user = "", workdir = "/root/workspace")
+        val safeScript = DroidspacesRuntime.buildLaunchScript(
+            config = cfg,
+            hostBind = "127.0.0.1",
+            port = 3080,
+            instanceId = "abcdef0123456789",
+            pidFile = "/tmp/dsh-go-web-abcdef0123456789.pid",
+            guestEnv = emptyMap(),
+            patchPaths = listOf("/opt/dsh-app/phone/phone.patch.yml"),
+            safe = true,
+        )
+        assertTrue(safeScript.contains("export DSH_APP_SAFE_MODE='1'"))
+        assertTrue(safeScript.contains("'--profile' 'dsh-app-safe' '--from-default-profile' 'web'"))
+        assertFalse(safeScript.contains("phone.patch.yml"))
+
+        val stdinInstall = DroidspacesRuntime.buildArchiveInstallScript("r16-custom", "-xJf", "-")
+        assertTrue(stdinInstall.contains("tar -xJf - -C"))
+        assertFalse(stdinInstall.contains("engine archive not found"))
+
+        val pathInstall = DroidspacesRuntime.buildArchiveInstallScript("r16-custom", "-xzf", "/sdcard/Download/dsh-engine.tar.gz")
+        assertTrue(pathInstall.contains("tar -xzf '/sdcard/Download/dsh-engine.tar.gz' -C"))
+        assertTrue(pathInstall.contains("engine archive not found"))
+    }
 }

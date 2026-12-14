@@ -17,7 +17,7 @@ data class RuntimeArchive(
 data class RuntimeManifest(
     val runtimeVersion: String,
     val abi: String,
-    /** Legacy rootfs, or base followed by engine. Upgrades only need the final archive. */
+    /** Legacy rootfs, or base followed by engine. Empty for schema 3 (droidspaces-only). */
     val archives: List<RuntimeArchive>,
     val dshVersion: String,
     val nodeVersion: String,
@@ -25,9 +25,11 @@ data class RuntimeManifest(
     val launchArgv: List<String>,
     val launchEnv: Map<String, String>,
     val raw: JSONObject,
+    /** True when this APK omits the bundled rootfs/proot and runs exclusively in Droidspaces. */
+    val droidspacesOnly: Boolean = false,
 ) {
     fun archivesForInstall(hasRootfs: Boolean): List<RuntimeArchive> =
-        if (hasRootfs) archives.takeLast(1) else archives
+        if (droidspacesOnly) emptyList() else if (hasRootfs) archives.takeLast(1) else archives
 
     companion object {
         const val ASSET_DIR = "runtime"
@@ -64,6 +66,12 @@ data class RuntimeManifest(
                 } catch (_: Exception) {
                     throw RuntimeUpgradeBlocked("manifest")
                 }
+                3 -> {
+                    if (json.has("rootfs") || json.has("layers") || json.optString("runtimeMode") != "droidspaces") {
+                        throw RuntimeUpgradeBlocked("manifest")
+                    }
+                    emptyList()
+                }
                 else -> throw RuntimeUpgradeBlocked("manifest")
             }
             val launch = json.optJSONObject("launch") ?: JSONObject()
@@ -80,6 +88,7 @@ data class RuntimeManifest(
                 launchArgv = argv,
                 launchEnv = env,
                 raw = json,
+                droidspacesOnly = schema == 3,
             )
         }
     }
