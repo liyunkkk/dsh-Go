@@ -692,6 +692,18 @@ object DroidspacesRuntime {
         #!/bin/sh
         CUR=$(readlink -f $RUNTIME_CURRENT 2>/dev/null || echo $RUNTIME_CURRENT)
         if [ "${'$'}1" = web ]; then
+          if [ -z "${'$'}{NODE_COMPILE_CACHE:-}" ]; then
+            CC_DIR="/var/cache/dsh-node-compile-cache"
+            if mkdir -p "${'$'}CC_DIR" 2>/dev/null && [ -w "${'$'}CC_DIR" ]; then
+              export NODE_COMPILE_CACHE="${'$'}CC_DIR"
+            elif [ -n "${'$'}{HOME:-}" ]; then
+              CC_DIR="${'$'}HOME/.cache/dsh-node-compile-cache"
+              mkdir -p "${'$'}CC_DIR" 2>/dev/null && [ -w "${'$'}CC_DIR" ] && export NODE_COMPILE_CACHE="${'$'}CC_DIR"
+            fi
+          fi
+          TARGET="${'$'}${'$'}"
+          BIG=""
+          ALL=""
           if command -v taskset >/dev/null 2>&1; then
             MIN_F=""
             for f in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/cpuinfo_max_freq; do
@@ -699,8 +711,6 @@ object DroidspacesRuntime {
               v=$(cat "${'$'}f" 2>/dev/null) || continue
               [ -z "${'$'}MIN_F" ] || [ "${'$'}v" -lt "${'$'}MIN_F" ] && MIN_F="${'$'}v"
             done
-            BIG=""
-            ALL=""
             for f in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/cpuinfo_max_freq; do
               [ -r "${'$'}f" ] || continue
               d=${'$'}{f%/cpufreq/cpuinfo_max_freq}
@@ -709,19 +719,27 @@ object DroidspacesRuntime {
               v=$(cat "${'$'}f" 2>/dev/null) || continue
               [ "${'$'}v" -gt "${'$'}MIN_F" ] && BIG="${'$'}{BIG:+${'$'}BIG,}${'$'}c"
             done
-            if [ -n "${'$'}BIG" ] && [ -n "${'$'}ALL" ]; then
-              taskset -pc "${'$'}BIG" "${'$'}${'$'}" >/dev/null 2>&1 || true
-              renice -n -5 -p "${'$'}${'$'}" >/dev/null 2>&1 || true
-              (
-                sleep 8
-                taskset -apc "${'$'}ALL" "${'$'}${'$'}" >/dev/null 2>&1 || true
-                renice -n 0 -p "${'$'}${'$'}" >/dev/null 2>&1 || true
-                for cp in $(pgrep -P "${'$'}${'$'}" 2>/dev/null || true); do
-                  taskset -apc "${'$'}ALL" "${'$'}cp" >/dev/null 2>&1 || true
-                  renice -n 0 -p "${'$'}cp" >/dev/null 2>&1 || true
-                done
-              ) </dev/null >/dev/null 2>&1 &
-            fi
+          fi
+          BOOSTED=0
+          if [ -n "${'$'}BIG" ] && [ -n "${'$'}ALL" ]; then
+            taskset -pc "${'$'}BIG" "${'$'}TARGET" >/dev/null 2>&1 && BOOSTED=1 || true
+            renice -n -5 -p "${'$'}TARGET" >/dev/null 2>&1 || true
+          fi
+          if command -v uclampset >/dev/null 2>&1; then
+            uclampset -m 1024 -p "${'$'}TARGET" >/dev/null 2>&1 && BOOSTED=1 || true
+          fi
+          if [ "${'$'}BOOSTED" = 1 ]; then
+            ( (
+              sleep 8
+              [ -n "${'$'}ALL" ] && taskset -apc "${'$'}ALL" "${'$'}TARGET" >/dev/null 2>&1 || true
+              command -v uclampset >/dev/null 2>&1 && uclampset -m 0 -p "${'$'}TARGET" >/dev/null 2>&1 || true
+              renice -n 0 -p "${'$'}TARGET" >/dev/null 2>&1 || true
+              for cp in $(pgrep -P "${'$'}TARGET" 2>/dev/null || true); do
+                [ -n "${'$'}ALL" ] && taskset -apc "${'$'}ALL" "${'$'}cp" >/dev/null 2>&1 || true
+                command -v uclampset >/dev/null 2>&1 && uclampset -m 0 -p "${'$'}cp" >/dev/null 2>&1 || true
+                renice -n 0 -p "${'$'}cp" >/dev/null 2>&1 || true
+              done
+            ) </dev/null >/dev/null 2>&1 & )
           fi
           exec "${'$'}CUR/opt/node/bin/node" --import="${'$'}CUR/opt/dsh-go/boot-cache.mjs" "${'$'}CUR/opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js" "${'$'}@"
         fi
@@ -769,6 +787,7 @@ object DroidspacesRuntime {
         phoneStorage: Boolean,
         launchScriptPath: String? = null,
         launchScriptContent: String? = null,
+        staleMarker: ActiveMarker? = null,
         timeoutSec: Long = 20L,
     ) {
         validateConfig(config)
@@ -828,8 +847,32 @@ object DroidspacesRuntime {
             """.trimIndent()
         } else ""
 
+        val staleCleanup = if (staleMarker != null) {
+            val staleMarkerQ = shellQuote("DSH_GO_INSTANCE_ID=${staleMarker.instanceId}")
+            val stalePidQ = shellQuote(staleMarker.pidFile)
+            val staleScriptClean = if (staleMarker.launchScriptPath.isNotEmpty()) {
+                "rm -f ${shellQuote(staleMarker.launchScriptPath)} 2>/dev/null || true"
+            } else ""
+            """
+            if [ -f $stalePidQ ]; then
+              STALE_PID=$(cat $stalePidQ 2>/dev/null || true)
+              [ -n "${'$'}STALE_PID" ] && kill -KILL "${'$'}STALE_PID" 2>/dev/null || true
+              rm -f $stalePidQ 2>/dev/null || true
+              for d in /proc/[0-9]*; do
+                p="${'$'}{d#/proc/}"
+                [ -r "/proc/${'$'}p/environ" ] || continue
+                if tr '\0' '\n' < "/proc/${'$'}p/environ" 2>/dev/null | grep -Fx $staleMarkerQ >/dev/null 2>&1; then
+                  kill -KILL "${'$'}p" 2>/dev/null || true
+                fi
+              done
+            fi
+            $staleScriptClean
+            """.trimIndent()
+        } else ""
+
         val script = """
             set -e
+            $staleCleanup
             STAGE="/tmp/.dsh-go-sync-${'$'}${'$'}"
             rm -rf "${'$'}STAGE"
             mkdir -p "${'$'}STAGE" ${shellQuote(dshHome)} ${shellQuote(workdir)} /opt/dsh-app /var/lib/dsh-app/phone

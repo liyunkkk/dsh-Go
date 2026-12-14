@@ -218,6 +218,11 @@ if (isMainThread && process.argv[2] === 'web' && process.env.DSH_GO_BOOT_CACHE !
     const selfPath = new URL(import.meta.url).pathname;
     if (!root && selfPath.startsWith('/opt/dsh-go-runtime/')) {
       roots = ['/opt/dsh-go-runtime/', ...ROOTS];
+      const dshHome = process.env.DSH_HOME;
+      if (dshHome && dshHome.startsWith('/')) {
+        const cleanHome = dshHome.replace(/\/+$/, '');
+        roots.push(`${cleanHome}/profiles/web/node_modules/`);
+      }
     }
     install({ roots });
   } catch {

@@ -108,27 +108,39 @@ class DshProcess(
      */
     fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, chrootEngine: Boolean = false, chrootFailed: Boolean = false, droidspacesEngine: Boolean = false, droidspacesFailed: Boolean = false, droidspacesConfig: DroidspacesRuntime.Config? = null, droidspacesProbe: DroidspacesRuntime.ProbeResult? = null, runtimeVersion: String? = null, phoneStorage: Boolean = false, agentsMdText: (() -> String)? = null, onLaunchMethod: ((Boolean) -> Unit)? = null) {
         check(process == null) { "already started" }
-        // Clean up any orphaned Droidspaces instance from a previous sudden app kill.
-        val dsMarkerFile = DroidspacesRuntime.markerFile(rootfs)
-        if (dsMarkerFile.exists()) {
-            val stale = runCatching { DroidspacesRuntime.ActiveMarker.parse(dsMarkerFile.readText()) }.getOrNull()
-            if (stale != null) {
-                DroidspacesRuntime.signalInstance(
-                    config = stale.toConfig(),
-                    instanceId = stale.instanceId,
-                    pidFile = stale.pidFile,
-                    signal = "KILL",
-                    launchScriptPath = stale.launchScriptPath,
-                )
-            }
-            runCatching { dsMarkerFile.delete() }
-        }
         // Priority: droidspaces > chroot > tawcroot > Direct > PRoot; safe mode stays PRoot unless droidspacesOnly.
         val dsConfig = droidspacesConfig ?: DroidspacesRuntime.Config()
         val droidspacesWanted = manifest.droidspacesOnly || (droidspacesEngine && !safe)
         val droidspacesMissing = if (droidspacesWanted) DroidspacesRuntime.unavailable(dsConfig) else null
         val droidspacesNotRunning = if (droidspacesWanted && droidspacesMissing == null && !droidspacesFailed &&
             droidspacesProbe != null && !droidspacesProbe.containerRunning) DroidspacesRuntime.CONTAINER_NOT_RUNNING else null
+        val willUseDroidspaces = droidspacesWanted && droidspacesMissing == null &&
+            (manifest.droidspacesOnly || (!droidspacesFailed && droidspacesNotRunning == null))
+        // Clean up any orphaned Droidspaces instance from a previous sudden app kill.
+        // If launching into the same Droidspaces container, defer cleanup into syncLaunchFiles()
+        // so we save one full `su -c droidspaces` round-trip (~150-200ms).
+        val dsMarkerFile = DroidspacesRuntime.markerFile(rootfs)
+        var deferredStaleMarker: DroidspacesRuntime.ActiveMarker? = null
+        if (dsMarkerFile.exists()) {
+            val stale = runCatching { DroidspacesRuntime.ActiveMarker.parse(dsMarkerFile.readText()) }.getOrNull()
+            if (stale != null) {
+                val sameContainer = willUseDroidspaces &&
+                    stale.containerName == dsConfig.effectiveContainerName &&
+                    stale.binaryPath == dsConfig.effectiveBinaryPath
+                if (sameContainer) {
+                    deferredStaleMarker = stale
+                } else {
+                    DroidspacesRuntime.signalInstance(
+                        config = stale.toConfig(),
+                        instanceId = stale.instanceId,
+                        pidFile = stale.pidFile,
+                        signal = "KILL",
+                        launchScriptPath = stale.launchScriptPath,
+                    )
+                }
+            }
+            runCatching { dsMarkerFile.delete() }
+        }
         if (manifest.droidspacesOnly) {
             if (droidspacesMissing != null) {
                 throw IllegalStateException("当前 Droidspaces 配置不可用（$droidspacesMissing），请检查容器名称与路径")
@@ -151,6 +163,7 @@ class DshProcess(
                 phoneStorage = phoneStorage,
                 agentsMdText = agentsMdText,
                 dsMarkerFile = dsMarkerFile,
+                staleMarker = deferredStaleMarker,
                 onLaunchMethod = onLaunchMethod,
             )
             return
@@ -170,6 +183,7 @@ class DshProcess(
                 phoneStorage = phoneStorage,
                 agentsMdText = agentsMdText,
                 dsMarkerFile = dsMarkerFile,
+                staleMarker = deferredStaleMarker,
                 onLaunchMethod = onLaunchMethod,
             )
             return
@@ -417,6 +431,7 @@ class DshProcess(
         phoneStorage: Boolean,
         agentsMdText: (() -> String)?,
         dsMarkerFile: File,
+        staleMarker: DroidspacesRuntime.ActiveMarker? = null,
         onLaunchMethod: ((Boolean) -> Unit)?,
     ) {
         droidspaces = true
@@ -496,6 +511,7 @@ class DshProcess(
             phoneStorage = phoneStorage,
             launchScriptPath = launchScriptPath,
             launchScriptContent = launchScript,
+            staleMarker = staleMarker,
         )
 
         val hostCmd = DroidspacesRuntime.buildDroidspacesCommand(
