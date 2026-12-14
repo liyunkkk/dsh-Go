@@ -46,6 +46,10 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
   AppAccent? _accent;
   bool? _english;
   bool? _glassBlur;
+  GlassMaterialStyle? _glassStyle;
+  double? _glassTransparency;
+  bool? _liquidDispersion;
+  double? _liquidIntensity;
   bool? _instantPages;
   bool? _fluid;
   ThemePack? _themePack;
@@ -127,6 +131,10 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
     AppAccent accent,
     bool english,
     bool glassBlur,
+    GlassMaterialStyle glassStyle,
+    double glassTransparency,
+    bool liquidDispersion,
+    double liquidIntensity,
     bool instantPages,
     bool fluid,
     ThemePack? themePack,
@@ -137,6 +145,10 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
         accent != _accent ||
         english != _english ||
         glassBlur != _glassBlur ||
+        glassStyle != _glassStyle ||
+        glassTransparency != _glassTransparency ||
+        liquidDispersion != _liquidDispersion ||
+        liquidIntensity != _liquidIntensity ||
         instantPages != _instantPages ||
         fluid != _fluid ||
         themePack != _themePack ||
@@ -145,6 +157,10 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
       _accent = accent;
       _english = english;
       _glassBlur = glassBlur;
+      _glassStyle = glassStyle;
+      _glassTransparency = glassTransparency;
+      _liquidDispersion = liquidDispersion;
+      _liquidIntensity = liquidIntensity;
       _instantPages = instantPages;
       _fluid = fluid;
       _themePack = themePack;
@@ -161,6 +177,10 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
         accent: accent,
         glyphLocale: glyphs,
         glassBlur: glassBlur,
+        glassStyle: glassStyle,
+        glassTransparency: glassTransparency,
+        liquidDispersion: liquidDispersion,
+        liquidIntensity: liquidIntensity,
         instantPages: instantPages,
         fluid: fluid,
         themePack: themePack,
@@ -171,6 +191,10 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
         accent: accent,
         glyphLocale: glyphs,
         glassBlur: glassBlur,
+        glassStyle: glassStyle,
+        glassTransparency: glassTransparency,
+        liquidDispersion: liquidDispersion,
+        liquidIntensity: liquidIntensity,
         instantPages: instantPages,
         fluid: fluid,
         themePack: themePack,
@@ -249,6 +273,10 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
       ref.watch(accentProvider),
       locale.languageCode == 'en',
       performance.blur,
+      appearance.glassStyle,
+      appearance.glassTransparency,
+      appearance.liquidDispersion,
+      appearance.liquidIntensity,
       reduced,
       fluid,
       ref.watch(activeThemePackProvider),

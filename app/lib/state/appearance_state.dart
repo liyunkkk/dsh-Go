@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/l10n.dart';
 import '../themes/accent.dart';
+import '../themes/surfaces.dart' show GlassMaterialStyle;
 import '../themes/theme_library.dart';
 import '../themes/theme_pack.dart';
 
@@ -30,6 +31,11 @@ class AppearanceSettings {
     this.presetId = 'mist',
     this.customColor = defaultCustom,
     this.themePackId,
+    this.glassStyle = GlassMaterialStyle.liquid,
+    this.glassTransparency = 1.0,
+    this.liquidDispersion = false,
+    this.liquidIntensity = 0.7,
+    this.prismAurora = true,
     this.loaded = false,
   });
 
@@ -43,6 +49,22 @@ class AppearanceSettings {
 
   /// 当前启用的主题包 ID(内置如 `paper` 或已安装如 `user-xxx`);null 表示默认玻璃主题。
   final String? themePackId;
+
+  /// 玻璃光学材质模式（液态玻璃 / 柔雾磨砂 / 纯色省电）。
+  final GlassMaterialStyle glassStyle;
+
+  /// 玻璃通透度（0.0 = 浓雾，1.0 = 极透水晶）。
+  final double glassTransparency;
+
+  /// 液态玻璃边缘 7 段棱镜色散开关。
+  final bool liquidDispersion;
+
+  /// 液态玻璃折射与高光强度倍率（0.4..1.6）。
+  final double liquidIntensity;
+
+  /// 无壁纸主页内置 Prism Aurora 流动地平线体积极光与半调点阵波浪背景。
+  final bool prismAurora;
+
   final bool loaded;
 
   /// 自定义色的初值:一抹灰调的苔绿(色相 140°),第一次打开时和六套预设
@@ -55,12 +77,22 @@ class AppearanceSettings {
     int? customColor,
     String? themePackId,
     bool clearThemePack = false,
+    GlassMaterialStyle? glassStyle,
+    double? glassTransparency,
+    bool? liquidDispersion,
+    double? liquidIntensity,
+    bool? prismAurora,
     bool? loaded,
   }) => AppearanceSettings(
     source: source ?? this.source,
     presetId: presetId ?? this.presetId,
     customColor: customColor ?? this.customColor,
     themePackId: clearThemePack ? null : (themePackId ?? this.themePackId),
+    glassStyle: glassStyle ?? this.glassStyle,
+    glassTransparency: glassTransparency ?? this.glassTransparency,
+    liquidDispersion: liquidDispersion ?? this.liquidDispersion,
+    liquidIntensity: liquidIntensity ?? this.liquidIntensity,
+    prismAurora: prismAurora ?? this.prismAurora,
     loaded: loaded ?? this.loaded,
   );
 }
@@ -70,6 +102,11 @@ class AppearanceController extends Notifier<AppearanceSettings> {
   static const _presetKey = 'appearance.preset';
   static const _customKey = 'appearance.custom_color';
   static const _themePackKey = 'appearance.theme_pack';
+  static const _glassStyleKey = 'appearance.glass_style';
+  static const _glassTransparencyKey = 'appearance.glass_transparency';
+  static const _liquidDispersionKey = 'appearance.liquid_dispersion';
+  static const _liquidIntensityKey = 'appearance.liquid_intensity';
+  static const _prismAuroraKey = 'appearance.prism_aurora';
 
   /// 当前配色的浅色主色(ARGB),给原生通知的强调色读
   /// (`DynamicColorPlugin.kt` 的 `ThemeAccent`)。
@@ -92,6 +129,11 @@ class AppearanceController extends Notifier<AppearanceSettings> {
         presetId: AppAccent.preset(prefs.getString(_presetKey)).id,
         customColor: prefs.getInt(_customKey) ?? AppearanceSettings.defaultCustom,
         themePackId: prefs.getString(_themePackKey),
+        glassStyle: GlassMaterialStyle.parse(prefs.getString(_glassStyleKey)),
+        glassTransparency: (prefs.getDouble(_glassTransparencyKey) ?? 1.0).clamp(0.0, 1.0),
+        liquidDispersion: prefs.getBool(_liquidDispersionKey) ?? false,
+        liquidIntensity: (prefs.getDouble(_liquidIntensityKey) ?? 0.7).clamp(0.4, 1.6),
+        prismAurora: prefs.getBool(_prismAuroraKey) ?? true,
         loaded: true,
       );
     } catch (_) {
@@ -148,6 +190,33 @@ class AppearanceController extends Notifier<AppearanceSettings> {
 
   /// 关掉跟随壁纸:回到上一次的预设。
   Future<void> leaveWallpaper() => selectPreset(state.presetId);
+
+  Future<void> setGlassStyle(GlassMaterialStyle style) =>
+      _save(state.copyWith(glassStyle: style), (p) => p.setString(_glassStyleKey, style.wireValue));
+
+  Future<void> setGlassTransparency(double value, {bool persist = true}) async {
+    final clamped = value.clamp(0.0, 1.0);
+    if (!persist) {
+      state = state.copyWith(glassTransparency: clamped, loaded: true);
+      return;
+    }
+    await _save(state.copyWith(glassTransparency: clamped), (p) => p.setDouble(_glassTransparencyKey, clamped));
+  }
+
+  Future<void> setLiquidDispersion(bool enabled) =>
+      _save(state.copyWith(liquidDispersion: enabled), (p) => p.setBool(_liquidDispersionKey, enabled));
+
+  Future<void> setLiquidIntensity(double value, {bool persist = true}) async {
+    final clamped = value.clamp(0.4, 1.6);
+    if (!persist) {
+      state = state.copyWith(liquidIntensity: clamped, loaded: true);
+      return;
+    }
+    await _save(state.copyWith(liquidIntensity: clamped), (p) => p.setDouble(_liquidIntensityKey, clamped));
+  }
+
+  Future<void> setPrismAurora(bool enabled) =>
+      _save(state.copyWith(prismAurora: enabled), (p) => p.setBool(_prismAuroraKey, enabled));
 }
 
 final appearanceProvider = NotifierProvider<AppearanceController, AppearanceSettings>(AppearanceController.new);

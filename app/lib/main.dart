@@ -43,8 +43,10 @@ Future<void> _startApp() async {
 void _scheduleDeferredWarmup() {
   void runWarmup() {
     unawaited(Feel.loadRestSounds());
-    // Warm the metal text shader without contending with cold start.
+    // Warm the metal text, liquid glass, and prism aurora shaders without contending with cold start.
     unawaited(MetalShader.load());
+    unawaited(LiquidGlassShader.precache());
+    unawaited(PrismAuroraShader.precache());
   }
 
   WidgetsBinding.instance.addPostFrameCallback((_) {

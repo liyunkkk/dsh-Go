@@ -17,6 +17,7 @@ import '../../wallpaper/wallpaper_render.dart' show WallpaperBake;
 import '../common/progressive_blur.dart';
 import 'backdrop_frame.dart';
 import 'motion.dart';
+import 'prism_aurora.dart';
 import 'surfaces.dart';
 import 'theme_style.dart';
 
@@ -39,7 +40,14 @@ import 'theme_style.dart';
 /// 主题包自己的背景(光晕位置、纹理、背景图)也都由同一个 painter 画,[BackdropVeil]
 /// 的带子因此和它对得上;有壁纸时让给壁纸。
 class AppBackdrop extends StatefulWidget {
-  const AppBackdrop({super.key, required this.child, this.glow = true, this.picture});
+  const AppBackdrop({
+    super.key,
+    required this.child,
+    this.glow = true,
+    this.picture,
+    this.prismAurora = false,
+    this.prismMode = PrismAuroraMode.welcome,
+  });
 
   final Widget child;
 
@@ -48,6 +56,12 @@ class AppBackdrop extends StatefulWidget {
 
   /// A picture in place of the gradient; null: the gradient.
   final BackdropPicture? picture;
+
+  /// Enables the bottom-anchored volumetric fBm horizon aurora & curved
+  /// perspective halftone dot-matrix wave when no custom wallpaper or theme
+  /// pack backdrop is active.
+  final bool prismAurora;
+  final PrismAuroraMode prismMode;
 
   /// How many blurred stills of a theme pack were softened for a page (tests).
   @visibleForTesting
@@ -80,6 +94,9 @@ class _AppBackdropState extends State<AppBackdrop> {
   @override
   Widget build(BuildContext context) {
     final s = DshSurfaces.of(context);
+    final brightness = Theme.of(context).brightness;
+    final isDark = brightness == Brightness.dark;
+    final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     final picture = widget.picture;
     var pack = _PackLook.of(context);
     // The wallpaper comes first: the pack's picture isn't even decoded under it.
@@ -90,9 +107,17 @@ class _AppBackdropState extends State<AppBackdrop> {
       shown.show(key, key == null ? null : _container(), watched: key == null || TickerMode.valuesOf(context).enabled);
       pack = pack?.showing(shown);
     }
+    final showPrismAurora = widget.prismAurora && picture == null && pack == null && !highContrast;
+    final topColor = showPrismAurora && isDark
+        ? Color.lerp(s.backdropTop, const Color(0xFF12131A), 0.55)!
+        : s.backdropTop;
+    final bottomColor = showPrismAurora && isDark
+        ? Color.lerp(s.backdropBottom, const Color(0xFF0E0E12), 0.72)!
+        : s.backdropBottom;
     return _BackdropScope(
       picture: picture,
       pack: pack,
+      prismAurora: showPrismAurora,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -101,10 +126,11 @@ class _AppBackdropState extends State<AppBackdrop> {
               child: RepaintBoundary(
                 child: CustomPaint(
                   painter: _BackdropPainter(
-                    top: s.backdropTop,
-                    bottom: s.backdropBottom,
-                    glowPrimary: widget.glow ? s.glowPrimary : null,
-                    glowSecondary: widget.glow ? s.glowSecondary : null,
+                    top: topColor,
+                    bottom: bottomColor,
+                    glowPrimary: widget.glow && !showPrismAurora ? s.glowPrimary : null,
+                    glowSecondary: widget.glow && !showPrismAurora ? s.glowSecondary : null,
+                    liquidAura: widget.glow && s.isLiquidGlass && !showPrismAurora && pack == null,
                     picture: picture,
                     pack: pack,
                   ),
@@ -112,6 +138,13 @@ class _AppBackdropState extends State<AppBackdrop> {
               ),
             ),
           ),
+          if (showPrismAurora)
+            Positioned.fill(
+              child: PrismAuroraLayer(
+                brightness: brightness,
+                mode: widget.prismMode,
+              ),
+            ),
           if (picture?.video case final video?)
             Positioned.fill(
               child: IgnorePointer(
@@ -925,15 +958,22 @@ abstract final class _PatternTiles {
 
 /// What the nearest [AppBackdrop] paints, for the [BackdropVeil]s over it.
 class _BackdropScope extends InheritedWidget {
-  const _BackdropScope({required this.picture, required this.pack, required super.child});
+  const _BackdropScope({
+    required this.picture,
+    required this.pack,
+    this.prismAurora = false,
+    required super.child,
+  });
 
   final BackdropPicture? picture;
   final _PackLook? pack;
+  final bool prismAurora;
 
   static _BackdropScope? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_BackdropScope>();
 
   @override
-  bool updateShouldNotify(_BackdropScope old) => old.picture != picture || old.pack != pack;
+  bool updateShouldNotify(_BackdropScope old) =>
+      old.picture != picture || old.pack != pack || old.prismAurora != prismAurora;
 }
 
 /// [AppBackdrop] 的一角:同一张背景,只画底部 [solidHeight] + [feather] 这一条,
@@ -993,17 +1033,45 @@ class BackdropVeil extends StatelessWidget {
     final scope = _BackdropScope.of(context);
     final area = frame?.area ?? MediaQuery.sizeOf(context);
     final origin = frame?.origin ?? Offset.zero;
+    final useProgressiveBlur = progressiveBlur && AppMotion.progressiveBlur(context);
+    final prismAurora = scope?.prismAurora ?? false;
+    // When the bottom-anchored Prism Aurora & halftone dot-matrix wave is active,
+    // keep the lower veil clear of opaque gradient fill so the horizon aurora flows
+    // uninterrupted beneath floating Liquid Glass chrome.
+    if (prismAurora && !fromTop) {
+      if (!useProgressiveBlur) return const SizedBox.shrink();
+      return IgnorePointer(
+        child: RepaintBoundary(
+          child: _ProgressiveVeilBlur(
+            solidHeight: solidHeight,
+            feather: feather,
+            fromTop: false,
+            maxSigma: blurSigma,
+          ),
+        ),
+      );
+    }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final veilTopColor = prismAurora && isDark
+        ? Color.lerp(s.backdropTop, const Color(0xFF12131A), 0.55)!
+        : s.backdropTop;
+    final veilBottomColor = prismAurora && isDark
+        ? Color.lerp(s.backdropBottom, const Color(0xFF0E0E12), 0.72)!
+        : s.backdropBottom;
+    final translucentLiquidTop = fromTop && s.isLiquidGlass && scope?.picture == null && scope?.pack == null;
     final band = CustomPaint(
       size: Size.infinite,
       painter: _VeilPainter(
         solidHeight: solidHeight,
         feather: feather,
         fromTop: fromTop,
+        opacity: translucentLiquidTop ? 0.56 : 1.0,
         backdrop: _BackdropPainter(
-          top: s.backdropTop,
-          bottom: s.backdropBottom,
-          glowPrimary: glow ? s.glowPrimary : null,
-          glowSecondary: glow ? s.glowSecondary : null,
+          top: veilTopColor,
+          bottom: veilBottomColor,
+          glowPrimary: glow && !prismAurora ? s.glowPrimary : null,
+          glowSecondary: glow && !prismAurora ? s.glowSecondary : null,
+          liquidAura: glow && s.isLiquidGlass && !prismAurora && scope?.pack == null,
           area: area,
           origin: origin,
           picture: scope?.picture,
@@ -1013,7 +1081,6 @@ class BackdropVeil extends StatelessWidget {
         ),
       ),
     );
-    final useProgressiveBlur = progressiveBlur && AppMotion.progressiveBlur(context);
     final video = scope?.picture?.video;
     final Widget content = !useProgressiveBlur && video == null
         ? band
@@ -1238,13 +1305,19 @@ class _FixedHeight implements ValueListenable<double> {
 
 /// [BackdropVeil] 的一条:底部实心,往上缓缓淡出(顶部版反过来)。
 class _VeilPainter extends CustomPainter {
-  _VeilPainter({required this.solidHeight, required this.feather, required this.backdrop, this.fromTop = false})
-    : super(repaint: backdrop.signals == null ? solidHeight : Listenable.merge([solidHeight, backdrop.signals]));
+  _VeilPainter({
+    required this.solidHeight,
+    required this.feather,
+    required this.backdrop,
+    this.fromTop = false,
+    this.opacity = 1.0,
+  }) : super(repaint: backdrop.signals == null ? solidHeight : Listenable.merge([solidHeight, backdrop.signals]));
 
   final ValueListenable<double> solidHeight;
   final double feather;
   final _BackdropPainter backdrop;
   final bool fromTop;
+  final double opacity;
 
   /// Transparent cushion beyond the feathered edge so Impeller's rounded-out
   /// `saveLayer` boundary never coincides with the `dstIn` gradient edge.
@@ -1262,19 +1335,20 @@ class _VeilPainter extends CustomPainter {
     final samples = feather > 16 ? 16 : 8;
     final stops = <double>[];
     final colors = <Color>[];
+    final peak = opacity.clamp(0.0, 1.0);
     if (fromTop) {
       stops.add(0);
-      colors.add(Colors.black);
+      colors.add(Colors.black.withValues(alpha: peak));
     }
     for (var i = 0; i <= samples; i++) {
       final t = i / samples;
       stops.add(fromTop ? 1 - fade + fade * t : fade * t);
       final alpha = Curves.easeInOutCubic.transform(t);
-      colors.add(Colors.black.withValues(alpha: fromTop ? 1 - alpha : alpha));
+      colors.add(Colors.black.withValues(alpha: (fromTop ? 1 - alpha : alpha) * peak));
     }
     if (!fromTop) {
       stops.add(1);
-      colors.add(Colors.black);
+      colors.add(Colors.black.withValues(alpha: peak));
     }
 
     canvas.saveLayer(rect, Paint());
@@ -1303,6 +1377,7 @@ class _VeilPainter extends CustomPainter {
       old.solidHeight != solidHeight ||
       old.feather != feather ||
       old.fromTop != fromTop ||
+      old.opacity != opacity ||
       backdrop.shouldRepaint(old.backdrop);
 }
 
@@ -1312,6 +1387,7 @@ class _BackdropPainter extends CustomPainter {
     required Color bottom,
     Color? glowPrimary,
     Color? glowSecondary,
+    bool liquidAura = false,
     Size? area,
     Offset origin = Offset.zero,
     BackdropPicture? picture,
@@ -1320,7 +1396,7 @@ class _BackdropPainter extends CustomPainter {
     // A cross-fade, a moving picture's next frame, the pack's picture landing or moving.
     final extra = <Listenable?>[picture?.live?.frames, pack?.picture].nonNulls.toList();
     final signals = extra.isEmpty ? picture?.fade : Listenable.merge([picture?.fade, ...extra]);
-    return _BackdropPainter._(top, bottom, glowPrimary, glowSecondary, area, origin, picture, pack, signals);
+    return _BackdropPainter._(top, bottom, glowPrimary, glowSecondary, liquidAura, area, origin, picture, pack, signals);
   }
 
   _BackdropPainter._(
@@ -1328,6 +1404,7 @@ class _BackdropPainter extends CustomPainter {
     this.bottom,
     this.glowPrimary,
     this.glowSecondary,
+    this.liquidAura,
     this.area,
     this.origin,
     this.picture,
@@ -1339,6 +1416,7 @@ class _BackdropPainter extends CustomPainter {
   final Color bottom;
   final Color? glowPrimary;
   final Color? glowSecondary;
+  final bool liquidAura;
 
   /// The whole backdrop's size when this paints only a band of it.
   final Size? area;
@@ -1492,6 +1570,14 @@ class _BackdropPainter extends CustomPainter {
         ThemeGlowLayout.center => (Offset(size.width * 0.5, size.height * 0.22), 0.7),
       };
       _glow(canvas, center, longest * radius, color);
+      if (liquidAura) {
+        _glow(
+          canvas,
+          Offset(size.width * 0.12, size.height * 0.36),
+          longest * 0.44,
+          color.withValues(alpha: color.a * 0.52),
+        );
+      }
     }
     if (glowSecondary case final color?) {
       final center = switch (layout) {
@@ -1500,6 +1586,14 @@ class _BackdropPainter extends CustomPainter {
         ThemeGlowLayout.center => Offset(size.width * 0.5, size.height),
       };
       _glow(canvas, center, longest * 0.55, color);
+      if (liquidAura) {
+        _glow(
+          canvas,
+          Offset(size.width * 0.88, size.height * 0.78),
+          longest * 0.42,
+          color.withValues(alpha: color.a * 0.55),
+        );
+      }
     }
     if (pack == null) return;
     final shown = pack.picture;
@@ -1607,6 +1701,7 @@ class _BackdropPainter extends CustomPainter {
       old.bottom != bottom ||
       old.glowPrimary != glowPrimary ||
       old.glowSecondary != glowSecondary ||
+      old.liquidAura != liquidAura ||
       old.area != area ||
       old.origin != origin ||
       old.picture != picture ||

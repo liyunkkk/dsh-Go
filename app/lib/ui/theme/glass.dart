@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
 import '../common/pressable.dart';
 import '../common/ui_trace.dart';
 
+import 'liquid_glass.dart';
 import 'motion.dart';
 import 'shapes.dart';
 import 'surfaces.dart';
@@ -73,6 +76,7 @@ class GlassSurface extends StatelessWidget {
     this.grouped = false,
     this.settled,
     this.style,
+    this.repaint,
     this.onTap,
     this.onLongPress,
     this.child,
@@ -107,6 +111,10 @@ class GlassSurface extends StatelessWidget {
 
   /// 覆盖主题给的材质(极少用;例如审批卡要换警示色描边)。
   final GlassStyle? style;
+
+  /// Optional external repaint signal (e.g. draggable preview capsule) so the
+  /// Impeller Liquid Glass shader refreshes its screen rect frame-accurately.
+  final Listenable? repaint;
 
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -158,43 +166,139 @@ class GlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surfaces = DshSurfaces.of(context);
     final finish = resolveFinish(context);
+    final s = finish.style;
     final shape = finish.shape;
     final config = finish.filter;
     final useBlur = config != null;
     final tappable = onTap != null || onLongPress != null;
+    final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
+    final reduce = !surfaces.blurEnabled || highContrast || uiTraceNoBlur;
+    final isLiquid = surfaces.isLiquidGlass && !reduce;
+    final intensity = surfaces.liquidIntensity;
+    final settleFactor = (settled ?? 1.0).clamp(0.0, 1.0);
+    final textDirection = finish.direction ?? TextDirection.ltr;
+    final shaderSuspended = LiquidGlassMotionScope.isShaderSuspendedOf(context);
+    final canRunShader =
+        useBlur &&
+        isLiquid &&
+        !shaderSuspended &&
+        s.optics.enabled &&
+        LiquidGlassShader.isSupported;
 
-    Widget content = child ?? const SizedBox.shrink();
-    if (padding != null) content = Padding(padding: padding!, child: content);
+    if (canRunShader && LiquidGlassShader.program == null) {
+      unawaited(LiquidGlassShader.precache());
+    }
+
+    Widget inner = child ?? const SizedBox.shrink();
+    if (padding != null) inner = Padding(padding: padding!, child: inner);
     if (tappable) {
       // Press feedback on the content when blurring: scaling a surface that
       // blurs would re-sample what is behind it at a new size every frame.
       // Non-blurring cards and pills scale as a whole shell below.
-      content = Material(
+      inner = Material(
         type: MaterialType.transparency,
         child: InkWell(
           customBorder: shape,
           onTap: onTap,
           onLongPress: onLongPress,
-          child: useBlur ? Pressable(behavior: HitTestBehavior.translucent, child: content) : content,
+          child: useBlur ? Pressable(behavior: HitTestBehavior.translucent, child: inner) : inner,
         ),
       );
     }
 
-    content = CustomPaint(
-      foregroundPainter: finish.edge,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(shape: shape, color: finish.fill),
-        child: content,
-      ),
-    );
+    Widget decorateSurface(Widget child, {required bool shaderProvidesFill}) {
+      final ShapeDecoration decoration;
+      if (shaderProvidesFill) {
+        decoration = ShapeDecoration(shape: shape, color: Colors.transparent);
+      } else if (isLiquid && !useBlur && s.innerGlow.a > 0) {
+        decoration = ShapeDecoration(
+          shape: shape,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.alphaBlend(
+                s.innerGlow.withValues(alpha: (s.innerGlow.a * 0.28).clamp(0.0, 1.0)),
+                finish.fill,
+              ),
+              finish.fill,
+              Color.alphaBlend(
+                s.innerShadow.withValues(alpha: (s.innerShadow.a * 0.25).clamp(0.0, 1.0)),
+                finish.fill,
+              ),
+            ],
+            stops: const [0.0, 0.48, 1.0],
+          ),
+        );
+      } else {
+        decoration = ShapeDecoration(shape: shape, color: finish.fill);
+      }
+      return CustomPaint(
+        foregroundPainter: _GlassEdgePainter(
+          shape: shape,
+          hairline: s.hairline,
+          hairlineWidth: s.hairlineWidth,
+          rim: s.rim,
+          rimSecondary: isLiquid ? s.rimSecondary : Colors.transparent,
+          innerGlow: isLiquid ? s.innerGlow : Colors.transparent,
+          innerShadow: isLiquid ? s.innerShadow : Colors.transparent,
+          dispersionTint: isLiquid && surfaces.liquidDispersion ? s.dispersionTint : Colors.transparent,
+          intensity: isLiquid ? intensity : 1.0,
+          textDirection: finish.direction,
+        ),
+        child: DecoratedBox(decoration: decoration, child: child),
+      );
+    }
 
+    Widget content;
     if (config != null) {
       final sampling = settled != 0;
-      content = grouped
-          ? BackdropFilter.grouped(filterConfig: config, enabled: sampling, child: content)
-          : BackdropFilter(filterConfig: config, enabled: sampling, child: content);
-      content = _clip(content, shape);
+      if (canRunShader) {
+        content = ValueListenableBuilder<ui.FragmentProgram?>(
+          valueListenable: LiquidGlassShader.programListenable,
+          builder: (context, program, _) {
+            if (program != null && sampling) {
+              return _clip(
+                LiquidGlassBackdrop(
+                  program: program,
+                  enabled: true,
+                  optics: s.optics,
+                  saturation: s.saturation,
+                  tint: finish.fill,
+                  circle: circle,
+                  stadium: _isStadium,
+                  borderRadius: _radius,
+                  textDirection: textDirection,
+                  strength: settleFactor * intensity,
+                  dispersionEnabled: surfaces.liquidDispersion,
+                  repaint: repaint,
+                  child: decorateSurface(inner, shaderProvidesFill: true),
+                ),
+                shape,
+              );
+            }
+            final fallback = decorateSurface(inner, shaderProvidesFill: false);
+            return _clip(
+              grouped
+                  ? BackdropFilter.grouped(filterConfig: config, enabled: sampling, child: fallback)
+                  : BackdropFilter(filterConfig: config, enabled: sampling, child: fallback),
+              shape,
+            );
+          },
+        );
+      } else {
+        final frosted = decorateSurface(inner, shaderProvidesFill: false);
+        content = _clip(
+          grouped
+              ? BackdropFilter.grouped(filterConfig: config, enabled: sampling, child: frosted)
+              : BackdropFilter(filterConfig: config, enabled: sampling, child: frosted),
+          shape,
+        );
+      }
+    } else {
+      content = decorateSurface(inner, shaderProvidesFill: false);
     }
 
     if (finish.shadow case final painter?) {
@@ -264,13 +368,18 @@ Path _cachedOuterPath(ShapeBorder shape, Rect rect, TextDirection? textDirection
   return path;
 }
 
-/// 发丝描边 + 顶边高光。描边画在形状内侧,裁剪时不会被切掉一半。
+/// 发丝描边 + 菲涅尔高光(液态玻璃双轴 45° 主/回弹高光 + 焦散光晕 + 棱镜色散边微光;柔雾模式顶边高光)。
 class _GlassEdgePainter extends CustomPainter {
   _GlassEdgePainter({
     required this.shape,
     required this.hairline,
     required this.hairlineWidth,
     required this.rim,
+    this.rimSecondary = Colors.transparent,
+    this.innerGlow = Colors.transparent,
+    this.innerShadow = Colors.transparent,
+    this.dispersionTint = Colors.transparent,
+    this.intensity = 1.0,
     required this.textDirection,
   });
 
@@ -278,7 +387,14 @@ class _GlassEdgePainter extends CustomPainter {
   final Color hairline;
   final double hairlineWidth;
   final Color rim;
+  final Color rimSecondary;
+  final Color innerGlow;
+  final Color innerShadow;
+  final Color dispersionTint;
+  final double intensity;
   final TextDirection? textDirection;
+
+  Color _scaled(Color c, double factor) => c.withValues(alpha: (c.a * factor).clamp(0.0, 1.0));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -286,6 +402,47 @@ class _GlassEdgePainter extends CustomPainter {
     final rect = Offset.zero & size;
     final width = math.max(hairlineWidth, 0.5);
     final path = _cachedOuterPath(shape, rect.deflate(width / 2), textDirection);
+    final gain = intensity.clamp(0.5, 1.4);
+
+    // 1. Interior glass crown caustic glow + subtle bottom bevel thickness shadow.
+    if (innerGlow.a > 0 || innerShadow.a > 0) {
+      final fullPath = _cachedOuterPath(shape, rect, textDirection);
+      canvas.save();
+      canvas.clipPath(fullPath);
+      if (innerGlow.a > 0) {
+        final crownColor = _scaled(innerGlow, 0.42 * gain);
+        canvas.drawRect(
+          rect,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                crownColor,
+                crownColor.withValues(alpha: crownColor.a * 0.25),
+                crownColor.withValues(alpha: 0),
+              ],
+              stops: const [0.0, 0.14, 0.34],
+            ).createShader(rect),
+        );
+      }
+      if (innerShadow.a > 0) {
+        final depthColor = _scaled(innerShadow, 0.85);
+        canvas.drawRect(
+          rect,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.bottomCenter,
+              end: Alignment.topCenter,
+              colors: [depthColor, depthColor.withValues(alpha: 0)],
+              stops: const [0.0, 0.22],
+            ).createShader(rect),
+        );
+      }
+      canvas.restore();
+    }
+
+    // 2. Structural hairline border.
     if (hairline.a > 0) {
       canvas.drawPath(
         path,
@@ -295,7 +452,69 @@ class _GlassEdgePainter extends CustomPainter {
           ..color = hairline,
       );
     }
-    if (rim.a > 0) {
+
+    // 3. Directional Fresnel specular rim (dual-lobe 45° for Liquid Glass,
+    //    or classic top-down rim for Frosted mode).
+    if (rimSecondary.a > 0) {
+      final keyColor = _scaled(rim, gain);
+      final bounceColor = _scaled(rimSecondary, gain);
+
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(width * 1.65, 1.15)
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: const Alignment(0.32, 0.32),
+            colors: [
+              keyColor,
+              keyColor.withValues(alpha: keyColor.a * 0.38),
+              keyColor.withValues(alpha: 0),
+            ],
+            stops: const [0.0, 0.42, 1.0],
+          ).createShader(rect),
+      );
+
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(width * 1.25, 0.9)
+          ..shader = LinearGradient(
+            begin: Alignment.bottomRight,
+            end: const Alignment(-0.22, -0.22),
+            colors: [
+              bounceColor,
+              bounceColor.withValues(alpha: bounceColor.a * 0.28),
+              bounceColor.withValues(alpha: 0),
+            ],
+            stops: const [0.0, 0.45, 1.0],
+          ).createShader(rect),
+      );
+
+      if (dispersionTint.a > 0) {
+        final prismA = _scaled(dispersionTint, gain);
+        final prismB = Color.lerp(prismA, const Color(0xFF9AD8FF).withValues(alpha: prismA.a), 0.5)!;
+        canvas.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(width * 1.1, 0.85)
+            ..shader = LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [
+                prismA,
+                prismA.withValues(alpha: 0),
+                prismB.withValues(alpha: 0),
+                prismB,
+              ],
+              stops: const [0.0, 0.34, 0.66, 1.0],
+            ).createShader(rect),
+        );
+      }
+    } else if (rim.a > 0) {
       final highlight = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = math.max(width, 0.8)
@@ -315,6 +534,11 @@ class _GlassEdgePainter extends CustomPainter {
       old.hairline != hairline ||
       old.hairlineWidth != hairlineWidth ||
       old.rim != rim ||
+      old.rimSecondary != rimSecondary ||
+      old.innerGlow != innerGlow ||
+      old.innerShadow != innerShadow ||
+      old.dispersionTint != dispersionTint ||
+      old.intensity != intensity ||
       old.textDirection != textDirection;
 }
 

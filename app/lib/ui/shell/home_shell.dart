@@ -16,6 +16,7 @@ import '../../pets/overlay_channel.dart' show petOverlayChannelProvider;
 import '../../pets/pet_overlay_bridge.dart';
 import '../../state/adaptive_layout_state.dart';
 import '../../state/android_features.dart';
+import '../../state/appearance_state.dart' show appearanceProvider;
 import '../../state/drawer_view_state.dart' show drawerSelectionProvider;
 import '../../state/quick_panel_state.dart';
 import '../../state/sessions_state.dart' show currentSessionProvider;
@@ -290,6 +291,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
   Widget build(BuildContext context) {
     final width = _drawerWidth(context);
     final sessionId = ref.watch(currentSessionProvider);
+    final prismAurora = ref.watch(appearanceProvider.select((s) => s.prismAurora));
     final prefs = ref.watch(layoutPrefsProvider);
     // Multi-select in a list on screen (the open drawer, or the sidebar):
     // back ends it before anything else.
@@ -337,8 +339,10 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
           ),
           child: AnnotatedRegion<SystemUiOverlayStyle>(
             value: dshSystemOverlay(Theme.of(context).brightness),
-            // 首页 / 对话 and the drawer: the custom wallpaper when one is in use.
+            // 首页 / 对话 and the drawer: custom wallpaper when in use, else flowing Prism Aurora.
             child: WallpaperBackdrop(
+              prismAurora: prismAurora,
+              prismMode: sessionId != null ? PrismAuroraMode.conversation : PrismAuroraMode.welcome,
               child: _DrawerNoticeTheme(
                 drawer: _drawer,
                 identityBar: _identityBar,
@@ -545,20 +549,27 @@ class _SideParallax extends StatelessWidget {
   final Widget child;
 
   static const _share = 0.14;
-  static const _still = AlwaysStoppedAnimation<double>(0);
 
   @override
   Widget build(BuildContext context) {
     final fluid = AppMotion.fluid(context);
+    final combined = Listenable.merge([drawer, quickPanel]);
     return AnimatedBuilder(
-      animation: fluid ? Listenable.merge([drawer, quickPanel]) : _still,
+      animation: combined,
       child: child,
-      builder: (context, child) => Transform.translate(
-        offset: fluid
-            ? Offset(_share * (drawer.value * drawerWidth - quickPanel.value * quickPanelWidth), 0)
-            : Offset.zero,
-        child: child,
-      ),
+      builder: (context, child) {
+        final suspended = drawer.value > 0.01 || quickPanel.value > 0.01;
+        return LiquidGlassMotionScope(
+          repaint: combined,
+          suspendShader: suspended,
+          child: Transform.translate(
+            offset: fluid
+                ? Offset(_share * (drawer.value * drawerWidth - quickPanel.value * quickPanelWidth), 0)
+                : Offset.zero,
+            child: child,
+          ),
+        );
+      },
     );
   }
 }

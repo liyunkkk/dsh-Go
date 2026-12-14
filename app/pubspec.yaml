@@ -136,6 +136,10 @@ flutter:
     - shaders/fx/img_fx_mosaic.frag
     # Continuous per-pixel progressive backdrop blur for Impeller (lib/ui/common/progressive_blur.dart).
     - shaders/fx/progressive_blur.frag
+    # Optical Liquid Glass refraction & 7-band chromatic dispersion (lib/ui/theme/liquid_glass.dart).
+    - shaders/liquid_glass.frag
+    # Volumetric fBm horizon aurora & perspective halftone dot-matrix wave (lib/ui/theme/prism_aurora.dart).
+    - shaders/prism_aurora.frag
 
   fonts:
     # App icons: a Phosphor subset made by tool/make_icon_font.py; use AppIcons.

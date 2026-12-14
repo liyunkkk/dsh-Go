@@ -28,6 +28,7 @@ import 'app_icon_picker.dart';
 import 'hue_slider.dart';
 import 'icon_shortcut_sheet.dart';
 import 'launch_screen_section.dart';
+import 'liquid_glass_section.dart';
 import 'theme_packs_section.dart';
 import 'tile_style_picker.dart';
 import 'wallpaper_section.dart';
@@ -95,6 +96,7 @@ class AppearancePage extends ConsumerWidget {
           title: l10n.hubThemeLightDark,
           children: [SpotAnchor(spot: Spots.darkMode, child: const ThemeModePicker())],
         ),
+        const LiquidGlassSection(),
         SettingsSection(
           title: l10n.pluginsColors,
           children: [

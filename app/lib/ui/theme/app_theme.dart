@@ -36,6 +36,10 @@ import 'typography.dart';
 ThemeData buildLightTheme({
   AppAccent accent = AppAccent.mist,
   bool glassBlur = true,
+  GlassMaterialStyle? glassStyle,
+  double glassTransparency = 1.0,
+  bool liquidDispersion = false,
+  double liquidIntensity = 0.7,
   Locale? glyphLocale,
   bool instantPages = false,
   bool fluid = false,
@@ -45,7 +49,14 @@ ThemeData buildLightTheme({
   applyThemePackScheme(DshPalette.lightScheme(accent), themePack),
   applyThemePackColors(DshColors.forAccent(Brightness.light, accent), themePack, Brightness.light),
   applyThemePackSurfaces(
-    DshSurfaces.light(accent, blurEnabled: glassBlur),
+    DshSurfaces.light(
+      accent,
+      blurEnabled: glassBlur,
+      glassStyle: glassStyle,
+      glassTransparency: glassTransparency,
+      liquidDispersion: liquidDispersion,
+      liquidIntensity: liquidIntensity,
+    ),
     themePack,
     Brightness.light,
     blurEnabled: glassBlur,
@@ -62,6 +73,10 @@ ThemeData buildLightTheme({
 ThemeData buildDarkTheme({
   AppAccent accent = AppAccent.mist,
   bool glassBlur = true,
+  GlassMaterialStyle? glassStyle,
+  double glassTransparency = 1.0,
+  bool liquidDispersion = false,
+  double liquidIntensity = 0.7,
   Locale? glyphLocale,
   bool instantPages = false,
   bool fluid = false,
@@ -71,7 +86,14 @@ ThemeData buildDarkTheme({
   applyThemePackScheme(DshPalette.darkScheme(accent), themePack),
   applyThemePackColors(DshColors.forAccent(Brightness.dark, accent), themePack, Brightness.dark),
   applyThemePackSurfaces(
-    DshSurfaces.dark(accent, blurEnabled: glassBlur),
+    DshSurfaces.dark(
+      accent,
+      blurEnabled: glassBlur,
+      glassStyle: glassStyle,
+      glassTransparency: glassTransparency,
+      liquidDispersion: liquidDispersion,
+      liquidIntensity: liquidIntensity,
+    ),
     themePack,
     Brightness.dark,
     blurEnabled: glassBlur,

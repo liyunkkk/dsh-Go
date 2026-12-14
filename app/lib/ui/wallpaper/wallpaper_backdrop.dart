@@ -30,9 +30,16 @@ import '../launch/launch_overlay.dart' show LaunchUnder;
 import '../theme/theme.dart';
 
 class WallpaperBackdrop extends ConsumerStatefulWidget {
-  const WallpaperBackdrop({super.key, required this.child});
+  const WallpaperBackdrop({
+    super.key,
+    required this.child,
+    this.prismAurora = false,
+    this.prismMode = PrismAuroraMode.welcome,
+  });
 
   final Widget child;
+  final bool prismAurora;
+  final PrismAuroraMode prismMode;
 
   /// The composer and what's around it, over the navigation bar (dp).
   static const composerZone = 96.0;
@@ -207,6 +214,8 @@ class _WallpaperBackdropState extends ConsumerState<WallpaperBackdrop> with Sing
     // Always a Theme, so the page under it keeps its state when a wallpaper comes or goes.
     return AppBackdrop(
       picture: picture,
+      prismAurora: widget.prismAurora && !highContrast && activeWallpaper == null,
+      prismMode: widget.prismMode,
       child: Theme(data: hasBackdrop ? _wallpaperTheme! : theme, child: widget.child),
     );
   }
