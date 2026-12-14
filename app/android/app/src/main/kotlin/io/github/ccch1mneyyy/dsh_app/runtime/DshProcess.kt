@@ -463,7 +463,9 @@ class DshProcess(
             config = dsConfig,
             guestArgs = listOf("/bin/sh", launchScriptPath),
             asRoot = false,
-            forwardStdin = false,
+            // Hold stdin open as a kernel-level lifecycle tether: if the Android app dies
+            // (even via SIGKILL), the pipe EOF immediately stops dsh web inside the container.
+            forwardStdin = true,
         )
         val builder = ProcessBuilder(hostCmd).directory(context.filesDir)
         val env = builder.environment()
@@ -636,6 +638,8 @@ class DshProcess(
                     val dsId = droidspacesInstanceId
                     val dsPid = droidspacesPidFile
                     val dsScript = droidspacesLaunchScript
+                    // Closing stdin immediately wakes the container-side EOF watchdog (zero extra su latency).
+                    runCatching { p.outputStream.close() }
                     if (dsCfg != null && dsId != null && dsPid != null && p.isAlive) {
                         DroidspacesRuntime.signalInstance(dsCfg, dsId, dsPid, "TERM")
                     }

@@ -56,6 +56,7 @@ object DroidspacesRuntime {
 
     private val SAFE_IDENTIFIER = Regex("^[A-Za-z0-9._-]+$")
     private val SAFE_PATH = Regex("^/[A-Za-z0-9._/@+\\-]+$")
+    private val SAFE_WORKDIR = Regex("^/[A-Za-z0-9._/@+\\- ]+$")
     private val SAFE_VERSION = Regex("^[A-Za-z0-9._-]+$")
 
     private val SU_CANDIDATES = listOf(
@@ -243,7 +244,7 @@ object DroidspacesRuntime {
             throw IllegalArgumentException("invalid Droidspaces binary path: $bin")
         }
         val workdir = config.effectiveWorkdir
-        if (!SAFE_PATH.matches(workdir)) {
+        if (!SAFE_WORKDIR.matches(workdir) || workdir.contains("..")) {
             throw IllegalArgumentException("invalid Droidspaces workdir: $workdir")
         }
     }
@@ -752,10 +753,10 @@ object DroidspacesRuntime {
         sb.appendLine("mkdir -p ${shellQuote(dshHome)} ${shellQuote(workdir)}")
         sb.appendLine("cd ${shellQuote(workdir)}")
         for ((k, v) in mergedEnv) {
+            if (k == "DSH_GO_INSTANCE_ID") continue
             if (!Regex("^[A-Za-z_][A-Za-z0-9_]*$").matches(k)) continue
             sb.append("export ").append(k).append('=').append(shellQuote(v)).append('\n')
         }
-        sb.appendLine("echo \$\$ > ${shellQuote(pidFile)}")
         val dshCmd = buildList {
             add("$RUNTIME_CURRENT/bin/dsh")
             add("web")
@@ -766,7 +767,48 @@ object DroidspacesRuntime {
             add(port.toString())
             add("--no-open")
         }.joinToString(" ") { shellQuote(it) }
-        sb.appendLine("exec $dshCmd")
+        val marker = shellQuote("DSH_GO_INSTANCE_ID=$instanceId")
+        val pidQ = shellQuote(pidFile)
+        // Kernel stdin-EOF watchdog (0% CPU): when Android kills or swipes away the app
+        // (even via SIGKILL), the kernel closes the --stdin pipe immediately and the
+        // watchdog gracefully stops dsh web + any children carrying this instance marker.
+        sb.appendLine("PID_FILE=$pidQ")
+        sb.appendLine("MARKER=$marker")
+        // Scope DSH_GO_INSTANCE_ID strictly to dsh web and its descendants so the watchdog itself never matches MARKER.
+        sb.appendLine("DSH_GO_INSTANCE_ID=${shellQuote(instanceId)} $dshCmd </dev/null &")
+        sb.appendLine("DSH_PID=\$!")
+        sb.appendLine("echo \"\$DSH_PID\" > \"\$PID_FILE\"")
+        sb.appendLine("kill_instance() {")
+        sb.appendLine("  SIG=\"\$1\"")
+        sb.appendLine("  for d in /proc/[0-9]*; do")
+        sb.appendLine("    p=\"\${d#/proc/}\"")
+        sb.appendLine("    [ \"\$p\" = \"\$\$\" ] && continue")
+        sb.appendLine("    [ -r \"/proc/\$p/environ\" ] || continue")
+        sb.appendLine("    if tr '\\0' '\\n' < \"/proc/\$p/environ\" 2>/dev/null | grep -Fx \"\$MARKER\" >/dev/null 2>&1; then")
+        sb.appendLine("      kill \"-\$SIG\" \"\$p\" 2>/dev/null || true")
+        sb.appendLine("    fi")
+        sb.appendLine("  done")
+        sb.appendLine("}")
+        sb.appendLine("(")
+        sb.appendLine("  cat >/dev/null 2>&1 || true")
+        sb.appendLine("  kill -TERM \"\$DSH_PID\" 2>/dev/null || true")
+        sb.appendLine("  i=0")
+        sb.appendLine("  while [ \"\$i\" -lt 15 ]; do")
+        sb.appendLine("    kill -0 \"\$DSH_PID\" 2>/dev/null || break")
+        sb.appendLine("    sleep 0.2 2>/dev/null || sleep 1")
+        sb.appendLine("    i=\$((i + 1))")
+        sb.appendLine("  done")
+        sb.appendLine("  rm -f \"\$PID_FILE\" 2>/dev/null || true")
+        sb.appendLine("  kill -KILL \"\$DSH_PID\" 2>/dev/null || true")
+        sb.appendLine("  kill_instance KILL")
+        sb.appendLine(") &")
+        sb.appendLine("WATCH_PID=\$!")
+        sb.appendLine("set +e")
+        sb.appendLine("wait \"\$DSH_PID\"")
+        sb.appendLine("RC=\$?")
+        sb.appendLine("kill \"\$WATCH_PID\" 2>/dev/null || true")
+        sb.appendLine("rm -f \"\$PID_FILE\" 2>/dev/null || true")
+        sb.appendLine("exit \"\$RC\"")
         return sb.toString()
     }
 

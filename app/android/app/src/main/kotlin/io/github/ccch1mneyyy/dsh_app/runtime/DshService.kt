@@ -131,12 +131,29 @@ class DshService : Service() {
         return if (running && installSink == null && controller.canRecreateService()) START_STICKY else START_NOT_STICKY
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val controller = RuntimeController.get(this)
+        if (controller.phase != RuntimeController.Phase.INSTALLING) {
+            controller.stopProcess()
+            protection.detach(this)
+            running = false
+            stopForegroundCompat()
+            stopSelf()
+        }
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
+        val controller = RuntimeController.get(this)
+        if (controller.phase == RuntimeController.Phase.STARTING ||
+            controller.phase == RuntimeController.Phase.RUNNING) {
+            controller.stopProcess()
+        }
         protection.detach(this)
         running = false
-        installSink?.let { RuntimeController.get(this).removeSink(it) }
+        installSink?.let { controller.removeSink(it) }
         installSink = null
-        networkWatch?.let { RuntimeController.get(this).onNetworkWatchStopped(it) }
+        networkWatch?.let { controller.onNetworkWatchStopped(it) }
         networkWatch = null
         networkCallback?.let { callback ->
             val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

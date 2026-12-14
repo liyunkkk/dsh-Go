@@ -25,7 +25,7 @@ class DroidspacesRuntimeTest {
         assertEquals("/root/.dsh", cfg.dshHomeDir)
         DroidspacesRuntime.validateConfig(cfg)
 
-        val userCfg = DroidspacesRuntime.Config(containerName = "dev-box", user = "alice", workdir = "/home/alice/work")
+        val userCfg = DroidspacesRuntime.Config(containerName = "dev-box", user = "alice", workdir = "/storage/emulated/0/Download/DSH worker")
         assertEquals("/home/alice", userCfg.guestHomeDir)
         assertEquals("/home/alice/.dsh", userCfg.dshHomeDir)
         DroidspacesRuntime.validateConfig(userCfg)
@@ -35,6 +35,8 @@ class DroidspacesRuntimeTest {
             DroidspacesRuntime.Config(user = "bad user"),
             DroidspacesRuntime.Config(binaryPath = "relative/droidspaces"),
             DroidspacesRuntime.Config(binaryPath = "/bin/ds;id"),
+            DroidspacesRuntime.Config(workdir = "/tmp/ok;id"),
+            DroidspacesRuntime.Config(workdir = "/tmp/../etc"),
         )
         for (bad in badCases) {
             var threw = false
@@ -115,14 +117,16 @@ class DroidspacesRuntimeTest {
         assertTrue(script.contains("rm -f \"\$0\""))
         assertTrue(script.contains("export DSH_HOME='/root/.dsh'"))
         assertTrue(script.contains("export PATH='/opt/dsh-go-runtime/current/bin:"))
-        assertTrue(script.contains("export DSH_GO_INSTANCE_ID='abcdef0123456789'"))
+        assertTrue(script.contains("DSH_GO_INSTANCE_ID='abcdef0123456789' '/opt/dsh-go-runtime/current/bin/dsh' 'web'"))
         assertTrue(script.contains("export DEEPSEEK_API_KEY='sk-test-secret'"))
         assertTrue(script.contains("export TZ='Asia/Shanghai'"))
         assertFalse(script.contains("/data/user/0/fake/rootfs"))
         assertTrue(script.contains("'/opt/dsh-go-runtime/current/bin/dsh' 'web'"))
         assertTrue(script.contains("'--patch' '/opt/dsh-go-runtime/current/etc/dsh-app/dsh-web.droidspaces.patch.yml'"))
         assertTrue(script.contains("'--patch' '/opt/dsh-app/phone/phone.patch.yml'"))
-        assertTrue(script.contains("'--host' '127.0.0.1' '--port' '3080' '--no-open'"))
+        assertTrue(script.contains("'--host' '127.0.0.1' '--port' '3080' '--no-open' </dev/null &"))
+        assertTrue(script.contains("cat >/dev/null 2>&1 || true"))
+        assertTrue(script.contains("kill_instance KILL"))
     }
 
     @Test
