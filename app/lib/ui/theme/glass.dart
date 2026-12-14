@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../feel/feel.dart';
 import '../common/pressable.dart';
 import '../common/ui_trace.dart';
 
@@ -201,8 +202,11 @@ class GlassSurface extends StatelessWidget {
         type: MaterialType.transparency,
         child: InkWell(
           customBorder: shape,
-          onTap: onTap,
-          onLongPress: onLongPress,
+          // A tap felt light, a long press firmer, unless the handler feels its own way.
+          onTap: feelTap(onTap),
+          onLongPress: feelPress(onLongPress),
+          // InkWell's own long-press buzz would come on top of it.
+          enableFeedback: onLongPress == null,
           child: useBlur ? Pressable(behavior: HitTestBehavior.translucent, child: inner) : inner,
         ),
       );

@@ -80,6 +80,7 @@ const _rows = {
   'permission-phone-confirm',
   'pet-outside-app',
   'pet-display-when',
+  'pet-overlay-fade',
   'auto-safe',
   'saf-workspace-share',
   'saf-root-maintenance',

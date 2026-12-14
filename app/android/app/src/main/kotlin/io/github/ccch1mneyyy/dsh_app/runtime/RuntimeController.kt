@@ -22,6 +22,7 @@ import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillProblem
 import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillRoute
 import java.io.File
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 
 /**
@@ -75,6 +76,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
 
     val manifest: RuntimeManifest by lazy { RuntimeManifest.load(app) }
     private val installer by lazy { RuntimeInstaller(app, manifest, ::note) }
+    private val initialProbe = InitialProbeGate()
+    internal val isInitialProbeReady: Boolean get() = initialProbe.isReady
     @Volatile private var process: DshProcess? = null
     @Volatile private var launchQueued = false
     @Volatile private var eagerStartGen = 0
@@ -136,11 +139,24 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     val safeRun: Boolean get() = runSafe
 
     init {
-        phase = try {
-            if (installer.isCurrent()) Phase.INSTALLED else Phase.NOT_INSTALLED
-        } catch (e: Exception) {
-            error = "manifest: ${e.message}"
-            Phase.ERROR
+        worker.execute {
+            try {
+                var probedError: String? = null
+                val probedPhase = try {
+                    if (installer.isCurrent()) Phase.INSTALLED else Phase.NOT_INSTALLED
+                } catch (e: Exception) {
+                    probedError = "manifest: ${e.message}"
+                    Phase.ERROR
+                }
+                synchronized(this) {
+                    if (!initialProbe.isReady && phase == Phase.NOT_INSTALLED && error == null) {
+                        error = probedError
+                        phase = probedPhase
+                    }
+                }
+            } finally {
+                initialProbe.complete()
+            }
         }
         if (safShare.state.rootMaintenanceEnabled) {
             serviceRecovery.clear()
@@ -163,11 +179,21 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     fun addSink(sink: EventSink) = synchronized(sinks) { sinks += sink }
     fun removeSink(sink: EventSink) = synchronized(sinks) { sinks -= sink }
 
-    internal fun shouldAutoStart(autoStart: Boolean): Boolean =
-        !safShare.state.runtimeBlocked &&
+    internal fun shouldAutoStart(autoStart: Boolean): Boolean {
+        initialProbe.await()
+        return !safShare.state.runtimeBlocked &&
             LaunchStart.shouldStart(autoStart, phase.wire, safeState.wire, autoSafe(), strikes)
+    }
+
+    internal fun awaitInitialProbe() = initialProbe.await()
 
     fun status(): Map<String, Any?> {
+        initialProbe.await()
+        return statusSnapshot()
+    }
+
+    /** Reads status without blocking on [initialProbe]; safe while holding this controller's monitor. */
+    internal fun statusSnapshot(): Map<String, Any?> {
         val direct = directEngine()
         val tawc = tawcEngine()
         val chroot = chrootEngine()
@@ -971,6 +997,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     bootProfile = null
                     log("[dsh-app] safe mode: booting profile ${SafeMode.PROFILE} rebuilt from the web template, plugins off", "system")
                 } else {
+                    val migrated = ProfilePatchMigration.migrate(installer.rootfs)
+                    if (migrated.isNotEmpty()) {
+                        log("[dsh-app] migrated deprecated DSH 0.3 config key(s): ${migrated.joinToString(", ")}", "system")
+                    }
                     bootProfile = try {
                         LastKnownGood.read(installer.rootfs)
                     } catch (_: Exception) {
@@ -1019,7 +1049,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 } ?: run {
                     synchronized(this) { if (gen == runGen) launchQueued = false }
                     launchStore?.close()
-                    PhoneControl.get(app).onEngineStopped()
+                    PhoneControl.peek()?.onEngineStopped()
                     return@execute
                 }
                 timeline.spawned()
@@ -1064,7 +1094,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     if (gen != runGen) return@execute
                     launchQueued = false
                     process = null
-                    PhoneControl.get(app).onEngineStopped()
+                    PhoneControl.peek()?.onEngineStopped()
                     if (launched?.droidspaces == true && !isDroidspacesOnly() && stopGen < gen && !resetting) {
                         val runtime = manifest.runtimeVersion
                         if (prefs.getString(K_DROIDSPACES_FAILED, null) != runtime) {
@@ -1123,6 +1153,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         // Check under the same monitor that accepts starts and advances runGen.
         if (!RuntimeServiceRecovery.acceptsStop(expectedGeneration, runGen, expectedOwner, serviceRecovery.stopOwner)) return false
         if (phase == Phase.INSTALLING) return false
+        LaunchStart.cancelPending()
         serviceRecovery.clear()
         stopGen = runGen
         val p = process
@@ -1317,6 +1348,40 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 main.post { onDone(plan.toMap(), null) }
             } catch (e: Throwable) {
                 log("[dsh-app] restoring the last good plugin set failed: ${e.message}", "system")
+                main.post { onDone(null, e) }
+            }
+        }
+    }
+
+    /** Currently enabled third-party bundles in profile `web` (read-only preview). */
+    fun thirdPartyPlugins(onDone: (List<String>) -> Unit) {
+        worker.execute {
+            val names = try {
+                LastKnownGood.readThirdPartyBundles(installer.rootfs)
+            } catch (_: Exception) {
+                emptyList()
+            }
+            main.post { onDone(names) }
+        }
+    }
+
+    /** Disables enabled third-party bundles in profile `web` without uninstalling packages. */
+    fun disableThirdPartyPlugins(onDone: (List<String>?, Throwable?) -> Unit) {
+        worker.execute {
+            try {
+                safShare.state.requireRuntimeAvailable()
+                checkRecoveryWrite(mainProfileOnly = true)
+                val disabled = LastKnownGood.disableThirdPartyBundles(
+                    installer.rootfs,
+                    AppStrings.get(app, R.string.safe_config_missing),
+                    AppStrings.get(app, R.string.safe_config_busy),
+                )
+                if (disabled.isNotEmpty()) {
+                    log("[dsh-app] disabled third-party plugin(s) for recovery: ${disabled.joinToString(", ")}", "system")
+                }
+                main.post { onDone(disabled, null) }
+            } catch (e: Throwable) {
+                log("[dsh-app] disabling third-party plugins failed: ${e.message}", "system")
                 main.post { onDone(null, e) }
             }
         }
@@ -1567,7 +1632,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             if (source.startupError != null) source.launchDiagnostics.failed("startFailed")
             else if (!expected && stopGen < runGen) source.launchDiagnostics.failed("exit:$code")
             process = null
-            PhoneControl.get(app).onEngineStopped()
+            PhoneControl.peek()?.onEngineStopped()
             baseUrl = null
             token = null
             healthyAt = null
@@ -1699,12 +1764,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         if (next != Phase.RUNNING) managedSkillGate.retire()
         phase = next
         emitStatus()
-        main.post { AndroidBackgroundProtection.get(app).refresh() }
+        main.post { AndroidBackgroundProtection.peek()?.refresh() }
         DshService.updateNotification(app)
+        DshService.refreshWakeLock()
     }
 
     private fun emitStatus() = synchronized(statusPublishLock) {
-        emit(mapOf("type" to "status", "status" to status()))
+        emit(mapOf("type" to "status", "status" to statusSnapshot()))
     }
 
     private fun emit(event: Map<String, Any?>) {
@@ -1744,14 +1810,72 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         private const val LATEST_FAILURE_LOG = "failure-latest.log"
 
         @Volatile private var instance: RuntimeController? = null
+        private val prewarmExecutor by lazy {
+            Executors.newSingleThreadExecutor { r -> Thread(r, "dsh-runtime-init").apply { isDaemon = true } }
+        }
 
         /** Current phase without instantiating the controller (null when never created yet). */
         fun peekPhase(): Phase? = instance?.phase
+
+        /** Constructs the controller and completes its initial disk/manifest probe off the main thread. */
+        internal fun withReady(context: Context, onReady: (RuntimeController) -> Unit) {
+            val existing = instance
+            if (existing != null && existing.isInitialProbeReady) {
+                onReady(existing)
+                return
+            }
+            val appContext = context.applicationContext
+            prewarmExecutor.execute {
+                val ctrl = get(appContext)
+                ctrl.initialProbe.await()
+                onReady(ctrl)
+            }
+        }
 
         fun get(context: Context): RuntimeController =
             instance ?: synchronized(this) {
                 instance ?: RuntimeController(context.applicationContext).also { instance = it }
             }
+    }
+}
+
+/**
+ * Serializes cold-start disk/manifest readiness off the main thread so first status reads
+ * wait for the real probe instead of observing stale NOT_INSTALLED.
+ */
+internal class InitialProbeGate {
+    private val lock = Any()
+    private val readyLatch = CountDownLatch(1)
+    @Volatile var isReady: Boolean = false
+        private set
+    private val waiters = ArrayList<() -> Unit>()
+
+    fun complete() {
+        val callbacks = synchronized(lock) {
+            if (isReady) return
+            isReady = true
+            val list = waiters.toList()
+            waiters.clear()
+            list
+        }
+        readyLatch.countDown()
+        callbacks.forEach { it() }
+    }
+
+    fun whenReady(action: () -> Unit) {
+        val immediate = synchronized(lock) {
+            if (isReady) true
+            else {
+                waiters += action
+                false
+            }
+        }
+        if (immediate) action()
+    }
+
+    fun await() {
+        if (isReady) return
+        runCatching { readyLatch.await() }
     }
 }
 

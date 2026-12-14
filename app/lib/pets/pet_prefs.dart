@@ -26,6 +26,7 @@ class PetPrefs {
     this.quiet = false,
     this.position = defaultPosition,
     this.hiddenUntil,
+    this.fade = true,
     this.loaded = false,
   });
 
@@ -53,6 +54,8 @@ class PetPrefs {
 
   /// 「藏起来 1 小时」 until then.
   final DateTime? hiddenUntil;
+  /// 「闲着时变淡」: out of the app, the pet fades back when nothing goes on.
+  final bool fade;
   final bool loaded;
 
   bool get enabled => packId != noPetId;
@@ -68,6 +71,7 @@ class PetPrefs {
     double? position,
     DateTime? hiddenUntil,
     bool clearHidden = false,
+    bool? fade,
     bool? loaded,
   }) => PetPrefs(
     packId: packId ?? this.packId,
@@ -77,6 +81,7 @@ class PetPrefs {
     quiet: quiet ?? this.quiet,
     position: position ?? this.position,
     hiddenUntil: clearHidden ? null : (hiddenUntil ?? this.hiddenUntil),
+    fade: fade ?? this.fade,
     loaded: loaded ?? this.loaded,
   );
 
@@ -90,10 +95,11 @@ class PetPrefs {
       other.quiet == quiet &&
       other.position == position &&
       other.hiddenUntil == hiddenUntil &&
+      other.fade == fade &&
       other.loaded == loaded;
 
   @override
-  int get hashCode => Object.hash(packId, packExplicit, size, customHeight, quiet, position, hiddenUntil, loaded);
+  int get hashCode => Object.hash(packId, packExplicit, size, customHeight, quiet, position, hiddenUntil, fade, loaded);
 }
 
 class PetPrefsController extends Notifier<PetPrefs> {
@@ -104,6 +110,7 @@ class PetPrefsController extends Notifier<PetPrefs> {
     quiet: 'pet.quiet',
     position: 'pet.position',
     hidden: 'pet.hidden_until',
+    fade: 'pet.overlay_fade',
   );
 
   late Future<void> _loaded;
@@ -146,6 +153,7 @@ class PetPrefsController extends Notifier<PetPrefs> {
         quiet: prefs.getBool(keys.quiet) ?? false,
         position: (_readDouble(prefs, keys.position) ?? PetPrefs.defaultPosition).clamp(0.0, 1.0),
         hiddenUntil: hidden == null ? null : DateTime.fromMillisecondsSinceEpoch(hidden),
+        fade: prefs.getBool(keys.fade) ?? true,
         loaded: true,
       );
     } catch (_) {
@@ -198,7 +206,7 @@ class PetPrefsController extends Notifier<PetPrefs> {
   static double _customHeight(double? dp) =>
       dp == null || !dp.isFinite ? 30 : dp.clamp(PetSize.customMin, PetSize.customMax).toDouble();
   Future<void> setQuiet(bool v) => _save((s) => s.copyWith(quiet: v), (p) => p.setBool(keys.quiet, v));
-
+  Future<void> setFade(bool v) => _save((s) => s.copyWith(fade: v), (p) => p.setBool(keys.fade, v));
   Future<void> setPosition(double v) {
     final x = v.clamp(0.0, 1.0);
     return _save((s) => s.copyWith(position: x), (p) => p.setDouble(keys.position, x));

@@ -96,6 +96,8 @@ dsh-fs-exec-host.diff
 dsh-session-store.diff
 dsh-tool-registry-ptc.diff
 dsh-util-file-operations.diff
+dsh-client-ui-settings-general.diff
+dsh-client-ui-sidebar-documentpreview.diff
 # HarmonyOS-only overlays (pins.json targetSets.ohos), after the whole common chain.
 ohos/node-addon-system.diff
 ohos/node-addon-native-custom-loader.diff
@@ -109,6 +111,7 @@ ohos/dsh-experimental-liveshare.diff
 ohos/dsh-tool-bash.diff
 ohos/dsh-util-ripgrep.diff
 ohos/dsh-tool-fs-search.diff
+ohos/dsh-api-workspace-files.diff
 ohos/dsh-attachment-local.diff
 ohos/dsh-http-proxy.diff
 ohos/dsh-session-persistence-jsonl.diff
