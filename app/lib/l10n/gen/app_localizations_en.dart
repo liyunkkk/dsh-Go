@@ -20275,7 +20275,7 @@ class L10nEn extends L10n {
   String get searchKwPetOverlayFraming => 'framing,full body,half body';
 
   @override
-  String get searchKwWorkshop => 'workshop,download pets,download companions,share pets,submit';
+  String get searchKwWorkshop => 'workshop,themes,download pets,share pets,submit';
 
   @override
   String get searchKwBlur => 'blur,glass,frosted';
@@ -22014,7 +22014,7 @@ class L10nEn extends L10n {
   String get speechReadSection => 'Read aloud';
 
   @override
-  String get speechReadFooter => 'Used by the read-aloud key under replies, the companion room and voice calls.';
+  String get speechReadFooter => 'Used for reading replies aloud and for voice calls.';
 
   @override
   String get speechVoiceTitle => 'Reading voice';
@@ -22307,7 +22307,7 @@ class L10nEn extends L10n {
   String get speechCallSpeechSection => 'Voice and recognition';
 
   @override
-  String get speechCallVoice => 'Her voice';
+  String get speechCallVoice => 'Call voice';
 
   @override
   String get speechCallSpeechHint => 'Changes apply from the next sentence.';
@@ -22322,12 +22322,10 @@ class L10nEn extends L10n {
   String get speechBackdropImagePick => 'Pick a picture';
 
   @override
-  String get speechBackdropHint =>
-      'Pictures are softened and darkened so captions stay readable. With your companion, she speaks along with the voice.';
+  String get speechBackdropHint => 'Pictures are softened and darkened so captions stay readable.';
 
   @override
-  String get speechBackdropHintChange =>
-      'Tap My picture again to change it. With your companion, she speaks along with the voice.';
+  String get speechBackdropHintChange => 'Tap My picture again to change it.';
 
   @override
   String get speechBackdropReplace => 'Change picture';
@@ -27348,10 +27346,10 @@ class L10nEn extends L10n {
   String get workshopTitle => 'Workshop';
 
   @override
-  String get workshopSubtitle => 'Themes, pets and companions made by others. Install the ones you like';
+  String get workshopSubtitle => 'Browse themes and pixel pets made by the community';
 
   @override
-  String get workshopEntrySubtitle => 'Find pets and companions made by others';
+  String get workshopEntrySubtitle => 'Discover themes and pixel pets';
 
   @override
   String get workshopTabBrowse => 'Browse';
@@ -27756,7 +27754,7 @@ class L10nEn extends L10n {
   String get workshopInstalledEmptyTitle => 'Nothing from the Workshop yet';
 
   @override
-  String get workshopInstalledEmptyMessage => 'Pets and companions you get in Browse show up here.';
+  String get workshopInstalledEmptyMessage => 'Themes and pixel pets installed from Browse appear here.';
 
   @override
   String get workshopInstalledEmptyAction => 'Browse';
@@ -27935,7 +27933,7 @@ class L10nEn extends L10n {
   String get workshopMineEmptyTitle => 'No submissions yet';
 
   @override
-  String get workshopMineEmptyMessage => 'Made a pet or a companion? Send it in for others to use.';
+  String get workshopMineEmptyMessage => 'Share a theme or pixel pet you made.';
 
   @override
   String get workshopMineEmptyFiltered => 'Nothing with this status';
@@ -28144,14 +28142,13 @@ class L10nEn extends L10n {
   String get workshopPublishSourcesEmptyTitle => 'Nothing on this phone to submit';
 
   @override
-  String get workshopPublishSourcesEmptyMessage =>
-      'Submit a local theme, pixel pet, or companion, or pick a ZIP directly.';
+  String get workshopPublishSourcesEmptyMessage => 'Submit a local theme or pixel pet, or pick a ZIP directly.';
 
   @override
   String get workshopPublishFromFile => 'Choose a file';
 
   @override
-  String get workshopPublishFromFileHint => 'A theme, pet, or companion ZIP; no need to import it first';
+  String get workshopPublishFromFileHint => 'A theme or pixel pet ZIP; no need to import it first';
 
   @override
   String get workshopPublishTitleEnHelper => 'Optional; the Chinese name is used if empty';
@@ -28436,7 +28433,7 @@ class L10nEn extends L10n {
 
   @override
   String get workshopPublishErrorPreviewConflict =>
-      'This companion pack already has a preview.png. Remove the cover to submit as usual.';
+      'The pack already contains preview.png. Remove the extra cover before submitting.';
 
   @override
   String get workshopPublishErrorPreviewMissing => 'Preview image not found. Pick it again or submit without one.';

@@ -19254,7 +19254,7 @@ class L10nZh extends L10n {
   String get searchKwPetOverlayFraming => '取景,全身,半身';
 
   @override
-  String get searchKwWorkshop => '工坊,下载宠物,下载伙伴,分享宠物,投稿';
+  String get searchKwWorkshop => '工坊,主题,下载宠物,分享宠物,投稿';
 
   @override
   String get searchKwBlur => '模糊,毛玻璃,玻璃';
@@ -20843,7 +20843,7 @@ class L10nZh extends L10n {
   String get speechReadSection => '朗读';
 
   @override
-  String get speechReadFooter => '回复下方的朗读键、伙伴小屋和语音通话都用这个声音。';
+  String get speechReadFooter => '回复朗读和语音通话使用这个声音。';
 
   @override
   String get speechVoiceTitle => '朗读的声音';
@@ -21125,7 +21125,7 @@ class L10nZh extends L10n {
   String get speechCallSpeechSection => '声音和识别';
 
   @override
-  String get speechCallVoice => '她的声音';
+  String get speechCallVoice => '通话声音';
 
   @override
   String get speechCallSpeechHint => '改了从下一句开始生效。';
@@ -21140,10 +21140,10 @@ class L10nZh extends L10n {
   String get speechBackdropImagePick => '选一张图';
 
   @override
-  String get speechBackdropHint => '图片会虚化、压暗，字幕看得清。选伙伴时，她会跟着声音说话。';
+  String get speechBackdropHint => '图片会虚化、压暗，让字幕保持清晰。';
 
   @override
-  String get speechBackdropHintChange => '再点一次「我的图片」可以换一张。选伙伴时，她会跟着声音说话。';
+  String get speechBackdropHintChange => '再点一次「我的图片」可以换一张。';
 
   @override
   String get speechBackdropReplace => '换一张图';
@@ -25908,10 +25908,10 @@ class L10nZh extends L10n {
   String get workshopTitle => '创意工坊';
 
   @override
-  String get workshopSubtitle => '大家做的主题、宠物和伙伴，挑喜欢的装上';
+  String get workshopSubtitle => '挑选大家制作的主题和像素宠物';
 
   @override
-  String get workshopEntrySubtitle => '找别人做的宠物和伙伴';
+  String get workshopEntrySubtitle => '发现主题和像素宠物';
 
   @override
   String get workshopTabBrowse => '发现';
@@ -26306,7 +26306,7 @@ class L10nZh extends L10n {
   String get workshopInstalledEmptyTitle => '还没有从工坊装过东西';
 
   @override
-  String get workshopInstalledEmptyMessage => '在「发现」里装上的宠物和伙伴会列在这里。';
+  String get workshopInstalledEmptyMessage => '从「发现」安装的主题和像素宠物会列在这里。';
 
   @override
   String get workshopInstalledEmptyAction => '去发现';
@@ -26475,7 +26475,7 @@ class L10nZh extends L10n {
   String get workshopMineEmptyTitle => '还没有投稿';
 
   @override
-  String get workshopMineEmptyMessage => '做了宠物或伙伴的话，可以发上来给大家用。';
+  String get workshopMineEmptyMessage => '可以把自己做的主题或像素宠物发上来分享。';
 
   @override
   String get workshopMineEmptyFiltered => '没有这类投稿';
@@ -26678,13 +26678,13 @@ class L10nZh extends L10n {
   String get workshopPublishSourcesEmptyTitle => '本机没有可投稿的内容';
 
   @override
-  String get workshopPublishSourcesEmptyMessage => '可以投稿本机的主题、像素宠物或伙伴，也可以直接选择 ZIP。';
+  String get workshopPublishSourcesEmptyMessage => '可以投稿本机的主题或像素宠物，也可以直接选择 ZIP。';
 
   @override
   String get workshopPublishFromFile => '从文件选择';
 
   @override
-  String get workshopPublishFromFileHint => '主题、宠物或伙伴的 ZIP，不用先导入';
+  String get workshopPublishFromFileHint => '主题或像素宠物的 ZIP，不用先导入';
 
   @override
   String get workshopPublishTitleEnHelper => '选填，留空就用中文名称';
@@ -26962,7 +26962,7 @@ class L10nZh extends L10n {
   String get workshopPublishErrorPreviewPet => '这只宠物的画面超过 512 像素，做不了预览图。关掉预览图可以照常投稿。';
 
   @override
-  String get workshopPublishErrorPreviewConflict => '伙伴包里已有 preview.png，无法再添加封面。移除封面即可正常投稿。';
+  String get workshopPublishErrorPreviewConflict => '包内已有 preview.png，移除重复封面后即可投稿。';
 
   @override
   String get workshopPublishErrorPreviewMissing => '找不到所选预览图，请重选或去掉预览图再投。';
