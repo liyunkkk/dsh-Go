@@ -97,7 +97,6 @@ internal class EdgePeek(
         val EASE = PathInterpolator(0.2f, 0f, 0f, 1f)
     }
 }
-
 /**
  * Decides when the floating pixel pet tucks half past the docked edge after sitting idle.
  */

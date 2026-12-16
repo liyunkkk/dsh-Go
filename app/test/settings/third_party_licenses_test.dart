@@ -39,6 +39,7 @@ const _expected = <String, String>{
   'Phosphor Icons': 'Copyright (c) 2023 Phosphor Icons',
   'Material Icons': 'Google',
   'discourse-emojis': 'Joffrey Jaffeux',
+  'Lobe Icons': 'Copyright (c) 2023 LobeHub',
   'JetBrains Mono': 'Copyright 2020 The JetBrains Mono Project Authors',
 
   'Streaming Zipformer zh-en (sherpa-onnx)': 'csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20',
@@ -177,6 +178,7 @@ void main() {
       'Shizuku-API',
       'Phosphor Icons',
       'discourse-emojis',
+      'Lobe Icons',
     ]) {
       expect(textOf(package), contains(_mit), reason: package);
       expect(textOf(package), isNot(contains('Apache License')), reason: package);
