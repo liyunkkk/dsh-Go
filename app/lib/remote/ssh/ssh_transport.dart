@@ -527,27 +527,6 @@ class DartSshTransport implements SshTransport, RemoteBootstrapShell, RemotePlat
     }
   }
 
-  @override
-  Future<SshExecChannel> execute(String command, {Duration timeout = const Duration(seconds: 30)}) async {
-    var abandoned = false;
-    final opening = _client.execute(command).then((session) {
-      if (abandoned) {
-        session.channel.destroy();
-        throw const SshExecClosed();
-      }
-      return _DartExecChannel(session);
-    });
-    try {
-      return await opening.timeout(timeout);
-    } on TimeoutException {
-      abandoned = true;
-      // execute exposes no channel until the exec reply. Closing this SSH
-      // connection also releases an open request whose peer never replies.
-      close();
-      await done;
-      rethrow;
-    }
-  }
 
   @override
   Future<TunnelChannel> openTunnel(String host, int port) async {

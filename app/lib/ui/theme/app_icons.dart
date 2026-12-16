@@ -17,6 +17,9 @@ abstract final class AppIcons {
   static const forward = DshGlyphs.arrowRight;
   static const close = DshGlyphs.x;
   static const menu = DshGlyphs.list;
+
+  /// The drawer's key to 模式.
+  static const modes = DshGlyphs.stack;
   static const more = DshGlyphs.dotsThree;
 
   /// 系统「⋮」菜单(只在引导里指给用户看)。
