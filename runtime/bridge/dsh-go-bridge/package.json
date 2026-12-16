@@ -24,11 +24,8 @@
     "lib/exec-hosts/*.js",
     "lib/agents/*.js",
     "lib/terminals/*.js",
-    "lib/vendor/agent-backends",
-    "cordis.patch.yml",
-    "PRESET-NOTICE.txt",
-    "PDF-DEPENDENCY.md",
-    "lib/vendor/receipt-sheet"
+    "lib/vendor/agent-backends/*",
+    "cordis.patch.yml"
   ],
   "dsh": {
     "bundle": {

@@ -1009,6 +1009,24 @@ def install_ca_bundle(entries, report):
                                 "bundleBytes": len(bundle)}
 
 
+def bridge_shared_rows():
+    """Rows of the bridge's cordis.patch.yml that the local overlay also carries.
+
+    Work-only ships a bridge bundle without the shared preset rows (the companion
+    preset and its standard rows) and its cordis.patch.yml keeps only the insert,
+    so there is nothing extra to copy here.
+    """
+    source = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bridge", "dsh-go-bridge", "cordis.patch.yml")
+    with open(source, encoding="utf-8") as patch:
+        text = patch.read()
+    marker = "    # --- shared rows ---\n"
+    if marker not in text:
+        return ""
+    rows = text.split(marker, 1)[1]
+    return rows.replace("name: dsh-go-bridge/companion/full-context",
+                        "name: %s/lib/companion/full-context.js" % DSH_GO_BRIDGE)
+
+
 def bridge_package_files(root):
     """Use the bridge's published file list, never a previous install or dependency tree."""
     from fnmatch import fnmatchcase
