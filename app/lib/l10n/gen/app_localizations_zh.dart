@@ -7426,27 +7426,29 @@ class L10nZh extends L10n {
 
   @override
   String commonMonthDay(String month, int day) {
+    return '$month月$day日';
+  }
 
   @override
   String get computerThisComputer => '这台电脑';
 
   @override
   String computerErrUnknown(String name) {
-    return '连不上 $name。请确认它开着，并且和这台设备在同一个网络里。';
-  }
-
-  @override
-  String computerErrVersion(String name) {
     return '$name 已经不认识这台设备了，可能在电脑上被移除过。请重新扫码配对。';
   }
 
   @override
+  String computerErrVersion(String name) {
+    return '$name 的版本和这个 App 不兼容，请把两边都更新到最新。';
+  }
+
+  @override
   String computerErrUnreachable(String name) {
+    return '连不上 $name。请确认它开着，并且和这台设备在同一个网络里。';
+  }
 
   @override
   String get computerNoDshTitle => '这台电脑上没有 DSH。其他 Agent 和蜂巢照常可用，对话、文件这些要 DSH。';
-    return 'DSH 没能启动：$error';
-  }
 
   @override
   String get computerDshIdleTitle => 'DSH 还没启动。其他 Agent 和蜂巢照常可用，对话和文件要先启动它。';
@@ -7456,13 +7458,14 @@ class L10nZh extends L10n {
 
   @override
   String get computerStartDsh => '启动 DSH';
-    return '$name 的版本和这个 App 不兼容，请把两边都更新到最新。';
-  }
 
   @override
   String get computerInstallDsh => '安装 DSH';
+
   @override
   String computerDshFailed(String error) {
+    return 'DSH 没能启动：$error';
+  }
 
   @override
   String get computerSectionTitle => '电脑';
@@ -7496,14 +7499,14 @@ class L10nZh extends L10n {
 
   @override
   String computerRemoveTitle(String name) {
+    return '移除 $name？';
+  }
 
   @override
   String get computerRemoveBody => '移除后这台设备不再连它；要再连需要重新配对。电脑那边的记录不会自动删除。';
 
   @override
   String get computerRemove => '移除';
-    return '移除 $name？';
-  }
 
   @override
   String get computerRename => '名称';
@@ -7555,6 +7558,8 @@ class L10nZh extends L10n {
 
   @override
   String desktopDevicesOnline(int count) {
+    return '$count 台设备在线';
+  }
 
   @override
   String get desktopNoDeviceOnline => '没有设备在线';
@@ -7597,14 +7602,14 @@ class L10nZh extends L10n {
 
   @override
   String get desktopPairTitle => '连接手机';
-    return '$time 后失效';
-  }
 
   @override
   String get desktopPairHint => '用手机版 DSH Go 扫一扫';
 
   @override
   String desktopPairExpires(String time) {
+    return '$time 后失效';
+  }
 
   @override
   String get desktopPairExpired => '已失效';
@@ -7641,6 +7646,8 @@ class L10nZh extends L10n {
 
   @override
   String desktopAwaySince(String ago) {
+    return '离线 · $ago';
+  }
 
   @override
   String get desktopPathLan => '局域网';
@@ -7682,8 +7689,6 @@ class L10nZh extends L10n {
 
   @override
   String get desktopDshRunning => '在运行';
-    return '$count 台设备在线';
-  }
 
   @override
   String get desktopDshFound => '已找到';
@@ -7714,8 +7719,6 @@ class L10nZh extends L10n {
 
   @override
   String get desktopScanLooking => '正在查看…';
-    return '离线 · $ago';
-  }
 
   @override
   String get desktopCanInstall => '可以装上';
@@ -7737,8 +7740,6 @@ class L10nZh extends L10n {
 
   @override
   String get desktopReadyTitle => '准备好了';
-    return '已连上 $name';
-  }
 
   @override
   String get desktopReadyText => '以后在「设备」里连手机';
@@ -7750,6 +7751,8 @@ class L10nZh extends L10n {
 
   @override
   String desktopReadyPhone(String name) {
+    return '已连上 $name';
+  }
 
   @override
   String get desktopTipSteer => '生成中右键发送键，可以插话、排队或打断';
@@ -7849,8 +7852,6 @@ class L10nZh extends L10n {
 
   @override
   String get desktopWindowTrayTip => 'DSH Go';
-    return '$month月$day日';
-  }
 
   @override
   String get automaticDiagnosticsRecover => '恢复本地记录';
@@ -30166,5 +30167,4 @@ class L10nZh extends L10n {
 
   @override
   String get workspaceRecoveryFailed => '操作未完成，请查看引擎状态和日志；当前模式以本页为准。';
-
 }

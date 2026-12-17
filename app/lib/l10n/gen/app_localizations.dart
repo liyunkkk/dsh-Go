@@ -13651,6 +13651,7 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'安装 DSH'**
   String get computerInstallDsh;
+
   /// No description provided for @computerDshFailed.
   ///
   /// In zh, this message translates to:
@@ -54824,7 +54825,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'操作未完成，请查看引擎状态和日志；当前模式以本页为准。'**
   String get workspaceRecoveryFailed;
-
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -7794,63 +7794,79 @@ class L10nEn extends L10n {
 
   @override
   String commonMonthDay(String month, int day) {
-
-  @override
-  String get computerThisComputer => 'This computer';
-      'DSH is not running. Other agents and the hive work as usual; chats and files need it started.';
-
-  @override
-  String computerErrUnknown(String name) {
-    return 'Cannot reach $name. Make sure it is on and on the same network as this device.';
+    String _temp0 = intl.Intl.selectLogic(month, {
+      '1': 'Jan',
+      '2': 'Feb',
+      '3': 'Mar',
+      '4': 'Apr',
+      '5': 'May',
+      '6': 'Jun',
+      '7': 'Jul',
+      '8': 'Aug',
+      '9': 'Sep',
+      '10': 'Oct',
+      '11': 'Nov',
+      '12': 'Dec',
+      'other': '$month',
+    });
+    return '$_temp0 $day';
   }
 
   @override
-  String computerErrVersion(String name) {
+  String get computerThisComputer => 'This computer';
+
+  @override
+  String computerErrUnknown(String name) {
     return '$name no longer knows this device; it may have been removed there. Scan its code again to pair.';
   }
 
   @override
-  String computerErrUnreachable(String name) {
-
-  @override
-  String get computerNoDshTitle =>
-    return 'DSH did not start: $error';
+  String computerErrVersion(String name) {
+    return '$name runs a version this app cannot talk to. Update both.';
   }
 
   @override
+  String computerErrUnreachable(String name) {
+    return 'Cannot reach $name. Make sure it is on and on the same network as this device.';
+  }
+
+  @override
+  String get computerNoDshTitle =>
+      'This computer has no DSH. Its other agents and the hive work as usual; conversations and files need DSH.';
+
+  @override
   String get computerDshIdleTitle =>
+      'DSH is not running. Other agents and the hive work as usual; chats and files need it started.';
 
   @override
   String get computerNoChatsYet => 'Chats appear here once DSH runs';
 
   @override
   String get computerStartDsh => 'Start DSH';
-    return '$name runs a version this app cannot talk to. Update both.';
-  }
 
   @override
   String get computerInstallDsh => 'Install DSH';
-      'Operation didn’t finish. Check engine status and logs; this page reflects the active mode.';
+
   @override
   String computerDshFailed(String error) {
-      'Computers with DSH Go for desktop: scan the pairing code it shows. No account or SSH needed.';
+    return 'DSH did not start: $error';
+  }
 
   @override
   String get computerSectionTitle => 'Computers';
 
   @override
   String get computerSectionFooter =>
+      'Computers with DSH Go for desktop: scan the pairing code it shows. No account or SSH needed.';
 
   @override
   String get computerPairEntry => 'Pair a computer by scanning';
 
   @override
   String get computerPairSubtitle => 'Scan the code DSH Go shows on the computer, or paste its pairing link';
-      'This computer has no DSH. Its other agents and the hive work as usual; conversations and files need DSH.';
 
   @override
   String get computerPairAddress => 'Address';
-      'Cannot reach this computer. Make sure it is on and on the same network as this device.';
 
   @override
   String get computerPairHint => 'Pair only your own computer: this link gives this device all of its agents.';
@@ -7860,25 +7876,26 @@ class L10nEn extends L10n {
 
   @override
   String get computerPairErrExpired => 'The code has expired or was used already. Make a new one on the computer.';
-      'The computer refused to pair (incompatible version, or it does not know this code).';
 
   @override
   String get computerPairErrUnreachable =>
+      'Cannot reach this computer. Make sure it is on and on the same network as this device.';
 
   @override
   String get computerPairErrRefused =>
-      'This device will no longer connect to it; pair again to reconnect. The record on the computer is not deleted for you.';
+      'The computer refused to pair (incompatible version, or it does not know this code).';
 
   @override
   String computerRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
 
   @override
   String get computerRemoveBody =>
+      'This device will no longer connect to it; pair again to reconnect. The record on the computer is not deleted for you.';
 
   @override
   String get computerRemove => 'Remove';
-    return 'Remove $name?';
-  }
 
   @override
   String get computerRename => 'Name';
@@ -7921,7 +7938,6 @@ class L10nEn extends L10n {
 
   @override
   String get desktopStarting => 'Starting';
-      'When on, Enter sends and Shift+Enter inserts a new line. When off, Ctrl/⌘+Enter sends.';
 
   @override
   String get desktopFailed => 'Not running';
@@ -7931,6 +7947,14 @@ class L10nEn extends L10n {
 
   @override
   String desktopDevicesOnline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count devices online',
+      one: '1 device online',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get desktopNoDeviceOnline => 'No device online';
@@ -7973,14 +7997,14 @@ class L10nEn extends L10n {
 
   @override
   String get desktopPairTitle => 'Connect a phone';
-    return 'Expires in $time';
-  }
 
   @override
   String get desktopPairHint => 'Scan with DSH Go on your phone';
 
   @override
   String desktopPairExpires(String time) {
+    return 'Expires in $time';
+  }
 
   @override
   String get desktopPairExpired => 'Expired';
@@ -8017,6 +8041,8 @@ class L10nEn extends L10n {
 
   @override
   String desktopAwaySince(String ago) {
+    return 'Offline · $ago';
+  }
 
   @override
   String get desktopPathLan => 'Local network';
@@ -8058,14 +8084,6 @@ class L10nEn extends L10n {
 
   @override
   String get desktopDshRunning => 'Running';
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count devices online',
-      one: '1 device online',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get desktopDshFound => 'Found';
@@ -8096,8 +8114,6 @@ class L10nEn extends L10n {
 
   @override
   String get desktopScanLooking => 'Looking…';
-    return 'Offline · $ago';
-  }
 
   @override
   String get desktopCanInstall => 'Can be installed';
@@ -8119,8 +8135,6 @@ class L10nEn extends L10n {
 
   @override
   String get desktopReadyTitle => 'All set';
-    return '$name connected';
-  }
 
   @override
   String get desktopReadyText => 'Connect a phone later in Devices';
@@ -8138,6 +8152,8 @@ class L10nEn extends L10n {
 
   @override
   String desktopReadyPhone(String name) {
+    return '$name connected';
+  }
 
   @override
   String get desktopTipSteer => 'While it works, right-click Send to steer, queue or interrupt';
@@ -8180,27 +8196,26 @@ class L10nEn extends L10n {
 
   @override
   String get desktopActivityTipShortcuts => 'Press Ctrl+/ for all shortcuts';
-      'For phones on the same Wi-Fi to find this computer, Windows needs to allow the DSH Go host on private networks (one-time confirmation).';
 
   @override
   String get desktopFirewallMissingTitle => 'Allow local network access';
 
   @override
   String get desktopFirewallMissingBody =>
+      'For phones on the same Wi-Fi to find this computer, Windows needs to allow the DSH Go host on private networks (one-time confirmation).';
 
   @override
   String get desktopFirewallMissingAction => 'Allow in Firewall';
-      'A Windows Firewall block rule is stopping phones on the same Wi-Fi from finding this computer. Confirm to replace it with a private-network allow rule.';
 
   @override
   String get desktopFirewallBlockedTitle => 'Blocked by Windows Firewall';
 
   @override
   String get desktopFirewallBlockedBody =>
+      'A Windows Firewall block rule is stopping phones on the same Wi-Fi from finding this computer. Confirm to replace it with a private-network allow rule.';
 
   @override
   String get desktopFirewallBlockedAction => 'Fix Firewall Rule';
-      'Short sounds when you send, when a reply finishes or stops, for approvals, questions, errors and switches';
 
   @override
   String get desktopFirewallAllowing => 'Waiting for confirmation…';
@@ -8220,12 +8235,14 @@ class L10nEn extends L10n {
 
   @override
   String get desktopFeelSoundsHint =>
+      'Short sounds when you send, when a reply finishes or stops, for approvals, questions, errors and switches';
 
   @override
   String get desktopEnterSends => 'Send with Enter';
 
   @override
   String get desktopEnterSendsHint =>
+      'When on, Enter sends and Shift+Enter inserts a new line. When off, Ctrl/⌘+Enter sends.';
 
   @override
   String get desktopSoundsSection => 'Sounds';
@@ -8241,23 +8258,6 @@ class L10nEn extends L10n {
 
   @override
   String get desktopWindowTrayTip => 'DSH Go';
-    String _temp0 = intl.Intl.selectLogic(month, {
-      '1': 'Jan',
-      '2': 'Feb',
-      '3': 'Mar',
-      '4': 'Apr',
-      '5': 'May',
-      '6': 'Jun',
-      '7': 'Jul',
-      '8': 'Aug',
-      '9': 'Sep',
-      '10': 'Oct',
-      '11': 'Nov',
-      '12': 'Dec',
-      'other': '$month',
-    });
-    return '$_temp0 $day';
-  }
 
   @override
   String get automaticDiagnosticsRecover => 'Recover local records';
@@ -31713,5 +31713,5 @@ class L10nEn extends L10n {
 
   @override
   String get workspaceRecoveryFailed =>
-
+      'Operation didn’t finish. Check engine status and logs; this page reflects the active mode.';
 }
