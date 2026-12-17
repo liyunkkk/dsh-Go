@@ -13598,6 +13598,809 @@ abstract class L10n {
   /// **'{month}月{day}日'**
   String commonMonthDay(String month, int day);
 
+  /// No description provided for @computerThisComputer.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台电脑'**
+  String get computerThisComputer;
+
+  /// No description provided for @computerErrUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 已经不认识这台设备了，可能在电脑上被移除过。请重新扫码配对。'**
+  String computerErrUnknown(String name);
+
+  /// No description provided for @computerErrVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 的版本和这个 App 不兼容，请把两边都更新到最新。'**
+  String computerErrVersion(String name);
+
+  /// No description provided for @computerErrUnreachable.
+  ///
+  /// In zh, this message translates to:
+  /// **'连不上 {name}。请确认它开着，并且和这台设备在同一个网络里。'**
+  String computerErrUnreachable(String name);
+
+  /// No description provided for @computerNoDshTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台电脑上没有 DSH。其他 Agent 和蜂巢照常可用，对话、文件这些要 DSH。'**
+  String get computerNoDshTitle;
+
+  /// No description provided for @computerDshIdleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'DSH 还没启动。其他 Agent 和蜂巢照常可用，对话和文件要先启动它。'**
+  String get computerDshIdleTitle;
+
+  /// No description provided for @computerNoChatsYet.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动 DSH 后，对话会列在这里'**
+  String get computerNoChatsYet;
+
+  /// No description provided for @computerStartDsh.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动 DSH'**
+  String get computerStartDsh;
+
+  /// No description provided for @computerInstallDsh.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装 DSH'**
+  String get computerInstallDsh;
+  /// No description provided for @computerDshFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'DSH 没能启动：{error}'**
+  String computerDshFailed(String error);
+
+  /// No description provided for @computerSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'电脑'**
+  String get computerSectionTitle;
+
+  /// No description provided for @computerSectionFooter.
+  ///
+  /// In zh, this message translates to:
+  /// **'装有 DSH Go 桌面版的电脑，扫它的配对二维码即可，不需要账号和 SSH。'**
+  String get computerSectionFooter;
+
+  /// No description provided for @computerPairEntry.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫码配对电脑'**
+  String get computerPairEntry;
+
+  /// No description provided for @computerPairSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫描电脑上 DSH Go 显示的二维码，或粘贴它的配对链接'**
+  String get computerPairSubtitle;
+
+  /// No description provided for @computerPairAddress.
+  ///
+  /// In zh, this message translates to:
+  /// **'地址'**
+  String get computerPairAddress;
+
+  /// No description provided for @computerPairHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只配对你自己的电脑：这条链接让这台设备获得它的全部 Agent。'**
+  String get computerPairHint;
+
+  /// No description provided for @computerPairErrNotLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'这不是电脑的配对链接。'**
+  String get computerPairErrNotLink;
+
+  /// No description provided for @computerPairErrExpired.
+  ///
+  /// In zh, this message translates to:
+  /// **'配对码过期或已经用过了。请在电脑上重新生成一个。'**
+  String get computerPairErrExpired;
+
+  /// No description provided for @computerPairErrUnreachable.
+  ///
+  /// In zh, this message translates to:
+  /// **'连不上这台电脑。请确认它开着，并且和这台设备在同一个网络里。'**
+  String get computerPairErrUnreachable;
+
+  /// No description provided for @computerPairErrRefused.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台电脑拒绝了配对（版本不兼容或不认识这个码）。'**
+  String get computerPairErrRefused;
+
+  /// No description provided for @computerRemoveTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除 {name}？'**
+  String computerRemoveTitle(String name);
+
+  /// No description provided for @computerRemoveBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除后这台设备不再连它；要再连需要重新配对。电脑那边的记录不会自动删除。'**
+  String get computerRemoveBody;
+
+  /// No description provided for @computerRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除'**
+  String get computerRemove;
+
+  /// No description provided for @computerRename.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称'**
+  String get computerRename;
+
+  /// No description provided for @desktopChats.
+  ///
+  /// In zh, this message translates to:
+  /// **'对话'**
+  String get desktopChats;
+
+  /// No description provided for @desktopDevices.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备'**
+  String get desktopDevices;
+
+  /// No description provided for @desktopAgents.
+  ///
+  /// In zh, this message translates to:
+  /// **'Agent'**
+  String get desktopAgents;
+
+  /// No description provided for @desktopFoldSidebar.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起侧栏'**
+  String get desktopFoldSidebar;
+
+  /// No description provided for @desktopUnfoldSidebar.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开侧栏'**
+  String get desktopUnfoldSidebar;
+
+  /// No description provided for @desktopResizeSidebar.
+  ///
+  /// In zh, this message translates to:
+  /// **'拖动调整侧栏宽度'**
+  String get desktopResizeSidebar;
+
+  /// No description provided for @desktopMinimize.
+  ///
+  /// In zh, this message translates to:
+  /// **'最小化'**
+  String get desktopMinimize;
+
+  /// No description provided for @desktopMaximize.
+  ///
+  /// In zh, this message translates to:
+  /// **'最大化'**
+  String get desktopMaximize;
+
+  /// No description provided for @desktopRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'还原'**
+  String get desktopRestore;
+
+  /// No description provided for @desktopClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get desktopClose;
+
+  /// No description provided for @desktopRecent.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近'**
+  String get desktopRecent;
+
+  /// No description provided for @desktopThisComputer.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台电脑'**
+  String get desktopThisComputer;
+
+  /// No description provided for @desktopStarting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在启动'**
+  String get desktopStarting;
+
+  /// No description provided for @desktopFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有启动'**
+  String get desktopFailed;
+
+  /// No description provided for @desktopFailedText.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台电脑的主机没能启动'**
+  String get desktopFailedText;
+
+  /// No description provided for @desktopDevicesOnline.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 台设备在线'**
+  String desktopDevicesOnline(int count);
+
+  /// No description provided for @desktopNoDeviceOnline.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有设备在线'**
+  String get desktopNoDeviceOnline;
+
+  /// No description provided for @desktopShortcuts.
+  ///
+  /// In zh, this message translates to:
+  /// **'快捷键'**
+  String get desktopShortcuts;
+
+  /// No description provided for @desktopKeySearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索对话'**
+  String get desktopKeySearch;
+
+  /// No description provided for @desktopKeyNewChat.
+  ///
+  /// In zh, this message translates to:
+  /// **'新对话'**
+  String get desktopKeyNewChat;
+
+  /// No description provided for @desktopKeySections.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换对话、蜂巢、设备、Agent'**
+  String get desktopKeySections;
+
+  /// No description provided for @desktopKeySidebar.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起或展开侧栏'**
+  String get desktopKeySidebar;
+
+  /// No description provided for @desktopKeySettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置'**
+  String get desktopKeySettings;
+
+  /// No description provided for @desktopKeyBack.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回'**
+  String get desktopKeyBack;
+
+  /// No description provided for @desktopKeySend.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送'**
+  String get desktopKeySend;
+
+  /// No description provided for @desktopKeyNewLine.
+  ///
+  /// In zh, this message translates to:
+  /// **'换行'**
+  String get desktopKeyNewLine;
+
+  /// No description provided for @desktopKeyHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'快捷键'**
+  String get desktopKeyHelp;
+
+  /// No description provided for @desktopRenameComputer.
+  ///
+  /// In zh, this message translates to:
+  /// **'给这台电脑改名'**
+  String get desktopRenameComputer;
+
+  /// No description provided for @desktopComputerName.
+  ///
+  /// In zh, this message translates to:
+  /// **'电脑名'**
+  String get desktopComputerName;
+
+  /// No description provided for @desktopPairTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接手机'**
+  String get desktopPairTitle;
+
+  /// No description provided for @desktopPairHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'用手机版 DSH Go 扫一扫'**
+  String get desktopPairHint;
+
+  /// No description provided for @desktopPairExpires.
+  ///
+  /// In zh, this message translates to:
+  /// **'{time} 后失效'**
+  String desktopPairExpires(String time);
+
+  /// No description provided for @desktopPairExpired.
+  ///
+  /// In zh, this message translates to:
+  /// **'已失效'**
+  String get desktopPairExpired;
+
+  /// No description provided for @desktopPairRenew.
+  ///
+  /// In zh, this message translates to:
+  /// **'换一个'**
+  String get desktopPairRenew;
+
+  /// No description provided for @desktopPairCopy.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制链接'**
+  String get desktopPairCopy;
+
+  /// No description provided for @desktopPaired.
+  ///
+  /// In zh, this message translates to:
+  /// **'已连上'**
+  String get desktopPaired;
+
+  /// No description provided for @desktopPairAnother.
+  ///
+  /// In zh, this message translates to:
+  /// **'再连一台'**
+  String get desktopPairAnother;
+
+  /// No description provided for @desktopDevicesKnown.
+  ///
+  /// In zh, this message translates to:
+  /// **'已连接的设备'**
+  String get desktopDevicesKnown;
+
+  /// No description provided for @desktopDevicesKnownHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'它们能看到这台电脑上的 Agent'**
+  String get desktopDevicesKnownHint;
+
+  /// No description provided for @desktopDevicesNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有设备'**
+  String get desktopDevicesNone;
+
+  /// No description provided for @desktopDevicesNoneHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫左边的码，手机就连上了'**
+  String get desktopDevicesNoneHint;
+
+  /// No description provided for @desktopOnline.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线'**
+  String get desktopOnline;
+
+  /// No description provided for @desktopAway.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线'**
+  String get desktopAway;
+
+  /// No description provided for @desktopAwaySince.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线 · {ago}'**
+  String desktopAwaySince(String ago);
+
+  /// No description provided for @desktopPathLan.
+  ///
+  /// In zh, this message translates to:
+  /// **'局域网'**
+  String get desktopPathLan;
+
+  /// No description provided for @desktopPathP2p.
+  ///
+  /// In zh, this message translates to:
+  /// **'直连'**
+  String get desktopPathP2p;
+
+  /// No description provided for @desktopPathRelay.
+  ///
+  /// In zh, this message translates to:
+  /// **'中转'**
+  String get desktopPathRelay;
+
+  /// No description provided for @desktopRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除'**
+  String get desktopRemove;
+
+  /// No description provided for @desktopRemoveAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除「{name}」？'**
+  String desktopRemoveAsk(String name);
+
+  /// No description provided for @desktopRemoveText.
+  ///
+  /// In zh, this message translates to:
+  /// **'会马上断开，再连要重新扫码'**
+  String get desktopRemoveText;
+
+  /// No description provided for @desktopJoin.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入另一台电脑'**
+  String get desktopJoin;
+
+  /// No description provided for @desktopJoinHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴那台电脑的配对链接'**
+  String get desktopJoinHint;
+
+  /// No description provided for @desktopJoinAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入'**
+  String get desktopJoinAction;
+
+  /// No description provided for @desktopJoinFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有加入，链接可能已失效'**
+  String get desktopJoinFailed;
+
+  /// No description provided for @desktopHiveRooms.
+  ///
+  /// In zh, this message translates to:
+  /// **'群'**
+  String get desktopHiveRooms;
+
+  /// No description provided for @desktopHiveActivity.
+  ///
+  /// In zh, this message translates to:
+  /// **'动态'**
+  String get desktopHiveActivity;
+
+  /// No description provided for @desktopDshRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'在运行'**
+  String get desktopDshRunning;
+
+  /// No description provided for @desktopDshFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'已找到'**
+  String get desktopDshFound;
+
+  /// No description provided for @desktopNeedsPart.
+  ///
+  /// In zh, this message translates to:
+  /// **'还差一个运行组件'**
+  String get desktopNeedsPart;
+
+  /// No description provided for @desktopWelcome.
+  ///
+  /// In zh, this message translates to:
+  /// **'欢迎使用 DSH Go'**
+  String get desktopWelcome;
+
+  /// No description provided for @desktopWelcomeText.
+  ///
+  /// In zh, this message translates to:
+  /// **'先看看这台电脑上有什么，再连上手机'**
+  String get desktopWelcomeText;
+
+  /// No description provided for @desktopStepComputer.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台电脑'**
+  String get desktopStepComputer;
+
+  /// No description provided for @desktopStepPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机'**
+  String get desktopStepPhone;
+
+  /// No description provided for @desktopStepStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始'**
+  String get desktopStepStart;
+
+  /// No description provided for @desktopScanTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台电脑上的 Agent'**
+  String get desktopScanTitle;
+
+  /// No description provided for @desktopScanText.
+  ///
+  /// In zh, this message translates to:
+  /// **'找到的都能直接用，也能和手机上的一起干活'**
+  String get desktopScanText;
+
+  /// No description provided for @desktopScanLooking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在查看…'**
+  String get desktopScanLooking;
+
+  /// No description provided for @desktopCanInstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'可以装上'**
+  String get desktopCanInstall;
+
+  /// No description provided for @desktopSignIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录'**
+  String get desktopSignIn;
+
+  /// No description provided for @desktopNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一步'**
+  String get desktopNext;
+
+  /// No description provided for @desktopSkip.
+  ///
+  /// In zh, this message translates to:
+  /// **'跳过'**
+  String get desktopSkip;
+
+  /// No description provided for @desktopStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始'**
+  String get desktopStart;
+
+  /// No description provided for @desktopPhoneTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'连上手机'**
+  String get desktopPhoneTitle;
+
+  /// No description provided for @desktopReadyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'准备好了'**
+  String get desktopReadyTitle;
+
+  /// No description provided for @desktopReadyText.
+  ///
+  /// In zh, this message translates to:
+  /// **'以后在「设备」里连手机'**
+  String get desktopReadyText;
+
+  /// No description provided for @desktopReadyAgents.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个 Agent 可用'**
+  String desktopReadyAgents(int count);
+
+  /// No description provided for @desktopReadyPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已连上 {name}'**
+  String desktopReadyPhone(String name);
+
+  /// No description provided for @desktopTipSteer.
+  ///
+  /// In zh, this message translates to:
+  /// **'生成中右键发送键，可以插话、排队或打断'**
+  String get desktopTipSteer;
+
+  /// No description provided for @desktopTipReplyMenu.
+  ///
+  /// In zh, this message translates to:
+  /// **'右键 AI 的回复，可以复制、引用或重新生成'**
+  String get desktopTipReplyMenu;
+
+  /// No description provided for @desktopTipEditResend.
+  ///
+  /// In zh, this message translates to:
+  /// **'右键自己的消息，可以改写后重发，原对话不动'**
+  String get desktopTipEditResend;
+
+  /// No description provided for @desktopTipDrawerMenu.
+  ///
+  /// In zh, this message translates to:
+  /// **'右键侧栏里的对话，可以置顶、改名或归档'**
+  String get desktopTipDrawerMenu;
+
+  /// No description provided for @desktopTipCopyPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'改动卡里右键某个文件，可以复制它的路径'**
+  String get desktopTipCopyPath;
+
+  /// No description provided for @desktopTipShortcuts.
+  ///
+  /// In zh, this message translates to:
+  /// **'Enter 发送、Shift+Enter 换行，按 Ctrl+/ 查看全部快捷键'**
+  String get desktopTipShortcuts;
+
+  /// No description provided for @desktopTipSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'按 Ctrl+K 搜索对话，方向键选中后回车直接打开'**
+  String get desktopTipSearch;
+
+  /// No description provided for @desktopAgentRunningHintBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'生成中 · 右键发送可打断'**
+  String get desktopAgentRunningHintBusy;
+
+  /// No description provided for @desktopActivityTipSpeed.
+  ///
+  /// In zh, this message translates to:
+  /// **'右键胶囊，可看实时出字速度'**
+  String get desktopActivityTipSpeed;
+
+  /// No description provided for @desktopActivityTipSendModes.
+  ///
+  /// In zh, this message translates to:
+  /// **'右键发送键，可选排队或中断'**
+  String get desktopActivityTipSendModes;
+
+  /// No description provided for @desktopActivityTipFork.
+  ///
+  /// In zh, this message translates to:
+  /// **'右键回复，可分叉或重新回答'**
+  String get desktopActivityTipFork;
+
+  /// No description provided for @desktopActivityTipEditResend.
+  ///
+  /// In zh, this message translates to:
+  /// **'右键已发消息，可编辑后重发'**
+  String get desktopActivityTipEditResend;
+
+  /// No description provided for @desktopActivityTipSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'按 Ctrl+K 快速搜索历史对话'**
+  String get desktopActivityTipSearch;
+
+  /// No description provided for @desktopActivityTipShortcuts.
+  ///
+  /// In zh, this message translates to:
+  /// **'按 Ctrl+/ 查看全部快捷键'**
+  String get desktopActivityTipShortcuts;
+
+  /// No description provided for @desktopFirewallMissingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许局域网访问'**
+  String get desktopFirewallMissingTitle;
+
+  /// No description provided for @desktopFirewallMissingBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'要让同一个 Wi-Fi 里的手机找到这台电脑，Windows 需要允许 DSH Go 主机接入专用网络，要你确认一次。'**
+  String get desktopFirewallMissingBody;
+
+  /// No description provided for @desktopFirewallMissingAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许通过防火墙'**
+  String get desktopFirewallMissingAction;
+
+  /// No description provided for @desktopFirewallBlockedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Windows 防火墙正在阻止连接'**
+  String get desktopFirewallBlockedTitle;
+
+  /// No description provided for @desktopFirewallBlockedBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'Windows 里有一条阻止规则，同一个 Wi-Fi 里的手机暂时找不到这台电脑。确认后会自动换成专用网络放行规则。'**
+  String get desktopFirewallBlockedBody;
+
+  /// No description provided for @desktopFirewallBlockedAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'修复防火墙规则'**
+  String get desktopFirewallBlockedAction;
+
+  /// No description provided for @desktopFirewallAllowing.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待确认…'**
+  String get desktopFirewallAllowing;
+
+  /// No description provided for @desktopFirewallCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消确认。这台电脑照常用，只是手机暂时连不上，随时可再点一次。'**
+  String get desktopFirewallCancelled;
+
+  /// No description provided for @desktopFirewallFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能添加防火墙规则，请稍后再试。'**
+  String get desktopFirewallFailed;
+
+  /// No description provided for @desktopCloseToTray.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭窗口时收进托盘'**
+  String get desktopCloseToTray;
+
+  /// No description provided for @desktopCloseToTrayHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机继续在后台运行，从托盘可随时重新打开；关闭后点窗口关闭键会直接退出'**
+  String get desktopCloseToTrayHint;
+
+  /// No description provided for @desktopFeelSoundsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送、回复完成或停下、等你确认、提问、出错和切换模式时的提示音'**
+  String get desktopFeelSoundsHint;
+
+  /// No description provided for @desktopEnterSends.
+  ///
+  /// In zh, this message translates to:
+  /// **'按 Enter 发送'**
+  String get desktopEnterSends;
+
+  /// No description provided for @desktopEnterSendsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启后，Enter 发送、Shift+Enter 换行；关闭后，Ctrl/⌘+Enter 发送。'**
+  String get desktopEnterSendsHint;
+
+  /// No description provided for @desktopSoundsSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'声音'**
+  String get desktopSoundsSection;
+
+  /// No description provided for @desktopWindowTrayOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开'**
+  String get desktopWindowTrayOpen;
+
+  /// No description provided for @desktopWindowTrayPair.
+  ///
+  /// In zh, this message translates to:
+  /// **'配对手机'**
+  String get desktopWindowTrayPair;
+
+  /// No description provided for @desktopWindowTrayQuit.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出'**
+  String get desktopWindowTrayQuit;
+
+  /// No description provided for @desktopWindowTrayTip.
+  ///
+  /// In zh, this message translates to:
+  /// **'DSH Go'**
+  String get desktopWindowTrayTip;
+
   /// No description provided for @automaticDiagnosticsRecover.
   ///
   /// In zh, this message translates to:
@@ -54021,809 +54824,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'操作未完成，请查看引擎状态和日志；当前模式以本页为准。'**
   String get workspaceRecoveryFailed;
-  /// No description provided for @computerDshFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'DSH 没能启动：{error}'**
-  String computerDshFailed(String error);
-
-  /// No description provided for @computerDshIdleTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'DSH 还没启动。其他 Agent 和蜂巢照常可用，对话和文件要先启动它。'**
-  String get computerDshIdleTitle;
-
-  /// No description provided for @computerErrUnknown.
-  ///
-  /// In zh, this message translates to:
-  /// **'{name} 已经不认识这台设备了，可能在电脑上被移除过。请重新扫码配对。'**
-  String computerErrUnknown(String name);
-
-  /// No description provided for @computerErrUnreachable.
-  ///
-  /// In zh, this message translates to:
-  /// **'连不上 {name}。请确认它开着，并且和这台设备在同一个网络里。'**
-  String computerErrUnreachable(String name);
-
-  /// No description provided for @computerErrVersion.
-  ///
-  /// In zh, this message translates to:
-  /// **'{name} 的版本和这个 App 不兼容，请把两边都更新到最新。'**
-  String computerErrVersion(String name);
-
-  /// No description provided for @computerInstallDsh.
-  ///
-  /// In zh, this message translates to:
-  /// **'安装 DSH'**
-  String get computerInstallDsh;
-
-  /// No description provided for @computerNoChatsYet.
-  ///
-  /// In zh, this message translates to:
-  /// **'启动 DSH 后，对话会列在这里'**
-  String get computerNoChatsYet;
-
-  /// No description provided for @computerNoDshTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'这台电脑上没有 DSH。其他 Agent 和蜂巢照常可用，对话、文件这些要 DSH。'**
-  String get computerNoDshTitle;
-
-  /// No description provided for @computerPairAddress.
-  ///
-  /// In zh, this message translates to:
-  /// **'地址'**
-  String get computerPairAddress;
-
-  /// No description provided for @computerPairEntry.
-  ///
-  /// In zh, this message translates to:
-  /// **'扫码配对电脑'**
-  String get computerPairEntry;
-
-  /// No description provided for @computerPairErrExpired.
-  ///
-  /// In zh, this message translates to:
-  /// **'配对码过期或已经用过了。请在电脑上重新生成一个。'**
-  String get computerPairErrExpired;
-
-  /// No description provided for @computerPairErrNotLink.
-  ///
-  /// In zh, this message translates to:
-  /// **'这不是电脑的配对链接。'**
-  String get computerPairErrNotLink;
-
-  /// No description provided for @computerPairErrRefused.
-  ///
-  /// In zh, this message translates to:
-  /// **'这台电脑拒绝了配对（版本不兼容或不认识这个码）。'**
-  String get computerPairErrRefused;
-
-  /// No description provided for @computerPairErrUnreachable.
-  ///
-  /// In zh, this message translates to:
-  /// **'连不上这台电脑。请确认它开着，并且和这台设备在同一个网络里。'**
-  String get computerPairErrUnreachable;
-
-  /// No description provided for @computerPairHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'只配对你自己的电脑：这条链接让这台设备获得它的全部 Agent。'**
-  String get computerPairHint;
-
-  /// No description provided for @computerPairSubtitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'扫描电脑上 DSH Go 显示的二维码，或粘贴它的配对链接'**
-  String get computerPairSubtitle;
-
-  /// No description provided for @computerRemove.
-  ///
-  /// In zh, this message translates to:
-  /// **'移除'**
-  String get computerRemove;
-
-  /// No description provided for @computerRemoveBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'移除后这台设备不再连它；要再连需要重新配对。电脑那边的记录不会自动删除。'**
-  String get computerRemoveBody;
-
-  /// No description provided for @computerRemoveTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'移除 {name}？'**
-  String computerRemoveTitle(String name);
-
-  /// No description provided for @computerRename.
-  ///
-  /// In zh, this message translates to:
-  /// **'名称'**
-  String get computerRename;
-
-  /// No description provided for @computerSectionFooter.
-  ///
-  /// In zh, this message translates to:
-  /// **'装有 DSH Go 桌面版的电脑，扫它的配对二维码即可，不需要账号和 SSH。'**
-  String get computerSectionFooter;
-
-  /// No description provided for @computerSectionTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'电脑'**
-  String get computerSectionTitle;
-
-  /// No description provided for @computerStartDsh.
-  ///
-  /// In zh, this message translates to:
-  /// **'启动 DSH'**
-  String get computerStartDsh;
-
-  /// No description provided for @computerThisComputer.
-  ///
-  /// In zh, this message translates to:
-  /// **'这台电脑'**
-  String get computerThisComputer;
-
-  /// No description provided for @desktopActivityTipEditResend.
-  ///
-  /// In zh, this message translates to:
-  /// **'右键已发消息，可编辑后重发'**
-  String get desktopActivityTipEditResend;
-
-  /// No description provided for @desktopActivityTipFork.
-  ///
-  /// In zh, this message translates to:
-  /// **'右键回复，可分叉或重新回答'**
-  String get desktopActivityTipFork;
-
-  /// No description provided for @desktopActivityTipSearch.
-  ///
-  /// In zh, this message translates to:
-  /// **'按 Ctrl+K 快速搜索历史对话'**
-  String get desktopActivityTipSearch;
-
-  /// No description provided for @desktopActivityTipSendModes.
-  ///
-  /// In zh, this message translates to:
-  /// **'右键发送键，可选排队或中断'**
-  String get desktopActivityTipSendModes;
-
-  /// No description provided for @desktopActivityTipShortcuts.
-  ///
-  /// In zh, this message translates to:
-  /// **'按 Ctrl+/ 查看全部快捷键'**
-  String get desktopActivityTipShortcuts;
-
-  /// No description provided for @desktopActivityTipSpeed.
-  ///
-  /// In zh, this message translates to:
-  /// **'右键胶囊，可看实时出字速度'**
-  String get desktopActivityTipSpeed;
-
-  /// No description provided for @desktopAgentRunningHintBusy.
-  ///
-  /// In zh, this message translates to:
-  /// **'生成中 · 右键发送可打断'**
-  String get desktopAgentRunningHintBusy;
-
-  /// No description provided for @desktopAgents.
-  ///
-  /// In zh, this message translates to:
-  /// **'Agent'**
-  String get desktopAgents;
-
-  /// No description provided for @desktopAway.
-  ///
-  /// In zh, this message translates to:
-  /// **'离线'**
-  String get desktopAway;
-
-  /// No description provided for @desktopAwaySince.
-  ///
-  /// In zh, this message translates to:
-  /// **'离线 · {ago}'**
-  String desktopAwaySince(String ago);
-
-  /// No description provided for @desktopCanInstall.
-  ///
-  /// In zh, this message translates to:
-  /// **'可以装上'**
-  String get desktopCanInstall;
-
-  /// No description provided for @desktopChats.
-  ///
-  /// In zh, this message translates to:
-  /// **'对话'**
-  String get desktopChats;
-
-  /// No description provided for @desktopClose.
-  ///
-  /// In zh, this message translates to:
-  /// **'关闭'**
-  String get desktopClose;
-
-  /// No description provided for @desktopCloseToTray.
-  ///
-  /// In zh, this message translates to:
-  /// **'关闭窗口时收进托盘'**
-  String get desktopCloseToTray;
-
-  /// No description provided for @desktopCloseToTrayHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'主机继续在后台运行，从托盘可随时重新打开；关闭后点窗口关闭键会直接退出'**
-  String get desktopCloseToTrayHint;
-
-  /// No description provided for @desktopComputerName.
-  ///
-  /// In zh, this message translates to:
-  /// **'电脑名'**
-  String get desktopComputerName;
-
-  /// No description provided for @desktopDevices.
-  ///
-  /// In zh, this message translates to:
-  /// **'设备'**
-  String get desktopDevices;
-
-  /// No description provided for @desktopDevicesKnown.
-  ///
-  /// In zh, this message translates to:
-  /// **'已连接的设备'**
-  String get desktopDevicesKnown;
-
-  /// No description provided for @desktopDevicesKnownHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'它们能看到这台电脑上的 Agent'**
-  String get desktopDevicesKnownHint;
-
-  /// No description provided for @desktopDevicesNone.
-  ///
-  /// In zh, this message translates to:
-  /// **'还没有设备'**
-  String get desktopDevicesNone;
-
-  /// No description provided for @desktopDevicesNoneHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'扫左边的码，手机就连上了'**
-  String get desktopDevicesNoneHint;
-
-  /// No description provided for @desktopDevicesOnline.
-  ///
-  /// In zh, this message translates to:
-  /// **'{count} 台设备在线'**
-  String desktopDevicesOnline(int count);
-
-  /// No description provided for @desktopDshFound.
-  ///
-  /// In zh, this message translates to:
-  /// **'已找到'**
-  String get desktopDshFound;
-
-  /// No description provided for @desktopDshRunning.
-  ///
-  /// In zh, this message translates to:
-  /// **'在运行'**
-  String get desktopDshRunning;
-
-  /// No description provided for @desktopEnterSends.
-  ///
-  /// In zh, this message translates to:
-  /// **'按 Enter 发送'**
-  String get desktopEnterSends;
-
-  /// No description provided for @desktopEnterSendsHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'开启后，Enter 发送、Shift+Enter 换行；关闭后，Ctrl/⌘+Enter 发送。'**
-  String get desktopEnterSendsHint;
-
-  /// No description provided for @desktopFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'没有启动'**
-  String get desktopFailed;
-
-  /// No description provided for @desktopFailedText.
-  ///
-  /// In zh, this message translates to:
-  /// **'这台电脑的主机没能启动'**
-  String get desktopFailedText;
-
-  /// No description provided for @desktopFeelSoundsHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'发送、回复完成或停下、等你确认、提问、出错和切换模式时的提示音'**
-  String get desktopFeelSoundsHint;
-
-  /// No description provided for @desktopFirewallAllowing.
-  ///
-  /// In zh, this message translates to:
-  /// **'等待确认…'**
-  String get desktopFirewallAllowing;
-
-  /// No description provided for @desktopFirewallBlockedAction.
-  ///
-  /// In zh, this message translates to:
-  /// **'修复防火墙规则'**
-  String get desktopFirewallBlockedAction;
-
-  /// No description provided for @desktopFirewallBlockedBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'Windows 里有一条阻止规则，同一个 Wi-Fi 里的手机暂时找不到这台电脑。确认后会自动换成专用网络放行规则。'**
-  String get desktopFirewallBlockedBody;
-
-  /// No description provided for @desktopFirewallBlockedTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'Windows 防火墙正在阻止连接'**
-  String get desktopFirewallBlockedTitle;
-
-  /// No description provided for @desktopFirewallCancelled.
-  ///
-  /// In zh, this message translates to:
-  /// **'已取消确认。这台电脑照常用，只是手机暂时连不上，随时可再点一次。'**
-  String get desktopFirewallCancelled;
-
-  /// No description provided for @desktopFirewallFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'没能添加防火墙规则，请稍后再试。'**
-  String get desktopFirewallFailed;
-
-  /// No description provided for @desktopFirewallMissingAction.
-  ///
-  /// In zh, this message translates to:
-  /// **'允许通过防火墙'**
-  String get desktopFirewallMissingAction;
-
-  /// No description provided for @desktopFirewallMissingBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'要让同一个 Wi-Fi 里的手机找到这台电脑，Windows 需要允许 DSH Go 主机接入专用网络，要你确认一次。'**
-  String get desktopFirewallMissingBody;
-
-  /// No description provided for @desktopFirewallMissingTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'允许局域网访问'**
-  String get desktopFirewallMissingTitle;
-
-  /// No description provided for @desktopFoldSidebar.
-  ///
-  /// In zh, this message translates to:
-  /// **'收起侧栏'**
-  String get desktopFoldSidebar;
-
-  /// No description provided for @desktopHiveActivity.
-  ///
-  /// In zh, this message translates to:
-  /// **'动态'**
-  String get desktopHiveActivity;
-
-  /// No description provided for @desktopHiveRooms.
-  ///
-  /// In zh, this message translates to:
-  /// **'群'**
-  String get desktopHiveRooms;
-
-  /// No description provided for @desktopJoin.
-  ///
-  /// In zh, this message translates to:
-  /// **'加入另一台电脑'**
-  String get desktopJoin;
-
-  /// No description provided for @desktopJoinAction.
-  ///
-  /// In zh, this message translates to:
-  /// **'加入'**
-  String get desktopJoinAction;
-
-  /// No description provided for @desktopJoinFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'没有加入，链接可能已失效'**
-  String get desktopJoinFailed;
-
-  /// No description provided for @desktopJoinHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'粘贴那台电脑的配对链接'**
-  String get desktopJoinHint;
-
-  /// No description provided for @desktopKeyBack.
-  ///
-  /// In zh, this message translates to:
-  /// **'返回'**
-  String get desktopKeyBack;
-
-  /// No description provided for @desktopKeyHelp.
-  ///
-  /// In zh, this message translates to:
-  /// **'快捷键'**
-  String get desktopKeyHelp;
-
-  /// No description provided for @desktopKeyNewChat.
-  ///
-  /// In zh, this message translates to:
-  /// **'新对话'**
-  String get desktopKeyNewChat;
-
-  /// No description provided for @desktopKeyNewLine.
-  ///
-  /// In zh, this message translates to:
-  /// **'换行'**
-  String get desktopKeyNewLine;
-
-  /// No description provided for @desktopKeySearch.
-  ///
-  /// In zh, this message translates to:
-  /// **'搜索对话'**
-  String get desktopKeySearch;
-
-  /// No description provided for @desktopKeySections.
-  ///
-  /// In zh, this message translates to:
-  /// **'切换对话、蜂巢、设备、Agent'**
-  String get desktopKeySections;
-
-  /// No description provided for @desktopKeySend.
-  ///
-  /// In zh, this message translates to:
-  /// **'发送'**
-  String get desktopKeySend;
-
-  /// No description provided for @desktopKeySettings.
-  ///
-  /// In zh, this message translates to:
-  /// **'设置'**
-  String get desktopKeySettings;
-
-  /// No description provided for @desktopKeySidebar.
-  ///
-  /// In zh, this message translates to:
-  /// **'收起或展开侧栏'**
-  String get desktopKeySidebar;
-
-  /// No description provided for @desktopMaximize.
-  ///
-  /// In zh, this message translates to:
-  /// **'最大化'**
-  String get desktopMaximize;
-
-  /// No description provided for @desktopMinimize.
-  ///
-  /// In zh, this message translates to:
-  /// **'最小化'**
-  String get desktopMinimize;
-
-  /// No description provided for @desktopNeedsPart.
-  ///
-  /// In zh, this message translates to:
-  /// **'还差一个运行组件'**
-  String get desktopNeedsPart;
-
-  /// No description provided for @desktopNext.
-  ///
-  /// In zh, this message translates to:
-  /// **'下一步'**
-  String get desktopNext;
-
-  /// No description provided for @desktopNoDeviceOnline.
-  ///
-  /// In zh, this message translates to:
-  /// **'没有设备在线'**
-  String get desktopNoDeviceOnline;
-
-  /// No description provided for @desktopOnline.
-  ///
-  /// In zh, this message translates to:
-  /// **'在线'**
-  String get desktopOnline;
-
-  /// No description provided for @desktopPairAnother.
-  ///
-  /// In zh, this message translates to:
-  /// **'再连一台'**
-  String get desktopPairAnother;
-
-  /// No description provided for @desktopPairCopy.
-  ///
-  /// In zh, this message translates to:
-  /// **'复制链接'**
-  String get desktopPairCopy;
-
-  /// No description provided for @desktopPairExpired.
-  ///
-  /// In zh, this message translates to:
-  /// **'已失效'**
-  String get desktopPairExpired;
-
-  /// No description provided for @desktopPairExpires.
-  ///
-  /// In zh, this message translates to:
-  /// **'{time} 后失效'**
-  String desktopPairExpires(String time);
-
-  /// No description provided for @desktopPairHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'用手机版 DSH Go 扫一扫'**
-  String get desktopPairHint;
-
-  /// No description provided for @desktopPairRenew.
-  ///
-  /// In zh, this message translates to:
-  /// **'换一个'**
-  String get desktopPairRenew;
-
-  /// No description provided for @desktopPairTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'连接手机'**
-  String get desktopPairTitle;
-
-  /// No description provided for @desktopPaired.
-  ///
-  /// In zh, this message translates to:
-  /// **'已连上'**
-  String get desktopPaired;
-
-  /// No description provided for @desktopPathLan.
-  ///
-  /// In zh, this message translates to:
-  /// **'局域网'**
-  String get desktopPathLan;
-
-  /// No description provided for @desktopPathP2p.
-  ///
-  /// In zh, this message translates to:
-  /// **'直连'**
-  String get desktopPathP2p;
-
-  /// No description provided for @desktopPathRelay.
-  ///
-  /// In zh, this message translates to:
-  /// **'中转'**
-  String get desktopPathRelay;
-
-  /// No description provided for @desktopPhoneTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'连上手机'**
-  String get desktopPhoneTitle;
-
-  /// No description provided for @desktopReadyAgents.
-  ///
-  /// In zh, this message translates to:
-  /// **'{count} 个 Agent 可用'**
-  String desktopReadyAgents(int count);
-
-  /// No description provided for @desktopReadyPhone.
-  ///
-  /// In zh, this message translates to:
-  /// **'已连上 {name}'**
-  String desktopReadyPhone(String name);
-
-  /// No description provided for @desktopReadyText.
-  ///
-  /// In zh, this message translates to:
-  /// **'以后在「设备」里连手机'**
-  String get desktopReadyText;
-
-  /// No description provided for @desktopReadyTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'准备好了'**
-  String get desktopReadyTitle;
-
-  /// No description provided for @desktopRecent.
-  ///
-  /// In zh, this message translates to:
-  /// **'最近'**
-  String get desktopRecent;
-
-  /// No description provided for @desktopRemove.
-  ///
-  /// In zh, this message translates to:
-  /// **'移除'**
-  String get desktopRemove;
-
-  /// No description provided for @desktopRemoveAsk.
-  ///
-  /// In zh, this message translates to:
-  /// **'移除「{name}」？'**
-  String desktopRemoveAsk(String name);
-
-  /// No description provided for @desktopRemoveText.
-  ///
-  /// In zh, this message translates to:
-  /// **'会马上断开，再连要重新扫码'**
-  String get desktopRemoveText;
-
-  /// No description provided for @desktopRenameComputer.
-  ///
-  /// In zh, this message translates to:
-  /// **'给这台电脑改名'**
-  String get desktopRenameComputer;
-
-  /// No description provided for @desktopResizeSidebar.
-  ///
-  /// In zh, this message translates to:
-  /// **'拖动调整侧栏宽度'**
-  String get desktopResizeSidebar;
-
-  /// No description provided for @desktopRestore.
-  ///
-  /// In zh, this message translates to:
-  /// **'还原'**
-  String get desktopRestore;
-
-  /// No description provided for @desktopScanLooking.
-  ///
-  /// In zh, this message translates to:
-  /// **'正在查看…'**
-  String get desktopScanLooking;
-
-  /// No description provided for @desktopScanText.
-  ///
-  /// In zh, this message translates to:
-  /// **'找到的都能直接用，也能和手机上的一起干活'**
-  String get desktopScanText;
-
-  /// No description provided for @desktopScanTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'这台电脑上的 Agent'**
-  String get desktopScanTitle;
-
-  /// No description provided for @desktopShortcuts.
-  ///
-  /// In zh, this message translates to:
-  /// **'快捷键'**
-  String get desktopShortcuts;
-
-  /// No description provided for @desktopSignIn.
-  ///
-  /// In zh, this message translates to:
-  /// **'登录'**
-  String get desktopSignIn;
-
-  /// No description provided for @desktopSkip.
-  ///
-  /// In zh, this message translates to:
-  /// **'跳过'**
-  String get desktopSkip;
-
-  /// No description provided for @desktopSoundsSection.
-  ///
-  /// In zh, this message translates to:
-  /// **'声音'**
-  String get desktopSoundsSection;
-
-  /// No description provided for @desktopStart.
-  ///
-  /// In zh, this message translates to:
-  /// **'开始'**
-  String get desktopStart;
-
-  /// No description provided for @desktopStarting.
-  ///
-  /// In zh, this message translates to:
-  /// **'正在启动'**
-  String get desktopStarting;
-
-  /// No description provided for @desktopStepComputer.
-  ///
-  /// In zh, this message translates to:
-  /// **'这台电脑'**
-  String get desktopStepComputer;
-
-  /// No description provided for @desktopStepPhone.
-  ///
-  /// In zh, this message translates to:
-  /// **'手机'**
-  String get desktopStepPhone;
-
-  /// No description provided for @desktopStepStart.
-  ///
-  /// In zh, this message translates to:
-  /// **'开始'**
-  String get desktopStepStart;
-
-  /// No description provided for @desktopThisComputer.
-  ///
-  /// In zh, this message translates to:
-  /// **'这台电脑'**
-  String get desktopThisComputer;
-
-  /// No description provided for @desktopTipCopyPath.
-  ///
-  /// In zh, this message translates to:
-  /// **'改动卡里右键某个文件，可以复制它的路径'**
-  String get desktopTipCopyPath;
-
-  /// No description provided for @desktopTipDrawerMenu.
-  ///
-  /// In zh, this message translates to:
-  /// **'右键侧栏里的对话，可以置顶、改名或归档'**
-  String get desktopTipDrawerMenu;
-
-  /// No description provided for @desktopTipEditResend.
-  ///
-  /// In zh, this message translates to:
-  /// **'右键自己的消息，可以改写后重发，原对话不动'**
-  String get desktopTipEditResend;
-
-  /// No description provided for @desktopTipReplyMenu.
-  ///
-  /// In zh, this message translates to:
-  /// **'右键 AI 的回复，可以复制、引用或重新生成'**
-  String get desktopTipReplyMenu;
-
-  /// No description provided for @desktopTipSearch.
-  ///
-  /// In zh, this message translates to:
-  /// **'按 Ctrl+K 搜索对话，方向键选中后回车直接打开'**
-  String get desktopTipSearch;
-
-  /// No description provided for @desktopTipShortcuts.
-  ///
-  /// In zh, this message translates to:
-  /// **'Enter 发送、Shift+Enter 换行，按 Ctrl+/ 查看全部快捷键'**
-  String get desktopTipShortcuts;
-
-  /// No description provided for @desktopTipSteer.
-  ///
-  /// In zh, this message translates to:
-  /// **'生成中右键发送键，可以插话、排队或打断'**
-  String get desktopTipSteer;
-
-  /// No description provided for @desktopUnfoldSidebar.
-  ///
-  /// In zh, this message translates to:
-  /// **'展开侧栏'**
-  String get desktopUnfoldSidebar;
-
-  /// No description provided for @desktopWelcome.
-  ///
-  /// In zh, this message translates to:
-  /// **'欢迎使用 DSH Go'**
-  String get desktopWelcome;
-
-  /// No description provided for @desktopWelcomeText.
-  ///
-  /// In zh, this message translates to:
-  /// **'先看看这台电脑上有什么，再连上手机'**
-  String get desktopWelcomeText;
-
-  /// No description provided for @desktopWindowTrayOpen.
-  ///
-  /// In zh, this message translates to:
-  /// **'打开'**
-  String get desktopWindowTrayOpen;
-
-  /// No description provided for @desktopWindowTrayPair.
-  ///
-  /// In zh, this message translates to:
-  /// **'配对手机'**
-  String get desktopWindowTrayPair;
-
-  /// No description provided for @desktopWindowTrayQuit.
-  ///
-  /// In zh, this message translates to:
-  /// **'退出'**
-  String get desktopWindowTrayQuit;
-
-  /// No description provided for @desktopWindowTrayTip.
-  ///
-  /// In zh, this message translates to:
-  /// **'DSH Go'**
-  String get desktopWindowTrayTip;
 
 }
 

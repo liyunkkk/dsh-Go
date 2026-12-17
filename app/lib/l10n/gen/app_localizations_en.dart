@@ -7794,6 +7794,453 @@ class L10nEn extends L10n {
 
   @override
   String commonMonthDay(String month, int day) {
+
+  @override
+  String get computerThisComputer => 'This computer';
+      'DSH is not running. Other agents and the hive work as usual; chats and files need it started.';
+
+  @override
+  String computerErrUnknown(String name) {
+    return 'Cannot reach $name. Make sure it is on and on the same network as this device.';
+  }
+
+  @override
+  String computerErrVersion(String name) {
+    return '$name no longer knows this device; it may have been removed there. Scan its code again to pair.';
+  }
+
+  @override
+  String computerErrUnreachable(String name) {
+
+  @override
+  String get computerNoDshTitle =>
+    return 'DSH did not start: $error';
+  }
+
+  @override
+  String get computerDshIdleTitle =>
+
+  @override
+  String get computerNoChatsYet => 'Chats appear here once DSH runs';
+
+  @override
+  String get computerStartDsh => 'Start DSH';
+    return '$name runs a version this app cannot talk to. Update both.';
+  }
+
+  @override
+  String get computerInstallDsh => 'Install DSH';
+      'Operation didn’t finish. Check engine status and logs; this page reflects the active mode.';
+  @override
+  String computerDshFailed(String error) {
+      'Computers with DSH Go for desktop: scan the pairing code it shows. No account or SSH needed.';
+
+  @override
+  String get computerSectionTitle => 'Computers';
+
+  @override
+  String get computerSectionFooter =>
+
+  @override
+  String get computerPairEntry => 'Pair a computer by scanning';
+
+  @override
+  String get computerPairSubtitle => 'Scan the code DSH Go shows on the computer, or paste its pairing link';
+      'This computer has no DSH. Its other agents and the hive work as usual; conversations and files need DSH.';
+
+  @override
+  String get computerPairAddress => 'Address';
+      'Cannot reach this computer. Make sure it is on and on the same network as this device.';
+
+  @override
+  String get computerPairHint => 'Pair only your own computer: this link gives this device all of its agents.';
+
+  @override
+  String get computerPairErrNotLink => 'That is not a computer\'s pairing link.';
+
+  @override
+  String get computerPairErrExpired => 'The code has expired or was used already. Make a new one on the computer.';
+      'The computer refused to pair (incompatible version, or it does not know this code).';
+
+  @override
+  String get computerPairErrUnreachable =>
+
+  @override
+  String get computerPairErrRefused =>
+      'This device will no longer connect to it; pair again to reconnect. The record on the computer is not deleted for you.';
+
+  @override
+  String computerRemoveTitle(String name) {
+
+  @override
+  String get computerRemoveBody =>
+
+  @override
+  String get computerRemove => 'Remove';
+    return 'Remove $name?';
+  }
+
+  @override
+  String get computerRename => 'Name';
+
+  @override
+  String get desktopChats => 'Chats';
+
+  @override
+  String get desktopDevices => 'Devices';
+
+  @override
+  String get desktopAgents => 'Agents';
+
+  @override
+  String get desktopFoldSidebar => 'Hide sidebar';
+
+  @override
+  String get desktopUnfoldSidebar => 'Show sidebar';
+
+  @override
+  String get desktopResizeSidebar => 'Drag to resize the sidebar';
+
+  @override
+  String get desktopMinimize => 'Minimize';
+
+  @override
+  String get desktopMaximize => 'Maximize';
+
+  @override
+  String get desktopRestore => 'Restore';
+
+  @override
+  String get desktopClose => 'Close';
+
+  @override
+  String get desktopRecent => 'Recent';
+
+  @override
+  String get desktopThisComputer => 'This computer';
+
+  @override
+  String get desktopStarting => 'Starting';
+      'When on, Enter sends and Shift+Enter inserts a new line. When off, Ctrl/⌘+Enter sends.';
+
+  @override
+  String get desktopFailed => 'Not running';
+
+  @override
+  String get desktopFailedText => 'The host on this computer didn\'t start';
+
+  @override
+  String desktopDevicesOnline(int count) {
+
+  @override
+  String get desktopNoDeviceOnline => 'No device online';
+
+  @override
+  String get desktopShortcuts => 'Keyboard shortcuts';
+
+  @override
+  String get desktopKeySearch => 'Search chats';
+
+  @override
+  String get desktopKeyNewChat => 'New chat';
+
+  @override
+  String get desktopKeySections => 'Chats, Hive, Devices, Agents';
+
+  @override
+  String get desktopKeySidebar => 'Hide or show the sidebar';
+
+  @override
+  String get desktopKeySettings => 'Settings';
+
+  @override
+  String get desktopKeyBack => 'Back';
+
+  @override
+  String get desktopKeySend => 'Send';
+
+  @override
+  String get desktopKeyNewLine => 'New line';
+
+  @override
+  String get desktopKeyHelp => 'Shortcuts';
+
+  @override
+  String get desktopRenameComputer => 'Rename this computer';
+
+  @override
+  String get desktopComputerName => 'Computer name';
+
+  @override
+  String get desktopPairTitle => 'Connect a phone';
+    return 'Expires in $time';
+  }
+
+  @override
+  String get desktopPairHint => 'Scan with DSH Go on your phone';
+
+  @override
+  String desktopPairExpires(String time) {
+
+  @override
+  String get desktopPairExpired => 'Expired';
+
+  @override
+  String get desktopPairRenew => 'New code';
+
+  @override
+  String get desktopPairCopy => 'Copy link';
+
+  @override
+  String get desktopPaired => 'Connected';
+
+  @override
+  String get desktopPairAnother => 'Connect another';
+
+  @override
+  String get desktopDevicesKnown => 'Paired devices';
+
+  @override
+  String get desktopDevicesKnownHint => 'They can reach the agents on this computer';
+
+  @override
+  String get desktopDevicesNone => 'No devices yet';
+
+  @override
+  String get desktopDevicesNoneHint => 'Scan the code to connect a phone';
+
+  @override
+  String get desktopOnline => 'Online';
+
+  @override
+  String get desktopAway => 'Offline';
+
+  @override
+  String desktopAwaySince(String ago) {
+
+  @override
+  String get desktopPathLan => 'Local network';
+
+  @override
+  String get desktopPathP2p => 'Direct';
+
+  @override
+  String get desktopPathRelay => 'Relay';
+
+  @override
+  String get desktopRemove => 'Remove';
+
+  @override
+  String desktopRemoveAsk(String name) {
+    return 'Remove “$name”?';
+  }
+
+  @override
+  String get desktopRemoveText => 'It disconnects at once; scan again to reconnect';
+
+  @override
+  String get desktopJoin => 'Join another computer';
+
+  @override
+  String get desktopJoinHint => 'Paste that computer\'s pairing link';
+
+  @override
+  String get desktopJoinAction => 'Join';
+
+  @override
+  String get desktopJoinFailed => 'Couldn\'t join; the link may have expired';
+
+  @override
+  String get desktopHiveRooms => 'Rooms';
+
+  @override
+  String get desktopHiveActivity => 'Activity';
+
+  @override
+  String get desktopDshRunning => 'Running';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count devices online',
+      one: '1 device online',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get desktopDshFound => 'Found';
+
+  @override
+  String get desktopNeedsPart => 'Needs one component';
+
+  @override
+  String get desktopWelcome => 'Welcome to DSH Go';
+
+  @override
+  String get desktopWelcomeText => 'First what this computer has, then your phone';
+
+  @override
+  String get desktopStepComputer => 'This computer';
+
+  @override
+  String get desktopStepPhone => 'Phone';
+
+  @override
+  String get desktopStepStart => 'Start';
+
+  @override
+  String get desktopScanTitle => 'Agents on this computer';
+
+  @override
+  String get desktopScanText => 'Each one found works here and with your phone';
+
+  @override
+  String get desktopScanLooking => 'Looking…';
+    return 'Offline · $ago';
+  }
+
+  @override
+  String get desktopCanInstall => 'Can be installed';
+
+  @override
+  String get desktopSignIn => 'Sign in';
+
+  @override
+  String get desktopNext => 'Next';
+
+  @override
+  String get desktopSkip => 'Skip';
+
+  @override
+  String get desktopStart => 'Start';
+
+  @override
+  String get desktopPhoneTitle => 'Connect your phone';
+
+  @override
+  String get desktopReadyTitle => 'All set';
+    return '$name connected';
+  }
+
+  @override
+  String get desktopReadyText => 'Connect a phone later in Devices';
+
+  @override
+  String desktopReadyAgents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count agents ready',
+      one: '1 agent ready',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String desktopReadyPhone(String name) {
+
+  @override
+  String get desktopTipSteer => 'While it works, right-click Send to steer, queue or interrupt';
+
+  @override
+  String get desktopTipReplyMenu => 'Right-click a reply to copy, quote or regenerate it';
+
+  @override
+  String get desktopTipEditResend => 'Right-click your message to edit and resend — the original stays';
+
+  @override
+  String get desktopTipDrawerMenu => 'Right-click a chat in the sidebar to pin, rename or archive it';
+
+  @override
+  String get desktopTipCopyPath => 'Right-click a file in a changes card to copy its path';
+
+  @override
+  String get desktopTipShortcuts => 'Enter sends, Shift+Enter adds a line — press Ctrl+/ for all shortcuts';
+
+  @override
+  String get desktopTipSearch => 'Press Ctrl+K to search chats, then use arrows and Enter to open';
+
+  @override
+  String get desktopAgentRunningHintBusy => 'Working · right-click send to interrupt';
+
+  @override
+  String get desktopActivityTipSpeed => 'Right-click pill for live speed';
+
+  @override
+  String get desktopActivityTipSendModes => 'Right-click Send to queue/stop';
+
+  @override
+  String get desktopActivityTipFork => 'Right-click reply to fork/retry';
+
+  @override
+  String get desktopActivityTipEditResend => 'Right-click message to edit';
+
+  @override
+  String get desktopActivityTipSearch => 'Press Ctrl+K to search chats';
+
+  @override
+  String get desktopActivityTipShortcuts => 'Press Ctrl+/ for all shortcuts';
+      'For phones on the same Wi-Fi to find this computer, Windows needs to allow the DSH Go host on private networks (one-time confirmation).';
+
+  @override
+  String get desktopFirewallMissingTitle => 'Allow local network access';
+
+  @override
+  String get desktopFirewallMissingBody =>
+
+  @override
+  String get desktopFirewallMissingAction => 'Allow in Firewall';
+      'A Windows Firewall block rule is stopping phones on the same Wi-Fi from finding this computer. Confirm to replace it with a private-network allow rule.';
+
+  @override
+  String get desktopFirewallBlockedTitle => 'Blocked by Windows Firewall';
+
+  @override
+  String get desktopFirewallBlockedBody =>
+
+  @override
+  String get desktopFirewallBlockedAction => 'Fix Firewall Rule';
+      'Short sounds when you send, when a reply finishes or stops, for approvals, questions, errors and switches';
+
+  @override
+  String get desktopFirewallAllowing => 'Waiting for confirmation…';
+
+  @override
+  String get desktopFirewallCancelled =>
+      'Confirmation cancelled. This computer works as usual, though phones on Wi-Fi can’t connect yet — you can try again anytime.';
+
+  @override
+  String get desktopFirewallFailed => 'Couldn’t add the firewall rule. Please try again.';
+
+  @override
+  String get desktopCloseToTray => 'Minimize to tray on close';
+
+  @override
+  String get desktopCloseToTrayHint => 'Keep the host running in the tray; turn off to quit when closing the window';
+
+  @override
+  String get desktopFeelSoundsHint =>
+
+  @override
+  String get desktopEnterSends => 'Send with Enter';
+
+  @override
+  String get desktopEnterSendsHint =>
+
+  @override
+  String get desktopSoundsSection => 'Sounds';
+
+  @override
+  String get desktopWindowTrayOpen => 'Open';
+
+  @override
+  String get desktopWindowTrayPair => 'Pair a phone';
+
+  @override
+  String get desktopWindowTrayQuit => 'Quit';
+
+  @override
+  String get desktopWindowTrayTip => 'DSH Go';
     String _temp0 = intl.Intl.selectLogic(month, {
       '1': 'Jan',
       '2': 'Feb',
@@ -31266,452 +31713,5 @@ class L10nEn extends L10n {
 
   @override
   String get workspaceRecoveryFailed =>
-      'Operation didn’t finish. Check engine status and logs; this page reflects the active mode.';
-  @override
-  String computerDshFailed(String error) {
-    return 'DSH did not start: $error';
-  }
-
-  @override
-  String get computerDshIdleTitle =>
-      'DSH is not running. Other agents and the hive work as usual; chats and files need it started.';
-
-  @override
-  String computerErrUnknown(String name) {
-    return '$name no longer knows this device; it may have been removed there. Scan its code again to pair.';
-  }
-
-  @override
-  String computerErrUnreachable(String name) {
-    return 'Cannot reach $name. Make sure it is on and on the same network as this device.';
-  }
-
-  @override
-  String computerErrVersion(String name) {
-    return '$name runs a version this app cannot talk to. Update both.';
-  }
-
-  @override
-  String get computerInstallDsh => 'Install DSH';
-
-  @override
-  String get computerNoChatsYet => 'Chats appear here once DSH runs';
-
-  @override
-  String get computerNoDshTitle =>
-      'This computer has no DSH. Its other agents and the hive work as usual; conversations and files need DSH.';
-
-  @override
-  String get computerPairAddress => 'Address';
-
-  @override
-  String get computerPairEntry => 'Pair a computer by scanning';
-
-  @override
-  String get computerPairErrExpired => 'The code has expired or was used already. Make a new one on the computer.';
-
-  @override
-  String get computerPairErrNotLink => 'That is not a computer\'s pairing link.';
-
-  @override
-  String get computerPairErrRefused =>
-      'The computer refused to pair (incompatible version, or it does not know this code).';
-
-  @override
-  String get computerPairErrUnreachable =>
-      'Cannot reach this computer. Make sure it is on and on the same network as this device.';
-
-  @override
-  String get computerPairHint => 'Pair only your own computer: this link gives this device all of its agents.';
-
-  @override
-  String get computerPairSubtitle => 'Scan the code DSH Go shows on the computer, or paste its pairing link';
-
-  @override
-  String get computerRemove => 'Remove';
-
-  @override
-  String get computerRemoveBody =>
-      'This device will no longer connect to it; pair again to reconnect. The record on the computer is not deleted for you.';
-
-  @override
-  String computerRemoveTitle(String name) {
-    return 'Remove $name?';
-  }
-
-  @override
-  String get computerRename => 'Name';
-
-  @override
-  String get computerSectionFooter =>
-      'Computers with DSH Go for desktop: scan the pairing code it shows. No account or SSH needed.';
-
-  @override
-  String get computerSectionTitle => 'Computers';
-
-  @override
-  String get computerStartDsh => 'Start DSH';
-
-  @override
-  String get computerThisComputer => 'This computer';
-
-  @override
-  String get desktopActivityTipEditResend => 'Right-click message to edit';
-
-  @override
-  String get desktopActivityTipFork => 'Right-click reply to fork/retry';
-
-  @override
-  String get desktopActivityTipSearch => 'Press Ctrl+K to search chats';
-
-  @override
-  String get desktopActivityTipSendModes => 'Right-click Send to queue/stop';
-
-  @override
-  String get desktopActivityTipShortcuts => 'Press Ctrl+/ for all shortcuts';
-
-  @override
-  String get desktopActivityTipSpeed => 'Right-click pill for live speed';
-
-  @override
-  String get desktopAgentRunningHintBusy => 'Working · right-click send to interrupt';
-
-  @override
-  String get desktopAgents => 'Agents';
-
-  @override
-  String get desktopAway => 'Offline';
-
-  @override
-  String desktopAwaySince(String ago) {
-    return 'Offline · $ago';
-  }
-
-  @override
-  String get desktopCanInstall => 'Can be installed';
-
-  @override
-  String get desktopChats => 'Chats';
-
-  @override
-  String get desktopClose => 'Close';
-
-  @override
-  String get desktopCloseToTray => 'Minimize to tray on close';
-
-  @override
-  String get desktopCloseToTrayHint => 'Keep the host running in the tray; turn off to quit when closing the window';
-
-  @override
-  String get desktopComputerName => 'Computer name';
-
-  @override
-  String get desktopDevices => 'Devices';
-
-  @override
-  String get desktopDevicesKnown => 'Paired devices';
-
-  @override
-  String get desktopDevicesKnownHint => 'They can reach the agents on this computer';
-
-  @override
-  String get desktopDevicesNone => 'No devices yet';
-
-  @override
-  String get desktopDevicesNoneHint => 'Scan the code to connect a phone';
-
-  @override
-  String desktopDevicesOnline(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count devices online',
-      one: '1 device online',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get desktopDshFound => 'Found';
-
-  @override
-  String get desktopDshRunning => 'Running';
-
-  @override
-  String get desktopEnterSends => 'Send with Enter';
-
-  @override
-  String get desktopEnterSendsHint =>
-      'When on, Enter sends and Shift+Enter inserts a new line. When off, Ctrl/⌘+Enter sends.';
-
-  @override
-  String get desktopFailed => 'Not running';
-
-  @override
-  String get desktopFailedText => 'The host on this computer didn\'t start';
-
-  @override
-  String get desktopFeelSoundsHint =>
-      'Short sounds when you send, when a reply finishes or stops, for approvals, questions, errors and switches';
-
-  @override
-  String get desktopFirewallAllowing => 'Waiting for confirmation…';
-
-  @override
-  String get desktopFirewallBlockedAction => 'Fix Firewall Rule';
-
-  @override
-  String get desktopFirewallBlockedBody =>
-      'A Windows Firewall block rule is stopping phones on the same Wi-Fi from finding this computer. Confirm to replace it with a private-network allow rule.';
-
-  @override
-  String get desktopFirewallBlockedTitle => 'Blocked by Windows Firewall';
-
-  @override
-  String get desktopFirewallCancelled =>
-      'Confirmation cancelled. This computer works as usual, though phones on Wi-Fi can’t connect yet — you can try again anytime.';
-
-  @override
-  String get desktopFirewallFailed => 'Couldn’t add the firewall rule. Please try again.';
-
-  @override
-  String get desktopFirewallMissingAction => 'Allow in Firewall';
-
-  @override
-  String get desktopFirewallMissingBody =>
-      'For phones on the same Wi-Fi to find this computer, Windows needs to allow the DSH Go host on private networks (one-time confirmation).';
-
-  @override
-  String get desktopFirewallMissingTitle => 'Allow local network access';
-
-  @override
-  String get desktopFoldSidebar => 'Hide sidebar';
-
-  @override
-  String get desktopHiveActivity => 'Activity';
-
-  @override
-  String get desktopHiveRooms => 'Rooms';
-
-  @override
-  String get desktopJoin => 'Join another computer';
-
-  @override
-  String get desktopJoinAction => 'Join';
-
-  @override
-  String get desktopJoinFailed => 'Couldn\'t join; the link may have expired';
-
-  @override
-  String get desktopJoinHint => 'Paste that computer\'s pairing link';
-
-  @override
-  String get desktopKeyBack => 'Back';
-
-  @override
-  String get desktopKeyHelp => 'Shortcuts';
-
-  @override
-  String get desktopKeyNewChat => 'New chat';
-
-  @override
-  String get desktopKeyNewLine => 'New line';
-
-  @override
-  String get desktopKeySearch => 'Search chats';
-
-  @override
-  String get desktopKeySections => 'Chats, Hive, Devices, Agents';
-
-  @override
-  String get desktopKeySend => 'Send';
-
-  @override
-  String get desktopKeySettings => 'Settings';
-
-  @override
-  String get desktopKeySidebar => 'Hide or show the sidebar';
-
-  @override
-  String get desktopMaximize => 'Maximize';
-
-  @override
-  String get desktopMinimize => 'Minimize';
-
-  @override
-  String get desktopNeedsPart => 'Needs one component';
-
-  @override
-  String get desktopNext => 'Next';
-
-  @override
-  String get desktopNoDeviceOnline => 'No device online';
-
-  @override
-  String get desktopOnline => 'Online';
-
-  @override
-  String get desktopPairAnother => 'Connect another';
-
-  @override
-  String get desktopPairCopy => 'Copy link';
-
-  @override
-  String get desktopPairExpired => 'Expired';
-
-  @override
-  String desktopPairExpires(String time) {
-    return 'Expires in $time';
-  }
-
-  @override
-  String get desktopPairHint => 'Scan with DSH Go on your phone';
-
-  @override
-  String get desktopPairRenew => 'New code';
-
-  @override
-  String get desktopPairTitle => 'Connect a phone';
-
-  @override
-  String get desktopPaired => 'Connected';
-
-  @override
-  String get desktopPathLan => 'Local network';
-
-  @override
-  String get desktopPathP2p => 'Direct';
-
-  @override
-  String get desktopPathRelay => 'Relay';
-
-  @override
-  String get desktopPhoneTitle => 'Connect your phone';
-
-  @override
-  String desktopReadyAgents(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count agents ready',
-      one: '1 agent ready',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String desktopReadyPhone(String name) {
-    return '$name connected';
-  }
-
-  @override
-  String get desktopReadyText => 'Connect a phone later in Devices';
-
-  @override
-  String get desktopReadyTitle => 'All set';
-
-  @override
-  String get desktopRecent => 'Recent';
-
-  @override
-  String get desktopRemove => 'Remove';
-
-  @override
-  String desktopRemoveAsk(String name) {
-    return 'Remove “$name”?';
-  }
-
-  @override
-  String get desktopRemoveText => 'It disconnects at once; scan again to reconnect';
-
-  @override
-  String get desktopRenameComputer => 'Rename this computer';
-
-  @override
-  String get desktopResizeSidebar => 'Drag to resize the sidebar';
-
-  @override
-  String get desktopRestore => 'Restore';
-
-  @override
-  String get desktopScanLooking => 'Looking…';
-
-  @override
-  String get desktopScanText => 'Each one found works here and with your phone';
-
-  @override
-  String get desktopScanTitle => 'Agents on this computer';
-
-  @override
-  String get desktopShortcuts => 'Keyboard shortcuts';
-
-  @override
-  String get desktopSignIn => 'Sign in';
-
-  @override
-  String get desktopSkip => 'Skip';
-
-  @override
-  String get desktopSoundsSection => 'Sounds';
-
-  @override
-  String get desktopStart => 'Start';
-
-  @override
-  String get desktopStarting => 'Starting';
-
-  @override
-  String get desktopStepComputer => 'This computer';
-
-  @override
-  String get desktopStepPhone => 'Phone';
-
-  @override
-  String get desktopStepStart => 'Start';
-
-  @override
-  String get desktopThisComputer => 'This computer';
-
-  @override
-  String get desktopTipCopyPath => 'Right-click a file in a changes card to copy its path';
-
-  @override
-  String get desktopTipDrawerMenu => 'Right-click a chat in the sidebar to pin, rename or archive it';
-
-  @override
-  String get desktopTipEditResend => 'Right-click your message to edit and resend — the original stays';
-
-  @override
-  String get desktopTipReplyMenu => 'Right-click a reply to copy, quote or regenerate it';
-
-  @override
-  String get desktopTipSearch => 'Press Ctrl+K to search chats, then use arrows and Enter to open';
-
-  @override
-  String get desktopTipShortcuts => 'Enter sends, Shift+Enter adds a line — press Ctrl+/ for all shortcuts';
-
-  @override
-  String get desktopTipSteer => 'While it works, right-click Send to steer, queue or interrupt';
-
-  @override
-  String get desktopUnfoldSidebar => 'Show sidebar';
-
-  @override
-  String get desktopWelcome => 'Welcome to DSH Go';
-
-  @override
-  String get desktopWelcomeText => 'First what this computer has, then your phone';
-
-  @override
-  String get desktopWindowTrayOpen => 'Open';
-
-  @override
-  String get desktopWindowTrayPair => 'Pair a phone';
-
-  @override
-  String get desktopWindowTrayQuit => 'Quit';
-
-  @override
-  String get desktopWindowTrayTip => 'DSH Go';
 
 }

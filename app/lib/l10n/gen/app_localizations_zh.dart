@@ -7426,6 +7426,429 @@ class L10nZh extends L10n {
 
   @override
   String commonMonthDay(String month, int day) {
+
+  @override
+  String get computerThisComputer => '这台电脑';
+
+  @override
+  String computerErrUnknown(String name) {
+    return '连不上 $name。请确认它开着，并且和这台设备在同一个网络里。';
+  }
+
+  @override
+  String computerErrVersion(String name) {
+    return '$name 已经不认识这台设备了，可能在电脑上被移除过。请重新扫码配对。';
+  }
+
+  @override
+  String computerErrUnreachable(String name) {
+
+  @override
+  String get computerNoDshTitle => '这台电脑上没有 DSH。其他 Agent 和蜂巢照常可用，对话、文件这些要 DSH。';
+    return 'DSH 没能启动：$error';
+  }
+
+  @override
+  String get computerDshIdleTitle => 'DSH 还没启动。其他 Agent 和蜂巢照常可用，对话和文件要先启动它。';
+
+  @override
+  String get computerNoChatsYet => '启动 DSH 后，对话会列在这里';
+
+  @override
+  String get computerStartDsh => '启动 DSH';
+    return '$name 的版本和这个 App 不兼容，请把两边都更新到最新。';
+  }
+
+  @override
+  String get computerInstallDsh => '安装 DSH';
+  @override
+  String computerDshFailed(String error) {
+
+  @override
+  String get computerSectionTitle => '电脑';
+
+  @override
+  String get computerSectionFooter => '装有 DSH Go 桌面版的电脑，扫它的配对二维码即可，不需要账号和 SSH。';
+
+  @override
+  String get computerPairEntry => '扫码配对电脑';
+
+  @override
+  String get computerPairSubtitle => '扫描电脑上 DSH Go 显示的二维码，或粘贴它的配对链接';
+
+  @override
+  String get computerPairAddress => '地址';
+
+  @override
+  String get computerPairHint => '只配对你自己的电脑：这条链接让这台设备获得它的全部 Agent。';
+
+  @override
+  String get computerPairErrNotLink => '这不是电脑的配对链接。';
+
+  @override
+  String get computerPairErrExpired => '配对码过期或已经用过了。请在电脑上重新生成一个。';
+
+  @override
+  String get computerPairErrUnreachable => '连不上这台电脑。请确认它开着，并且和这台设备在同一个网络里。';
+
+  @override
+  String get computerPairErrRefused => '这台电脑拒绝了配对（版本不兼容或不认识这个码）。';
+
+  @override
+  String computerRemoveTitle(String name) {
+
+  @override
+  String get computerRemoveBody => '移除后这台设备不再连它；要再连需要重新配对。电脑那边的记录不会自动删除。';
+
+  @override
+  String get computerRemove => '移除';
+    return '移除 $name？';
+  }
+
+  @override
+  String get computerRename => '名称';
+
+  @override
+  String get desktopChats => '对话';
+
+  @override
+  String get desktopDevices => '设备';
+
+  @override
+  String get desktopAgents => 'Agent';
+
+  @override
+  String get desktopFoldSidebar => '收起侧栏';
+
+  @override
+  String get desktopUnfoldSidebar => '展开侧栏';
+
+  @override
+  String get desktopResizeSidebar => '拖动调整侧栏宽度';
+
+  @override
+  String get desktopMinimize => '最小化';
+
+  @override
+  String get desktopMaximize => '最大化';
+
+  @override
+  String get desktopRestore => '还原';
+
+  @override
+  String get desktopClose => '关闭';
+
+  @override
+  String get desktopRecent => '最近';
+
+  @override
+  String get desktopThisComputer => '这台电脑';
+
+  @override
+  String get desktopStarting => '正在启动';
+
+  @override
+  String get desktopFailed => '没有启动';
+
+  @override
+  String get desktopFailedText => '这台电脑的主机没能启动';
+
+  @override
+  String desktopDevicesOnline(int count) {
+
+  @override
+  String get desktopNoDeviceOnline => '没有设备在线';
+
+  @override
+  String get desktopShortcuts => '快捷键';
+
+  @override
+  String get desktopKeySearch => '搜索对话';
+
+  @override
+  String get desktopKeyNewChat => '新对话';
+
+  @override
+  String get desktopKeySections => '切换对话、蜂巢、设备、Agent';
+
+  @override
+  String get desktopKeySidebar => '收起或展开侧栏';
+
+  @override
+  String get desktopKeySettings => '设置';
+
+  @override
+  String get desktopKeyBack => '返回';
+
+  @override
+  String get desktopKeySend => '发送';
+
+  @override
+  String get desktopKeyNewLine => '换行';
+
+  @override
+  String get desktopKeyHelp => '快捷键';
+
+  @override
+  String get desktopRenameComputer => '给这台电脑改名';
+
+  @override
+  String get desktopComputerName => '电脑名';
+
+  @override
+  String get desktopPairTitle => '连接手机';
+    return '$time 后失效';
+  }
+
+  @override
+  String get desktopPairHint => '用手机版 DSH Go 扫一扫';
+
+  @override
+  String desktopPairExpires(String time) {
+
+  @override
+  String get desktopPairExpired => '已失效';
+
+  @override
+  String get desktopPairRenew => '换一个';
+
+  @override
+  String get desktopPairCopy => '复制链接';
+
+  @override
+  String get desktopPaired => '已连上';
+
+  @override
+  String get desktopPairAnother => '再连一台';
+
+  @override
+  String get desktopDevicesKnown => '已连接的设备';
+
+  @override
+  String get desktopDevicesKnownHint => '它们能看到这台电脑上的 Agent';
+
+  @override
+  String get desktopDevicesNone => '还没有设备';
+
+  @override
+  String get desktopDevicesNoneHint => '扫左边的码，手机就连上了';
+
+  @override
+  String get desktopOnline => '在线';
+
+  @override
+  String get desktopAway => '离线';
+
+  @override
+  String desktopAwaySince(String ago) {
+
+  @override
+  String get desktopPathLan => '局域网';
+
+  @override
+  String get desktopPathP2p => '直连';
+
+  @override
+  String get desktopPathRelay => '中转';
+
+  @override
+  String get desktopRemove => '移除';
+
+  @override
+  String desktopRemoveAsk(String name) {
+    return '移除「$name」？';
+  }
+
+  @override
+  String get desktopRemoveText => '会马上断开，再连要重新扫码';
+
+  @override
+  String get desktopJoin => '加入另一台电脑';
+
+  @override
+  String get desktopJoinHint => '粘贴那台电脑的配对链接';
+
+  @override
+  String get desktopJoinAction => '加入';
+
+  @override
+  String get desktopJoinFailed => '没有加入，链接可能已失效';
+
+  @override
+  String get desktopHiveRooms => '群';
+
+  @override
+  String get desktopHiveActivity => '动态';
+
+  @override
+  String get desktopDshRunning => '在运行';
+    return '$count 台设备在线';
+  }
+
+  @override
+  String get desktopDshFound => '已找到';
+
+  @override
+  String get desktopNeedsPart => '还差一个运行组件';
+
+  @override
+  String get desktopWelcome => '欢迎使用 DSH Go';
+
+  @override
+  String get desktopWelcomeText => '先看看这台电脑上有什么，再连上手机';
+
+  @override
+  String get desktopStepComputer => '这台电脑';
+
+  @override
+  String get desktopStepPhone => '手机';
+
+  @override
+  String get desktopStepStart => '开始';
+
+  @override
+  String get desktopScanTitle => '这台电脑上的 Agent';
+
+  @override
+  String get desktopScanText => '找到的都能直接用，也能和手机上的一起干活';
+
+  @override
+  String get desktopScanLooking => '正在查看…';
+    return '离线 · $ago';
+  }
+
+  @override
+  String get desktopCanInstall => '可以装上';
+
+  @override
+  String get desktopSignIn => '登录';
+
+  @override
+  String get desktopNext => '下一步';
+
+  @override
+  String get desktopSkip => '跳过';
+
+  @override
+  String get desktopStart => '开始';
+
+  @override
+  String get desktopPhoneTitle => '连上手机';
+
+  @override
+  String get desktopReadyTitle => '准备好了';
+    return '已连上 $name';
+  }
+
+  @override
+  String get desktopReadyText => '以后在「设备」里连手机';
+
+  @override
+  String desktopReadyAgents(int count) {
+    return '$count 个 Agent 可用';
+  }
+
+  @override
+  String desktopReadyPhone(String name) {
+
+  @override
+  String get desktopTipSteer => '生成中右键发送键，可以插话、排队或打断';
+
+  @override
+  String get desktopTipReplyMenu => '右键 AI 的回复，可以复制、引用或重新生成';
+
+  @override
+  String get desktopTipEditResend => '右键自己的消息，可以改写后重发，原对话不动';
+
+  @override
+  String get desktopTipDrawerMenu => '右键侧栏里的对话，可以置顶、改名或归档';
+
+  @override
+  String get desktopTipCopyPath => '改动卡里右键某个文件，可以复制它的路径';
+
+  @override
+  String get desktopTipShortcuts => 'Enter 发送、Shift+Enter 换行，按 Ctrl+/ 查看全部快捷键';
+
+  @override
+  String get desktopTipSearch => '按 Ctrl+K 搜索对话，方向键选中后回车直接打开';
+
+  @override
+  String get desktopAgentRunningHintBusy => '生成中 · 右键发送可打断';
+
+  @override
+  String get desktopActivityTipSpeed => '右键胶囊，可看实时出字速度';
+
+  @override
+  String get desktopActivityTipSendModes => '右键发送键，可选排队或中断';
+
+  @override
+  String get desktopActivityTipFork => '右键回复，可分叉或重新回答';
+
+  @override
+  String get desktopActivityTipEditResend => '右键已发消息，可编辑后重发';
+
+  @override
+  String get desktopActivityTipSearch => '按 Ctrl+K 快速搜索历史对话';
+
+  @override
+  String get desktopActivityTipShortcuts => '按 Ctrl+/ 查看全部快捷键';
+
+  @override
+  String get desktopFirewallMissingTitle => '允许局域网访问';
+
+  @override
+  String get desktopFirewallMissingBody => '要让同一个 Wi-Fi 里的手机找到这台电脑，Windows 需要允许 DSH Go 主机接入专用网络，要你确认一次。';
+
+  @override
+  String get desktopFirewallMissingAction => '允许通过防火墙';
+
+  @override
+  String get desktopFirewallBlockedTitle => 'Windows 防火墙正在阻止连接';
+
+  @override
+  String get desktopFirewallBlockedBody => 'Windows 里有一条阻止规则，同一个 Wi-Fi 里的手机暂时找不到这台电脑。确认后会自动换成专用网络放行规则。';
+
+  @override
+  String get desktopFirewallBlockedAction => '修复防火墙规则';
+
+  @override
+  String get desktopFirewallAllowing => '等待确认…';
+
+  @override
+  String get desktopFirewallCancelled => '已取消确认。这台电脑照常用，只是手机暂时连不上，随时可再点一次。';
+
+  @override
+  String get desktopFirewallFailed => '没能添加防火墙规则，请稍后再试。';
+
+  @override
+  String get desktopCloseToTray => '关闭窗口时收进托盘';
+
+  @override
+  String get desktopCloseToTrayHint => '主机继续在后台运行，从托盘可随时重新打开；关闭后点窗口关闭键会直接退出';
+
+  @override
+  String get desktopFeelSoundsHint => '发送、回复完成或停下、等你确认、提问、出错和切换模式时的提示音';
+
+  @override
+  String get desktopEnterSends => '按 Enter 发送';
+
+  @override
+  String get desktopEnterSendsHint => '开启后，Enter 发送、Shift+Enter 换行；关闭后，Ctrl/⌘+Enter 发送。';
+
+  @override
+  String get desktopSoundsSection => '声音';
+
+  @override
+  String get desktopWindowTrayOpen => '打开';
+
+  @override
+  String get desktopWindowTrayPair => '配对手机';
+
+  @override
+  String get desktopWindowTrayQuit => '退出';
+
+  @override
+  String get desktopWindowTrayTip => 'DSH Go';
     return '$month月$day日';
   }
 
@@ -29743,428 +30166,5 @@ class L10nZh extends L10n {
 
   @override
   String get workspaceRecoveryFailed => '操作未完成，请查看引擎状态和日志；当前模式以本页为准。';
-  @override
-  String computerDshFailed(String error) {
-    return 'DSH 没能启动：$error';
-  }
-
-  @override
-  String get computerDshIdleTitle => 'DSH 还没启动。其他 Agent 和蜂巢照常可用，对话和文件要先启动它。';
-
-  @override
-  String computerErrUnknown(String name) {
-    return '$name 已经不认识这台设备了，可能在电脑上被移除过。请重新扫码配对。';
-  }
-
-  @override
-  String computerErrUnreachable(String name) {
-    return '连不上 $name。请确认它开着，并且和这台设备在同一个网络里。';
-  }
-
-  @override
-  String computerErrVersion(String name) {
-    return '$name 的版本和这个 App 不兼容，请把两边都更新到最新。';
-  }
-
-  @override
-  String get computerInstallDsh => '安装 DSH';
-
-  @override
-  String get computerNoChatsYet => '启动 DSH 后，对话会列在这里';
-
-  @override
-  String get computerNoDshTitle => '这台电脑上没有 DSH。其他 Agent 和蜂巢照常可用，对话、文件这些要 DSH。';
-
-  @override
-  String get computerPairAddress => '地址';
-
-  @override
-  String get computerPairEntry => '扫码配对电脑';
-
-  @override
-  String get computerPairErrExpired => '配对码过期或已经用过了。请在电脑上重新生成一个。';
-
-  @override
-  String get computerPairErrNotLink => '这不是电脑的配对链接。';
-
-  @override
-  String get computerPairErrRefused => '这台电脑拒绝了配对（版本不兼容或不认识这个码）。';
-
-  @override
-  String get computerPairErrUnreachable => '连不上这台电脑。请确认它开着，并且和这台设备在同一个网络里。';
-
-  @override
-  String get computerPairHint => '只配对你自己的电脑：这条链接让这台设备获得它的全部 Agent。';
-
-  @override
-  String get computerPairSubtitle => '扫描电脑上 DSH Go 显示的二维码，或粘贴它的配对链接';
-
-  @override
-  String get computerRemove => '移除';
-
-  @override
-  String get computerRemoveBody => '移除后这台设备不再连它；要再连需要重新配对。电脑那边的记录不会自动删除。';
-
-  @override
-  String computerRemoveTitle(String name) {
-    return '移除 $name？';
-  }
-
-  @override
-  String get computerRename => '名称';
-
-  @override
-  String get computerSectionFooter => '装有 DSH Go 桌面版的电脑，扫它的配对二维码即可，不需要账号和 SSH。';
-
-  @override
-  String get computerSectionTitle => '电脑';
-
-  @override
-  String get computerStartDsh => '启动 DSH';
-
-  @override
-  String get computerThisComputer => '这台电脑';
-
-  @override
-  String get desktopActivityTipEditResend => '右键已发消息，可编辑后重发';
-
-  @override
-  String get desktopActivityTipFork => '右键回复，可分叉或重新回答';
-
-  @override
-  String get desktopActivityTipSearch => '按 Ctrl+K 快速搜索历史对话';
-
-  @override
-  String get desktopActivityTipSendModes => '右键发送键，可选排队或中断';
-
-  @override
-  String get desktopActivityTipShortcuts => '按 Ctrl+/ 查看全部快捷键';
-
-  @override
-  String get desktopActivityTipSpeed => '右键胶囊，可看实时出字速度';
-
-  @override
-  String get desktopAgentRunningHintBusy => '生成中 · 右键发送可打断';
-
-  @override
-  String get desktopAgents => 'Agent';
-
-  @override
-  String get desktopAway => '离线';
-
-  @override
-  String desktopAwaySince(String ago) {
-    return '离线 · $ago';
-  }
-
-  @override
-  String get desktopCanInstall => '可以装上';
-
-  @override
-  String get desktopChats => '对话';
-
-  @override
-  String get desktopClose => '关闭';
-
-  @override
-  String get desktopCloseToTray => '关闭窗口时收进托盘';
-
-  @override
-  String get desktopCloseToTrayHint => '主机继续在后台运行，从托盘可随时重新打开；关闭后点窗口关闭键会直接退出';
-
-  @override
-  String get desktopComputerName => '电脑名';
-
-  @override
-  String get desktopDevices => '设备';
-
-  @override
-  String get desktopDevicesKnown => '已连接的设备';
-
-  @override
-  String get desktopDevicesKnownHint => '它们能看到这台电脑上的 Agent';
-
-  @override
-  String get desktopDevicesNone => '还没有设备';
-
-  @override
-  String get desktopDevicesNoneHint => '扫左边的码，手机就连上了';
-
-  @override
-  String desktopDevicesOnline(int count) {
-    return '$count 台设备在线';
-  }
-
-  @override
-  String get desktopDshFound => '已找到';
-
-  @override
-  String get desktopDshRunning => '在运行';
-
-  @override
-  String get desktopEnterSends => '按 Enter 发送';
-
-  @override
-  String get desktopEnterSendsHint => '开启后，Enter 发送、Shift+Enter 换行；关闭后，Ctrl/⌘+Enter 发送。';
-
-  @override
-  String get desktopFailed => '没有启动';
-
-  @override
-  String get desktopFailedText => '这台电脑的主机没能启动';
-
-  @override
-  String get desktopFeelSoundsHint => '发送、回复完成或停下、等你确认、提问、出错和切换模式时的提示音';
-
-  @override
-  String get desktopFirewallAllowing => '等待确认…';
-
-  @override
-  String get desktopFirewallBlockedAction => '修复防火墙规则';
-
-  @override
-  String get desktopFirewallBlockedBody => 'Windows 里有一条阻止规则，同一个 Wi-Fi 里的手机暂时找不到这台电脑。确认后会自动换成专用网络放行规则。';
-
-  @override
-  String get desktopFirewallBlockedTitle => 'Windows 防火墙正在阻止连接';
-
-  @override
-  String get desktopFirewallCancelled => '已取消确认。这台电脑照常用，只是手机暂时连不上，随时可再点一次。';
-
-  @override
-  String get desktopFirewallFailed => '没能添加防火墙规则，请稍后再试。';
-
-  @override
-  String get desktopFirewallMissingAction => '允许通过防火墙';
-
-  @override
-  String get desktopFirewallMissingBody => '要让同一个 Wi-Fi 里的手机找到这台电脑，Windows 需要允许 DSH Go 主机接入专用网络，要你确认一次。';
-
-  @override
-  String get desktopFirewallMissingTitle => '允许局域网访问';
-
-  @override
-  String get desktopFoldSidebar => '收起侧栏';
-
-  @override
-  String get desktopHiveActivity => '动态';
-
-  @override
-  String get desktopHiveRooms => '群';
-
-  @override
-  String get desktopJoin => '加入另一台电脑';
-
-  @override
-  String get desktopJoinAction => '加入';
-
-  @override
-  String get desktopJoinFailed => '没有加入，链接可能已失效';
-
-  @override
-  String get desktopJoinHint => '粘贴那台电脑的配对链接';
-
-  @override
-  String get desktopKeyBack => '返回';
-
-  @override
-  String get desktopKeyHelp => '快捷键';
-
-  @override
-  String get desktopKeyNewChat => '新对话';
-
-  @override
-  String get desktopKeyNewLine => '换行';
-
-  @override
-  String get desktopKeySearch => '搜索对话';
-
-  @override
-  String get desktopKeySections => '切换对话、蜂巢、设备、Agent';
-
-  @override
-  String get desktopKeySend => '发送';
-
-  @override
-  String get desktopKeySettings => '设置';
-
-  @override
-  String get desktopKeySidebar => '收起或展开侧栏';
-
-  @override
-  String get desktopMaximize => '最大化';
-
-  @override
-  String get desktopMinimize => '最小化';
-
-  @override
-  String get desktopNeedsPart => '还差一个运行组件';
-
-  @override
-  String get desktopNext => '下一步';
-
-  @override
-  String get desktopNoDeviceOnline => '没有设备在线';
-
-  @override
-  String get desktopOnline => '在线';
-
-  @override
-  String get desktopPairAnother => '再连一台';
-
-  @override
-  String get desktopPairCopy => '复制链接';
-
-  @override
-  String get desktopPairExpired => '已失效';
-
-  @override
-  String desktopPairExpires(String time) {
-    return '$time 后失效';
-  }
-
-  @override
-  String get desktopPairHint => '用手机版 DSH Go 扫一扫';
-
-  @override
-  String get desktopPairRenew => '换一个';
-
-  @override
-  String get desktopPairTitle => '连接手机';
-
-  @override
-  String get desktopPaired => '已连上';
-
-  @override
-  String get desktopPathLan => '局域网';
-
-  @override
-  String get desktopPathP2p => '直连';
-
-  @override
-  String get desktopPathRelay => '中转';
-
-  @override
-  String get desktopPhoneTitle => '连上手机';
-
-  @override
-  String desktopReadyAgents(int count) {
-    return '$count 个 Agent 可用';
-  }
-
-  @override
-  String desktopReadyPhone(String name) {
-    return '已连上 $name';
-  }
-
-  @override
-  String get desktopReadyText => '以后在「设备」里连手机';
-
-  @override
-  String get desktopReadyTitle => '准备好了';
-
-  @override
-  String get desktopRecent => '最近';
-
-  @override
-  String get desktopRemove => '移除';
-
-  @override
-  String desktopRemoveAsk(String name) {
-    return '移除「$name」？';
-  }
-
-  @override
-  String get desktopRemoveText => '会马上断开，再连要重新扫码';
-
-  @override
-  String get desktopRenameComputer => '给这台电脑改名';
-
-  @override
-  String get desktopResizeSidebar => '拖动调整侧栏宽度';
-
-  @override
-  String get desktopRestore => '还原';
-
-  @override
-  String get desktopScanLooking => '正在查看…';
-
-  @override
-  String get desktopScanText => '找到的都能直接用，也能和手机上的一起干活';
-
-  @override
-  String get desktopScanTitle => '这台电脑上的 Agent';
-
-  @override
-  String get desktopShortcuts => '快捷键';
-
-  @override
-  String get desktopSignIn => '登录';
-
-  @override
-  String get desktopSkip => '跳过';
-
-  @override
-  String get desktopSoundsSection => '声音';
-
-  @override
-  String get desktopStart => '开始';
-
-  @override
-  String get desktopStarting => '正在启动';
-
-  @override
-  String get desktopStepComputer => '这台电脑';
-
-  @override
-  String get desktopStepPhone => '手机';
-
-  @override
-  String get desktopStepStart => '开始';
-
-  @override
-  String get desktopThisComputer => '这台电脑';
-
-  @override
-  String get desktopTipCopyPath => '改动卡里右键某个文件，可以复制它的路径';
-
-  @override
-  String get desktopTipDrawerMenu => '右键侧栏里的对话，可以置顶、改名或归档';
-
-  @override
-  String get desktopTipEditResend => '右键自己的消息，可以改写后重发，原对话不动';
-
-  @override
-  String get desktopTipReplyMenu => '右键 AI 的回复，可以复制、引用或重新生成';
-
-  @override
-  String get desktopTipSearch => '按 Ctrl+K 搜索对话，方向键选中后回车直接打开';
-
-  @override
-  String get desktopTipShortcuts => 'Enter 发送、Shift+Enter 换行，按 Ctrl+/ 查看全部快捷键';
-
-  @override
-  String get desktopTipSteer => '生成中右键发送键，可以插话、排队或打断';
-
-  @override
-  String get desktopUnfoldSidebar => '展开侧栏';
-
-  @override
-  String get desktopWelcome => '欢迎使用 DSH Go';
-
-  @override
-  String get desktopWelcomeText => '先看看这台电脑上有什么，再连上手机';
-
-  @override
-  String get desktopWindowTrayOpen => '打开';
-
-  @override
-  String get desktopWindowTrayPair => '配对手机';
-
-  @override
-  String get desktopWindowTrayQuit => '退出';
-
-  @override
-  String get desktopWindowTrayTip => 'DSH Go';
 
 }
