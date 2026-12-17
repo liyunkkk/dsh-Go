@@ -555,7 +555,7 @@ class _GlassEdgePainter extends CustomPainter {
       );
 
       canvas.drawPath(
-        path!,
+        path,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = math.max(width * 1.25, 0.9)
@@ -575,7 +575,7 @@ class _GlassEdgePainter extends CustomPainter {
         final prismA = _scaled(dispersionTint, gain);
         final prismB = Color.lerp(prismA, const Color(0xFF9AD8FF).withValues(alpha: prismA.a), 0.5)!;
         canvas.drawPath(
-          path!,
+          path,
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = math.max(width * 1.1, 0.85)

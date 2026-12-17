@@ -42,10 +42,14 @@
 // - After that window, unhandled links get the toast right away.
 // - A handler that throws counts as `false`.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../companion/social/social_models.dart' show resumeExistingSocial;
 import '../state/sessions_state.dart' show currentSessionProvider;
+import '../state/slim_mode_state.dart';
 import '../ui/share_hosted/hosted_link_host.dart' show registerHostedLinks;
 import 'link_router.dart';
 import 'page_links.dart' show pageLinkResolverProvider, registerPageLinks;
