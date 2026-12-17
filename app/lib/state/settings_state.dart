@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../desktop/platform.dart';
 import '../performance/performance_state.dart';
 import '../secrets/secure_storage.dart';
 import 'provider_keys.dart';
@@ -25,6 +26,8 @@ class AppSettings {
     this.chatTextScale = 1.0,
     this.foldCompletedTurns = true,
     this.visualReplies = true,
+    this.hiveAcross = true,
+    this.hiveSeen = false,
     this.customProviderIds = const {},
     this.loaded = false,
   });
@@ -70,6 +73,13 @@ class AppSettings {
   /// Off only drops the instructions; views that arrive are still drawn.
   final bool visualReplies;
 
+  /// Agents on the person's devices may talk to each other. They do it through this phone,
+  /// which is linked to all of them, so this is where it is decided.
+  final bool hiveAcross;
+
+  /// The person has been to the hive: from then on every conversation has the way back to it.
+  final bool hiveSeen;
+
   /// Custom providers created on the local engine whose key is kept on the
   /// phone ([ProviderKeyVault]). Known at launch, before the engine runs, so
   /// the first-run gate can tell "has a model to talk to" without it.
@@ -95,6 +105,8 @@ class AppSettings {
     double? chatTextScale,
     bool? foldCompletedTurns,
     bool? visualReplies,
+    bool? hiveAcross,
+    bool? hiveSeen,
     Set<String>? customProviderIds,
     bool? loaded,
   }) => AppSettings(
@@ -111,6 +123,8 @@ class AppSettings {
     chatTextScale: chatTextScale ?? this.chatTextScale,
     foldCompletedTurns: foldCompletedTurns ?? this.foldCompletedTurns,
     visualReplies: visualReplies ?? this.visualReplies,
+    hiveAcross: hiveAcross ?? this.hiveAcross,
+    hiveSeen: hiveSeen ?? this.hiveSeen,
     customProviderIds: customProviderIds ?? this.customProviderIds,
     loaded: loaded ?? this.loaded,
   );
@@ -125,6 +139,8 @@ abstract final class ChatTextSize {
   static bool isValidScale(double scale) => scale.isFinite && scale >= min / base && scale <= max / base;
 }
 
+typedef _Credentials = ({String apiKey, Set<String> providerIds});
+
 class SettingsController extends Notifier<AppSettings> {
   static const _apiKeyKey = 'deepseek_api_key';
   static const _themeKey = 'theme_mode';
@@ -138,6 +154,8 @@ class SettingsController extends Notifier<AppSettings> {
   static const _chatTextScaleKey = 'chat_text_scale';
   static const _foldTurnsKey = 'fold_completed_turns';
   static const _visualRepliesKey = 'visual_replies';
+  static const _hiveAcrossKey = 'hive_across';
+  static const _hiveSeenKey = 'hive_seen';
   static const _secure = AppSecureStorage();
   late Future<void> _loaded;
 
@@ -188,7 +206,7 @@ class SettingsController extends Notifier<AppSettings> {
     );
     final results = await Future.wait<Object?>([credsFuture, prefsFuture, perfFuture]);
     if (!ref.mounted) return;
-    final creds = results[0]! as ({String apiKey, Set<String> providerIds});
+    final creds = results[0]! as _Credentials;
     final prefs = results[1] as SharedPreferences?;
     final explicitAutoStart = prefs?.containsKey(_autoStartKey) ?? false;
     final scale = prefs?.get(_chatTextScaleKey);
@@ -205,10 +223,13 @@ class SettingsController extends Notifier<AppSettings> {
       phoneStorage: prefs?.getBool(_phoneStorageKey) ?? false,
       webPhoneLayout: prefs?.getBool(_webPhoneLayoutKey) ?? true,
       chatSuggestions: prefs?.getBool(_chatSuggestionsKey) ?? true,
-      hardwareEnterSends: prefs?.getBool(_hardwareEnterKey) ?? false,
+      // A computer's keyboard: Enter sends, Shift+Enter breaks the line.
+      hardwareEnterSends: prefs?.getBool(_hardwareEnterKey) ?? isDesktop,
       chatTextScale: scale is double && ChatTextSize.isValidScale(scale) ? scale : 1.0,
       foldCompletedTurns: prefs?.getBool(_foldTurnsKey) ?? true,
       visualReplies: prefs?.getBool(_visualRepliesKey) ?? true,
+      hiveAcross: prefs?.getBool(_hiveAcrossKey) ?? true,
+      hiveSeen: prefs?.getBool(_hiveSeenKey) ?? false,
       customProviderIds: creds.providerIds,
       loaded: true,
     );
@@ -222,7 +243,10 @@ class SettingsController extends Notifier<AppSettings> {
     if (!ref.mounted) return;
     final creds = await _readCredentials(ref.read(providerKeyVaultProvider));
     if (!ref.mounted) return;
-    state = state.copyWith(apiKey: creds.apiKey, customProviderIds: creds.providerIds);
+    state = state.copyWith(
+      apiKey: creds.apiKey,
+      customProviderIds: creds.providerIds,
+    );
   }
 
   /// Keeps [key] for the local engine's custom provider [id] (see
@@ -230,13 +254,17 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> saveProviderKey(String id, String key) async {
     ref.read(readListCredentialEpochProvider.notifier).advance();
     await ref.read(providerKeyVaultProvider).write(id, key);
-    state = state.copyWith(customProviderIds: {...state.customProviderIds, id});
+    state = state.copyWith(
+      customProviderIds: {...state.customProviderIds, id},
+    );
   }
 
   Future<void> removeProviderKey(String id) async {
     ref.read(readListCredentialEpochProvider.notifier).advance();
     await ref.read(providerKeyVaultProvider).delete(id);
-    state = state.copyWith(customProviderIds: {...state.customProviderIds}..remove(id));
+    state = state.copyWith(
+      customProviderIds: {...state.customProviderIds}..remove(id),
+    );
   }
 
   Future<void> setApiKey(String key) async {
@@ -293,7 +321,6 @@ class SettingsController extends Notifier<AppSettings> {
     await prefs.setDouble(_chatTextScaleKey, value);
     if (ref.mounted) state = state.copyWith(chatTextScale: value);
   }
-
   Future<void> setFoldCompletedTurns(bool value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_foldTurnsKey, value);
@@ -306,6 +333,18 @@ class SettingsController extends Notifier<AppSettings> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_visualRepliesKey, value);
     state = state.copyWith(visualReplies: value);
+  }
+
+  Future<void> setHiveAcross(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_hiveAcrossKey, value);
+    state = state.copyWith(hiveAcross: value);
+  }
+
+  Future<void> markHiveSeen() async {
+    if (state.hiveSeen) return;
+    state = state.copyWith(hiveSeen: true);
+    await (await SharedPreferences.getInstance()).setBool(_hiveSeenKey, true);
   }
 
   Future<void> setWebPhoneLayout(bool value) async {

@@ -31,6 +31,7 @@ class SpeechChannelContract(unittest.TestCase):
             'dsh/paste', 'dsh/phone/preview', 'dsh/phone/operator', 'dsh/phone/settings_observing',
             'dsh/picture_shortcut', 'dsh/secrets', 'dsh/streaming_asr', 'dsh/update', 'dsh/web-files',
             'dsh/phone/trace',
+            'dsh/phone/settings_observing', 'dsh/windows',
         }
         self.assertFalse(dart_channels - ios_channels - exceptions,
                          sorted(dart_channels - ios_channels - exceptions))

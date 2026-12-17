@@ -1267,6 +1267,12 @@ abstract final class Spots {
   );
 
   // 远程主机.
+  static final pairComputer = SettingSpot(
+    'pair-computer',
+    page: SettingsPageId.remote,
+    title: (l) => l.computerPairEntry,
+    keywords: (l) => l.searchKwPairComputer,
+  );
   static final addSshHost = SettingSpot(
     'add-ssh-host',
     page: SettingsPageId.remote,
@@ -1432,6 +1438,7 @@ final _rows = <SettingSpot>[
   Spots.openDocumentsUi,
   Spots.engineReset,
   Spots.engineUninstall,
+  Spots.pairComputer,
   Spots.addSshHost,
   Spots.remoteAutoConnect,
   Spots.remoteCompactHistory,
