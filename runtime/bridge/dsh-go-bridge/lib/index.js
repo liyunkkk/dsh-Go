@@ -32,6 +32,7 @@ import { EXEC_HOST_CHANNEL_PATH } from './exec-hosts/channel.js';
 import { createExecHostRoutes } from './exec-hosts/routes.js';
 import { AGENTS_CHANNEL_PATH, AGENTS_ROOT, createAgentRoutes } from './agents/routes.js';
 import { mountAgentHost } from './agents/remote.js';
+import { phoneMcpServers } from './agents/phone-mcp.js';
 import { mountHostTerminals } from './terminals/mount.js';
 import { createDshAsk } from './agents/dsh-ask.js';
 
@@ -322,7 +323,8 @@ export function apply(ctx, config) {
   // Its sessions and DSH's talk to each other (agents/peers.js); agent hosts elsewhere reach DSH through ask.json.
   const ask = createDshAsk(() => ctx.get('sessionController'));
   ctx.effect(() => () => ask.close(), 'dsh-go-bridge: ask_dsh');
-  const agentHost = mountAgentHost(ctx);
+  // Every backend's sessions also get the App's phone tools (agents/phone-mcp.js), as DSH's own do.
+  const agentHost = mountAgentHost(ctx, { mcpServers: phoneMcpServers });
   const hostTerminals = mountHostTerminals(ctx);
   ctx.inject(['sessionController'], () => {
     void ask.publish().catch(error => ctx.logger?.warn?.(`ask_dsh discovery unavailable (${error?.code ?? 'failed'})`));

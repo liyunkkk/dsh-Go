@@ -577,6 +577,7 @@ function decodeGeminiRequest(body, opts = {}) {
     if (!isObj(content)) continue;
     const role = content.role === 'model' ? 'assistant' : 'user';
     const parts = [];
+    const results = [];
     for (const part of Array.isArray(content.parts) ? content.parts : []) {
       if (!isObj(part)) continue;
       if (part.thought === true) continue; // Strip foreign thinking blocks cross-protocol.
@@ -625,10 +626,13 @@ function decodeGeminiRequest(body, opts = {}) {
         } else if (resp !== undefined) {
           text = String(resp);
         }
-        parts.push({ type: 'tool_result', id, name, content: text, isError });
+        results.push({ type: 'tool_result', id, name, content: text, isError });
       }
     }
     pushMessage(messages, role, parts);
+    // A Gemini client may carry the function responses on a `model` turn (Antigravity does):
+    // every protocol downstream takes them as the caller's side of the calls, after the calls.
+    pushMessage(messages, 'user', results);
   }
 
   const tools = [];
