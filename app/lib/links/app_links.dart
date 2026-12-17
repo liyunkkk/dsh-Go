@@ -51,7 +51,6 @@ import 'link_router.dart';
 import 'page_links.dart' show pageLinkResolverProvider, registerPageLinks;
 import 'plugin_links.dart' show registerPluginLinks;
 import 'computer_links.dart';
-import 'computer_links.dart';
 
 export 'link_router.dart';
 
@@ -71,14 +70,13 @@ class _LinkHostState extends ConsumerState<LinkHost> {
   late final VoidCallback _offPlugins;
   late final VoidCallback _offPages;
   late final VoidCallback _offComputers;
-  late final VoidCallback _offComputers;
 
   @override
   void initState() {
     super.initState();
     _router = ref.read(linkRouterProvider);
     _offComputers = registerComputerLinks(_router);
-    _offComputers = registerComputerLinks(_router);
+
     // Hosted conversation links: no feature page owns them, the replay opens.
     _offHosted = registerHostedLinks(_router);
     // A plugin's page in the official market: its detail sheet.
@@ -92,6 +90,7 @@ class _LinkHostState extends ConsumerState<LinkHost> {
     // After the first frame: the home route is laid out before a sheet opens.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _router.attach(context, toast: _toast);
+    });
   }
 
   void _toast(String message) {
