@@ -7430,6 +7430,7 @@
   "roomDissolveConfirm": "解散这个群组？房间会转为只读，不再派单。",
   "roomDelete": "删除群组",
   "roomDeleteConfirm": "永久删除这个群组？记录会从列表移除，不可恢复。",
+  "roomAddAgent": "添加 Agent",
   "roomOther": "别的…",
   "roomFailed": "没有送到：{reason}",
   "@roomFailed": {

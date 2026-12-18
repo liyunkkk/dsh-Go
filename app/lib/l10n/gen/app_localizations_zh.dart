@@ -11815,6 +11815,9 @@ class L10nZh extends L10n {
   String get roomDeleteConfirm => '永久删除这个群组？记录会从列表移除，不可恢复。';
 
   @override
+  String get roomAddAgent => '添加 Agent';
+
+  @override
   String get roomOther => '别的…';
 
   @override

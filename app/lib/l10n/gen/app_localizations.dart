@@ -21615,16 +21615,34 @@ abstract class L10n {
   String get roomStopAll;
 
   /// No description provided for @roomDissolve.
+  ///
+  /// In zh, this message translates to:
+  /// **'解散群组'**
   String get roomDissolve;
 
   /// No description provided for @roomDissolveConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'解散这个群组？房间会转为只读，不再派单。'**
   String get roomDissolveConfirm;
 
   /// No description provided for @roomDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除群组'**
   String get roomDelete;
 
   /// No description provided for @roomDeleteConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'永久删除这个群组？记录会从列表移除，不可恢复。'**
   String get roomDeleteConfirm;
+
+  /// No description provided for @roomAddAgent.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加 Agent'**
+  String get roomAddAgent;
 
   /// No description provided for @roomOther.
   ///

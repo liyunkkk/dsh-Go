@@ -3591,6 +3591,7 @@
   "roomDissolveConfirm": "Dissolve this group? The room becomes read-only and no more tasks are handed out.",
   "roomDelete": "Delete group",
   "roomDeleteConfirm": "Permanently delete this group? Its records are removed from the list and cannot be recovered.",
+  "roomAddAgent": "Add agent",
   "roomOther": "Something else…",
   "roomFailed": "Not delivered: {reason}",
   "roomWaitsFor": "After “{task}”",

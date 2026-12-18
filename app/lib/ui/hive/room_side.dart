@@ -333,8 +333,8 @@ class RoomSide extends StatelessWidget {
                       ]),
                     ),
                   )),
-                  label: '添加 Agent',
-                  child: const Padding(padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12), child: Text('添加 Agent')),
+                  label: l10n.roomAddAgent,
+                  child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), child: Text(l10n.roomAddAgent)),
                 ),
               );
             }),

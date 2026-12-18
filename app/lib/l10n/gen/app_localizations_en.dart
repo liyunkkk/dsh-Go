@@ -12382,7 +12382,11 @@ class L10nEn extends L10n {
   String get roomDelete => 'Delete group';
 
   @override
-  String get roomDeleteConfirm => 'Permanently delete this group? Its records are removed from the list and cannot be recovered.';
+  String get roomDeleteConfirm =>
+      'Permanently delete this group? Its records are removed from the list and cannot be recovered.';
+
+  @override
+  String get roomAddAgent => 'Add agent';
 
   @override
   String get roomOther => 'Something else…';
