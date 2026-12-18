@@ -369,6 +369,7 @@ class RoomSide extends StatelessWidget {
             ),
           ],
           if (watch != null &&
+              !view.dissolved &&
               !view.paused &&
               view.seats.values.any((seat) => model.cells[room.cells[seat.id]]?.busy ?? false))
             Padding(
@@ -396,7 +397,7 @@ class RoomSide extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: Column(
                 children: [
-                  HivePane(
+                  if (!view.dissolved) HivePane(
                     onTap: () => unawaited(hiveTry(context, () async {
                       final ok = await showDialog<bool>(
                         context: context,
