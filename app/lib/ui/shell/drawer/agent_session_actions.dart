@@ -109,6 +109,7 @@ Future<void> showAgentSessionActions(BuildContext context, WidgetRef ref, AgentS
       SnackBar(content: Text(deletion.action == 'delete' ? l10n.agentSessionDeleted : l10n.shellArchived)),
     );
   } catch (error) {
+    if (!context.mounted) return;
     messenger?.showSnackBar(SnackBar(content: Text(agentSessionActionFailureText(context, error))));
   }
 }
