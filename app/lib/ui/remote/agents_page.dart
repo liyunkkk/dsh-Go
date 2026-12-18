@@ -57,13 +57,8 @@ import 'agent_settings_page.dart';
 import 'model_channels_page.dart';
 import 'agent_sign_in_page.dart' show AgentRowSpinner, agentSignInSummary;
 
-/// Stops or starts one backend; a stop ends its live sessions on the Host.
-Future<void> toggleAgentBackend(WidgetRef ref, AgentBackendInfo backend) async {
-  final failure = await setAgentBackendStopped(ref, backend.id, stopped: !backend.stopped);
-  if (failure == null) Feel.tick();
-}
-
-class AgentsPage extends ConsumerWidget {  const AgentsPage({super.key, this.onSelected});
+class AgentsPage extends ConsumerStatefulWidget {
+  const AgentsPage({super.key, this.onSelected});
 
   static Route<void> route() => MaterialPageRoute<void>(builder: (_) => const AgentsPage());
 
@@ -215,54 +210,50 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
         badge = AgentWslTag(backend.wslMatches);
       }
 
-      final switchButton = IconButton(
-        key: ValueKey('agent-switch-${backend.id}'),
-        tooltip: backend.stopped ? l10n.commonEnable : l10n.commonStop,
-        visualDensity: VisualDensity.compact,
-        icon: Icon(backend.stopped ? Icons.play_circle_outline : Icons.stop_circle_outlined),
-        onPressed: () => unawaited(toggleAgentBackend(ref, backend)),
-      );
-      final rowTrailing = installing
-          ? const AgentRowSpinner()
-          : !backend.installed && backend.installVersion != null
-          ? actionPill(
-              label: l10n.agentSettingsInstall,
-              primary: false,
-              onPressed: () => unawaited(installAgentWithNotice(context, ref, backend)),
-            )
-          : !backend.installed
-          ? ProviderDot(tone)
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                if (canQuickUse)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      ProviderDot(tone),
-                      SizedBox(width: isDesktop ? 8 : 6),
-                      actionPill(
-                        key: ValueKey('agent-use-${backend.id}'),
-                        label: l10n.agentsUse,
-                        primary: true,
-                        onPressed: () => unawaited(useEngine(backend.id)),
-                      ),
-                    ],
-                  )
-                else
-                  ProviderDot(tone),
-                switchButton,
-              ],
-            );
-      return ListPageRow(
+      final showUpdatePill = !installing && !backend.isChecking && backend.stale && agentBackendCanInstall(backend);
+      final showInstallPill =
+          !installing && !backend.isChecking && !showBroken && !backend.stale && !backend.installed && backend.installVersion != null;
+
+      final tile = ListPageRow(
         leading: AgentMark(id: backend.id, label: backend.label),
         title: backend.label,
         subtitle: about,
-        badge: choice == backend.id ? inUseBadge() : null,
-        trailing: rowTrailing,
-        chevron: !installing && (backend.installed || backend.installVersion == null),        onTap: () => push(AgentSettingsPage.route(backend.id)),
+        subtitleColor: showBroken ? colors.danger : null,
+        subtitleMaxLines: about.contains('\n') || showBroken ? 2 : 1,
+        badge: badge,
+        trailing: installing || backend.isChecking
+            ? const AgentRowSpinner()
+            : showUpdatePill
+            ? actionPill(
+                key: ValueKey('agent-update-${backend.id}'),
+                label: l10n.agentSettingsUpdate,
+                primary: false,
+                onPressed: () => unawaited(installAgentWithNotice(context, ref, backend)),
+              )
+            : showInstallPill
+            ? actionPill(
+                label: l10n.agentSettingsInstall,
+                primary: false,
+                onPressed: () => unawaited(installAgentWithNotice(context, ref, backend)),
+              )
+            : canQuickUse
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  ProviderDot(tone),
+                  SizedBox(width: isDesktop ? 8 : 6),
+                  actionPill(
+                    key: ValueKey('agent-use-${backend.id}'),
+                    label: l10n.agentsUse,
+                    primary: true,
+                    onPressed: () => unawaited(useEngine(backend.id)),
+                  ),
+                ],
+              )
+            : ProviderDot(tone),
+        chevron: !installing && !backend.isChecking && !showUpdatePill && (backend.installed || backend.installVersion == null || showBroken),
+        onTap: () => push(AgentSettingsPage.route(backend.id)),
       );
       return path == null ? tile : Tooltip(message: path, child: tile);
     }
