@@ -15,6 +15,7 @@ import '../../common/empty_view.dart';
 import '../../common/sheet_title_bar.dart';
 import '../../common/status_dot.dart';
 import '../../settings/settings_widgets.dart' show SettingsTile;
+import '../../shell/drawer/agent_session_actions.dart';
 import '../../shell/drawer/agent_session_list.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
@@ -65,6 +66,7 @@ class _AgentHistorySheetState extends ConsumerState<AgentHistorySheet> {
     final colors = DshColors.of(context);
     final list = ref.watch(agentSessionsProvider(null));
     final rows = ref.watch(agentSessionRowsProvider(null));
+    final deleteAction = watchAgentSessionDeleteAction(ref);
     final Widget body;
     if (rows.isNotEmpty) {
       body = SingleChildScrollView(
@@ -82,6 +84,10 @@ class _AgentHistorySheetState extends ConsumerState<AgentHistorySheet> {
                 },
                 value: row.running ? const StatusDot(tone: StatusTone.busy, size: 7) : null,
                 onTap: () => widget.onPick(row.session),
+                // Only where the Host can do something to this row.
+                onLongPress: deleteAction == null
+                    ? null
+                    : () => showAgentSessionActions(context, ref, row.session),
               ),
           ],
         ),

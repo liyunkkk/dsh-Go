@@ -26,9 +26,10 @@
 // Claude and Codex queue input sent while a turn runs; an ACP agent takes one
 // prompt at a time, so the hub keeps that queue for it (#hold, #drain) and
 // announces it with the same `pending.changed` events the native queues emit.
+import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { accessSync, constants, statSync } from 'node:fs';
-import { mkdir, stat } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { delimiter, isAbsolute, join } from 'node:path';
 import { bundledClaude, useInstalledClaudeSdk } from './claude-sdk.js';
@@ -142,6 +143,39 @@ function commandExistsOnPath(command) {
   return false;
 }
 
+/** An executable named `name` (a path itself, or the first on PATH), as the file to run. */
+function executableOnPath(name) {
+  const files = isAbsolute(name) || name.includes('/') || name.includes('\\')
+    ? [name]
+    : (process.env.PATH ?? '').split(delimiter).filter(Boolean).map(directory => join(directory, name));
+  for (const file of files) {
+    try {
+      if (!statSync(file).isFile()) continue;
+      accessSync(file, process.platform === 'win32' ? constants.F_OK : constants.X_OK);
+      return file;
+    } catch { /* another PATH entry may have it */ }
+  }
+  return undefined;
+}
+
+const AGY_CLEAN_TIMEOUT_MS = 60_000;
+/**
+ * What the agy CLI itself does to a saved conversation: `agy conversations clean -y <id>`.
+ * A `<command>.real` beside the command is the binary itself (a launcher wrapper of the
+ * same name is not), so the deletion goes straight to it. No shell is involved.
+ */
+function agyClean(command, sessionId) {
+  const file = executableOnPath(`${command}.real`) ?? executableOnPath(command);
+  if (file === undefined) return Promise.reject(new AgentError('not-installed', `${command} is not on this host's PATH`));
+  return new Promise((resolve, reject) => {
+    execFile(file, ['conversations', 'clean', '-y', sessionId], { timeout: AGY_CLEAN_TIMEOUT_MS, maxBuffer: 1024 * 1024, windowsHide: true }, (error, stdout, stderr) => {
+      if (!error) return resolve();
+      const tail = cleanAgentDiagnostic(`${stderr || ''}\n${stdout || ''}`).trim().split(/\r?\n/).filter(Boolean).slice(-3).join(' ');
+      reject(new AgentError('delete-failed', tail || `${command} could not delete this conversation`));
+    });
+  });
+}
+
 export class AgentHub {
   #dataRoot;
   #logger;
@@ -154,6 +188,9 @@ export class AgentHub {
   #tokens;
   #custom;
   #settings;
+  #disabled = new Set();
+  #disabledLoaded;
+  #disabledPending = Promise.resolve();
   #sessionModes;
   #detected = new Map();
   #detecting = new Set();
@@ -211,8 +248,13 @@ export class AgentHub {
    * `peers`: its sessions may talk to each other, and to those of these further drivers (peers.js).
    */
   constructor({ dataRoot, logger, appVersion, maxLive, idleMs, load, gatewayFactory, mcpServers, peers } = {}) {
-    // Native phone launchers set these paths; an observer's platform cannot identify this host.
-    this.#phone = Boolean(process.env.DSH_GO_RUNTIME_ROOT?.trim() || process.env.DSH_GO_OHOS_NATIVE_LIBRARY_DIR?.trim());
+    // Phone launchers set DSH_GO_PHONE=1 explicitly (Android droidspaces/proot/direct, OHOS native).
+    // Legacy path markers stay as a fallback; DSH_GO_INSTANCE_ID is a lifecycle marker, never a phone signal.
+    this.#phone = Boolean(
+      process.env.DSH_GO_PHONE?.trim() ||
+      process.env.DSH_GO_RUNTIME_ROOT?.trim() ||
+      process.env.DSH_GO_OHOS_NATIVE_LIBRARY_DIR?.trim()
+    );
     // Phone launchers run inside the OS app sandbox, even when parent Node has a non-root UID
     // (Android Direct mode spawns native CLIs under proot -0 fake root). Claude Code refuses
     // bypassPermissions under UID 0 unless IS_SANDBOX is set.
@@ -372,6 +414,7 @@ export class AgentHub {
     if (only !== undefined && (!Array.isArray(only) || only.some(id => typeof id !== 'string' || !id || id.length > 128))) {
       throw new AgentError('bad-request', 'only must be an array of backend ids');
     }
+    await this.#loadDisabled();
     const { module, backends } = await this.#backends();
     const rows = await Promise.all([...backends.values()].map(async backend => {
       const host = this.#host(backend.id, cwd, locale);
@@ -404,6 +447,10 @@ export class AgentHub {
         ...(apiKey ? { apiKey } : {}),
         activeChannel,
         oauth,
+        stopped: this.#disabled.has(backend.id),
+        // What this Host can do to this backend's saved sessions: 'delete' (gone for
+        // good), 'archive', or null (nothing: the App offers no permanent deletion).
+        deleteAction: this.#deleteAction(backend),
         // ACP detection may clear its catalog while another list uses the previous result.
         resumable: kindOf(backend.id) === 'acp' ? detection?.installed === true : backend.catalog !== undefined,
       };
@@ -874,6 +921,39 @@ export class AgentHub {
     return rows;
   }
 
+  /** What the backend can do to a saved session: 'delete', 'archive', or null. */
+  #deleteAction(backend) {
+    if (typeof backend.catalog?.delete === 'function') {
+      const declared = backend.catalog.deleteAction;
+      return typeof declared === 'string' && declared ? declared : 'delete';
+    }
+    // agy's ACP catalog lists conversations; its CLI deletes them (agyClean).
+    return backend.id === 'acp:agy' ? 'delete' : null;
+  }
+
+  /**
+   * What the backend does to one of its saved sessions. Its live session is closed
+   * first (a running agent would write its transcript back afterwards), then 'delete'
+   * removes it for good and 'archive' hides it as the backend allows.
+   */
+  async deleteSession(backendId, sessionId, { cwd } = {}) {
+    const backend = (await this.#backends()).backends.get(backendId);
+    if (this.#disposed) throw new AgentError('disposed', 'agent hub is closed');
+    if (backend === undefined) throw new AgentError('unknown-backend', `unknown backend ${backendId}`);
+    const action = this.#deleteAction(backend);
+    if (action === null) throw new AgentError('unsupported', `${backendId} cannot delete a saved session`);
+    const key = `${backendId}/${sessionId}`;
+    await this.#opening;
+    if (this.#live.has(key)) await this.close(key);
+    if (typeof backend.catalog?.delete === 'function') await backend.catalog.delete(sessionId, cwd);
+    else await agyClean(this.#specs.get(backendId)?.command ?? 'agy', sessionId);
+    // What was read of this backend, and of this session, no longer holds.
+    this.#catalogs.delete(backendId);
+    this.#closedLogs.delete(key);
+    this.#mcpKeys.delete(key);
+    return { backend: backendId, sessionId, action };
+  }
+
   /** Open a session (or find the live one) and return its key; attach to receive its events. */
   async start(options) {
     for (;;) {
@@ -903,6 +983,8 @@ export class AgentHub {
       return requestedKey;
     }
     await this.settings();
+    await this.#loadDisabled();
+    if (this.#disabled.has(backendId)) throw new AgentError('agent-stopped', `${backendId} is stopped`);
     const backend = (await this.#backends()).backends.get(backendId);
     if (backend === undefined) throw new AgentError('unknown-backend', `unknown backend ${backendId}`);
     // A closing process keeps its slot until its dispose resolves.
@@ -1095,6 +1177,59 @@ export class AgentHub {
     this.#maxLive = settings.maxLive;
     if (this.#idleMs === 0) this.#reap();
     return { ...settings, phone: this.#phone };
+  }
+
+  #backendStateFile() { return join(this.#dataRoot, 'backend-state.json'); }
+
+  #loadDisabled() {
+    return (this.#disabledLoaded ??= (async () => {
+      try {
+        const saved = JSON.parse(await readFile(this.#backendStateFile(), 'utf8'));
+        if (Array.isArray(saved?.disabled)) {
+          for (const id of saved.disabled) if (typeof id === 'string' && id) this.#disabled.add(id);
+        }
+      } catch (error) {
+        if (error?.code !== 'ENOENT') this.#logger?.warn?.(`agents: backend-state.json not read (${cleanAgentDiagnostic(error?.message ?? error)})`);
+      }
+      return this.#disabled;
+    })());
+  }
+
+  #saveDisabled() {
+    const result = this.#disabledPending.then(async () => {
+      await mkdir(this.#dataRoot, { recursive: true });
+      const file = this.#backendStateFile();
+      const temporary = `${file}.${randomUUID()}.tmp`;
+      try {
+        await writeFile(temporary, `${JSON.stringify({ disabled: [...this.#disabled].sort() })}\n`, { mode: 0o600 });
+        await rename(temporary, file);
+      } catch (error) {
+        await rm(temporary, { force: true });
+        throw error;
+      }
+    });
+    this.#disabledPending = result.catch(() => {});
+    return result;
+  }
+
+  /** Whether the person has stopped this backend (new sessions are refused). */
+  isBackendStopped(backendId) { return this.#disabled.has(backendId); }
+
+  /** Stop a backend: end its live sessions and refuse new ones; start clears the mark. */
+  async setBackendStopped(backendId, stopped) {
+    await this.#loadDisabled();
+    if (stopped) {
+      const { backends } = await this.#backends();
+      if (!backends.has(backendId)) throw new AgentError('unknown-backend', `unknown backend ${backendId}`);
+      const { closed } = await this.closeAll(backendId);
+      this.#disabled.add(backendId);
+      await this.#saveDisabled();
+      return { backend: backendId, stopped: true, closed };
+    }
+    this.#disabled.delete(backendId);
+    await this.#saveDisabled();
+    this.#invalidateDetection(backendId);
+    return { backend: backendId, stopped: false, closed: 0 };
   }
 
   async submit(key, input, placement = 'turn') {
@@ -1533,7 +1668,7 @@ export class AgentHub {
     clearInterval(this.#reaper);
     this.#neighbours?.dispose();
     this.#stopInstall.abort();
-    await Promise.all([this.#opening, this.#channelOps, this.#settings.pending, this.#sessionModes.pending, this.#peerDefaults?.pending, ...this.#detecting, ...this.#querying, ...[...this.#installing.values()].map(job => job.promise.catch(() => {})), this.#login.dispose(), ...[...this.#live.keys()].map(key => this.close(key))]);
+    await Promise.all([this.#opening, this.#channelOps, this.#settings.pending, this.#disabledPending, this.#sessionModes.pending, this.#peerDefaults?.pending, ...this.#detecting, ...this.#querying, ...[...this.#installing.values()].map(job => job.promise.catch(() => {})), this.#login.dispose(), ...[...this.#live.keys()].map(key => this.close(key))]);
     await Promise.all(this.#closing);
     await this.#gateway?.close().catch(() => {});
     await this.#peerServer?.close();

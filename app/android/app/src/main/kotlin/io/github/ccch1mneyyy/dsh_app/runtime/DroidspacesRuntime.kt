@@ -974,6 +974,8 @@ object DroidspacesRuntime {
             mergedEnv["DSH_APP_ORIGINAL_HOME"] = dshHome
             mergedEnv["DSH_APP_SAFE_MODE"] = "1"
         }
+        // Explicit phone-host marker: the bridge must not infer "phone" from lifecycle markers.
+        mergedEnv["DSH_GO_PHONE"] = "1"
         mergedEnv["DSH_GO_INSTANCE_ID"] = instanceId
 
         val patchArgs = if (safe) {

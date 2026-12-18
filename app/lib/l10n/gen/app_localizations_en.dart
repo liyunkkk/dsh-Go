@@ -2291,6 +2291,31 @@ class L10nEn extends L10n {
   String get agentSessionEnded => 'This session has stopped on the host; your next message picks it up again';
 
   @override
+  String get agentSessionArchiveHint => 'Taken out of the list; nothing is deleted';
+
+  @override
+  String agentSessionArchiveConfirm(String title) {
+    return 'Archive “$title”?';
+  }
+
+  @override
+  String get agentSessionArchiveWarning =>
+      'This session is taken out of the list; nothing of it is deleted. A turn in progress stops.';
+
+  @override
+  String get agentSessionDeleteWarning =>
+      'This session is permanently deleted on the host. It can\'t be undone, and it is not archive.';
+
+  @override
+  String get agentSessionDeleted => 'Permanently deleted';
+
+  @override
+  String get agentSessionDeleteUnsupported => 'This agent cannot delete a session';
+
+  @override
+  String get agentSessionDeleteFailed => 'Couldn\'t delete this session';
+
+  @override
   String get agentOpeningSession => 'Opening the session';
 
   @override

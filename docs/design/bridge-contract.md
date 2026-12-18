@@ -479,6 +479,18 @@ Claude 和 Codex 自己排队：回合进行中收到的 `followup` / `steer` �
 
 能力里另有 `fork`、`rewind` 两个布尔值，只表示后端有此能力；主机还没有对应操作。
 
+## 外部 Agent 已保存会话的删除与归档
+
+`list`（及 `GET /dsh-go/v1/agent-backends`）的每个后端项带 `deleteAction`：`delete`（主机能把已保存会话永久删掉）、`archive`（只能按后端自己的方式收起来）或 `null`（两样都做不到）。旧主机没有这个字段，客户端按 `null` 处理，不显示永久删除。Claude 为 `delete`，Codex 为 `archive`；`acp:agy` 虽只有目录查询能力，但主机用 agy 自己的命令行删除，也报 `delete`；其余 ACP 后端为 `null`。
+
+| op | 参数 | result | 说明 |
+|---|---|---|---|
+| `session-delete` | `{backend,sessionId,cwd?}` | `{backend,sessionId,action}`；`action` 是实际执行的 `delete` 或 `archive` | 不需要 live `key` |
+
+- 该后端为 `null` 时回 `unsupported`，后端 id 不存在回 `unknown-backend`，缺 `backend` 或 `sessionId` 回 `bad-request`，都不重试。
+- 主机先关闭该会话的 live 实例（否则还在跑的 agent 会把记录写回去），再执行删除或归档；随后丢弃该后端的目录缓存与该会话的关闭日志，下一次 `sessions` 重新现读。
+- `delete` 成功后该会话在主机上不可恢复。`acp:agy` 由主机直接运行该 Agent 的 `conversations clean -y <id>`（命令旁有同名 `.real` 时优先用二进制，不经 shell），命令行不在 PATH 上回 `not-installed`，非零退出回 `delete-failed`，消息取它输出的末尾几行。
+
 ## 外部 Agent 会话费用
 
 `GET /dsh-go/v1/agent-backends` 的 `live` 列表、channel 的 `list.live`、`open` / `attach` 快照和 `events` 信封都携带 `cost`：没有收到费用报告时为 `null`，否则为公开 `CostReport` 的完整 `{amount,currency,source}`。`amount` 保留原值（含 0 和有限负值），`currency` 保留后端单位，不默认 USD；`source` 为 `backend` 或 `estimate`。客户端应整份替换报告，不把累计金额再次相加；旧主机省略该字段也表示未知。

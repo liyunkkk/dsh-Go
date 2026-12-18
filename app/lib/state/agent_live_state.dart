@@ -52,6 +52,28 @@ Future<String?> setAgentHostSettings(WidgetRef ref, {int? idleMinutes, int? maxL
   }
 }
 
+/// Stops or starts one backend on the Host. Stopping ends its live sessions
+/// and refuses new ones; starting lets the next message open it again.
+Future<String?> setAgentBackendStopped(WidgetRef ref, String backend, {required bool stopped}) async {
+  final connection = ref.read(activeConnectionProvider).value;
+  if (connection == null) return '';
+  final channel = connection.client.openAgentChannel();
+  try {
+    if (stopped) {
+      await channel.stopBackend(backend);
+    } else {
+      await channel.startBackend(backend);
+    }
+    ref.invalidate(agentBackendsProvider);
+    ref.invalidate(agentLiveProvider);
+    return null;
+  } on DshException catch (error) {
+    return error.message;
+  } finally {
+    unawaited(channel.dispose());
+  }
+}
+
 /// Ends the sessions [keys] on the Host, or every one when [all] (each
 /// process stops; what was said stays, and a later message picks it up
 /// again). Null when they ended, else the first failure in a line.

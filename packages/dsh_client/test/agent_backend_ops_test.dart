@@ -915,6 +915,28 @@ void main() {
     );
   });
 
+  test('a saved session goes up as one op with its folder; the backend says what can be done to it', () async {
+    const base = {'id': 'acp:agy', 'label': 'Antigravity', 'kind': 'acp', 'installed': true};
+    // An older Host does not say: nothing is offered, and nothing is claimed.
+    expect(AgentBackendInfo.fromJson(base).deleteAction, isNull);
+    expect(AgentBackendInfo.fromJson(base).canDelete, isFalse);
+    final archiveOnly = AgentBackendInfo.fromJson({...base, 'id': 'codex', 'deleteAction': 'archive'});
+    expect((archiveOnly.deleteAction, archiveOnly.canDelete), ('archive', false));
+    expect(AgentBackendInfo.fromJson({...base, 'deleteAction': 'delete'}).canDelete, isTrue);
+
+    final (socket, channel) = fixture();
+    socket.result = {'backend': 'acp:agy', 'sessionId': 'conv-1', 'action': 'delete'};
+    final deletion = await channel.deleteSession('acp:agy', 'conv-1', cwd: '/w');
+    expect((deletion.backend, deletion.sessionId, deletion.action), ('acp:agy', 'conv-1', 'delete'));
+    socket.result = {'backend': 'codex', 'sessionId': 'conv-2', 'action': 'archive'};
+    final archived = await channel.deleteSession('codex', 'conv-2');
+    expect(archived.action, 'archive');
+    expect(socket.sent.map((r) => {...r}..remove('id')), [
+      {'op': 'session-delete', 'backend': 'acp:agy', 'sessionId': 'conv-1', 'cwd': '/w'},
+      {'op': 'session-delete', 'backend': 'codex', 'sessionId': 'conv-2'},
+    ]);
+  });
+
   test('new model-channel and gateway ops forward cleanly over remote carrier', () async {
     final calls = <Map<String, Object?>>[];
     Object? nextResult = <String, Object?>{};

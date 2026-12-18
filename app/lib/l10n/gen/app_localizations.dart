@@ -4118,6 +4118,48 @@ abstract class L10n {
   /// **'这个会话在主机上停了，再发消息会接着它继续'**
   String get agentSessionEnded;
 
+  /// No description provided for @agentSessionArchiveHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'从列表里收起来，不删除内容'**
+  String get agentSessionArchiveHint;
+
+  /// No description provided for @agentSessionArchiveConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'归档「{title}」？'**
+  String agentSessionArchiveConfirm(String title);
+
+  /// No description provided for @agentSessionArchiveWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个会话会从列表里收起来，内容不会被删除；进行中的一轮会停止。'**
+  String get agentSessionArchiveWarning;
+
+  /// No description provided for @agentSessionDeleteWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个会话会在主机上被永久删除，无法撤销，与归档不同。'**
+  String get agentSessionDeleteWarning;
+
+  /// No description provided for @agentSessionDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已永久删除'**
+  String get agentSessionDeleted;
+
+  /// No description provided for @agentSessionDeleteUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个 Agent 不支持删除会话'**
+  String get agentSessionDeleteUnsupported;
+
+  /// No description provided for @agentSessionDeleteFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能删除这个会话'**
+  String get agentSessionDeleteFailed;
+
   /// No description provided for @agentOpeningSession.
   ///
   /// In zh, this message translates to:

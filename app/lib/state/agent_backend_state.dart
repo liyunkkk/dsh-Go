@@ -1387,6 +1387,35 @@ class AgentChatController extends Notifier<AgentChatView> {
     await _open(saved, generation, wake: _Wake.unlessKept);
   }
 
+  /// What the Host does to one of this backend's saved sessions: its live
+  /// session is closed there first (a running agent would write its transcript
+  /// back afterwards), then `delete` removes it for good and `archive` hides
+  /// it as the backend allows. The conversation on screen goes when it is that
+  /// one, with what the phone kept of it. Throws what the Host answers, so the
+  /// caller can say why (`agent-backends/unsupported` where the backend can do
+  /// neither, `agent-backends/delete-failed`).
+  Future<AgentSessionDeletion> deleteSession(AgentSessionSummary summary) async {
+    final channel = _channel;
+    if (channel == null) throw const DshClosedException('agent channel closed');
+    final here = summary.id == state.sessionId;
+    final deletion = await channel.deleteSession(
+      _backend,
+      summary.id,
+      cwd: summary.cwd.isEmpty ? null : summary.cwd,
+    );
+    // What the phone kept of it is of a conversation the Host no longer has.
+    _cache.drop(_hostKey, '$_backend/${summary.id}');
+    if (!here || !ref.mounted) return deletion;
+    // The Host closed its session on the way (its `closed` push settles what
+    // was on screen): nothing of it is left here either.
+    _generation++;
+    _conversation++;
+    _blank();
+    state = _fresh(connected: state.connected);
+    unawaited(_remember(null));
+    return deletion;
+  }
+
   Future<void> _guard(Future<void> Function() action, {bool quiet = false}) async {
     try {
       await action();

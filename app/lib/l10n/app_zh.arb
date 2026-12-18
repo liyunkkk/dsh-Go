@@ -1370,6 +1370,20 @@
   "agentSettingsChannels": "模型渠道",
   "agentOpenGone": "这个会话在主机上已经不在了，开个新对话吧",
   "agentSessionEnded": "这个会话在主机上停了，再发消息会接着它继续",
+  "agentSessionArchiveHint": "从列表里收起来，不删除内容",
+  "agentSessionArchiveConfirm": "归档「{title}」？",
+  "@agentSessionArchiveConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSessionArchiveWarning": "这个会话会从列表里收起来，内容不会被删除；进行中的一轮会停止。",
+  "agentSessionDeleteWarning": "这个会话会在主机上被永久删除，无法撤销，与归档不同。",
+  "agentSessionDeleted": "已永久删除",
+  "agentSessionDeleteUnsupported": "这个 Agent 不支持删除会话",
+  "agentSessionDeleteFailed": "没能删除这个会话",
   "agentOpeningSession": "正在打开会话",
   "agentAsleep": "已休眠",
   "agentWaking": "正在唤醒",

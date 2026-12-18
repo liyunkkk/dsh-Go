@@ -2209,6 +2209,29 @@ class L10nZh extends L10n {
   String get agentSessionEnded => '这个会话在主机上停了，再发消息会接着它继续';
 
   @override
+  String get agentSessionArchiveHint => '从列表里收起来，不删除内容';
+
+  @override
+  String agentSessionArchiveConfirm(String title) {
+    return '归档「$title」？';
+  }
+
+  @override
+  String get agentSessionArchiveWarning => '这个会话会从列表里收起来，内容不会被删除；进行中的一轮会停止。';
+
+  @override
+  String get agentSessionDeleteWarning => '这个会话会在主机上被永久删除，无法撤销，与归档不同。';
+
+  @override
+  String get agentSessionDeleted => '已永久删除';
+
+  @override
+  String get agentSessionDeleteUnsupported => '这个 Agent 不支持删除会话';
+
+  @override
+  String get agentSessionDeleteFailed => '没能删除这个会话';
+
+  @override
   String get agentOpeningSession => '正在打开会话';
 
   @override

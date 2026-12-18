@@ -10,12 +10,12 @@ const MINUTE = 60_000;
 const create = { backendId: 'codex', target: { kind: 'create', cwd: '/isolated' } };
 
 // Either marker makes a phone (agent-host-phone-defaults covers both); an inherited one must not leak in.
-const MARKERS = ['DSH_GO_RUNTIME_ROOT', 'DSH_GO_OHOS_NATIVE_LIBRARY_DIR'];
+const MARKERS = ['DSH_GO_PHONE', 'DSH_GO_RUNTIME_ROOT', 'DSH_GO_OHOS_NATIVE_LIBRARY_DIR'];
 
 function fixture(t, { phone = false, status = 'idle', options = {} } = {}) {
   const saved = MARKERS.map(name => process.env[name]);
   for (const name of MARKERS) delete process.env[name];
-  if (phone) process.env.DSH_GO_RUNTIME_ROOT = '/host/runtime';
+  if (phone) process.env.DSH_GO_PHONE = '1';
   t.mock.timers.enable({ apis: ['Date', 'setInterval'], now: 0 });
   const root = mkdtempSync(join(tmpdir(), 'agent-host-limits-'));
   const sessions = [];

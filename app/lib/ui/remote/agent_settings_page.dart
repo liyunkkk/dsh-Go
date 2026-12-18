@@ -30,6 +30,7 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/agent_install_state.dart';
+import '../../state/agent_live_state.dart';
 import '../../state/agent_settings_state.dart';
 import '../../state/model_channels_state.dart';
 import '../../state/connection_state.dart';
@@ -64,6 +65,8 @@ import 'model_channels_page.dart';
     ? (StatusTone.idle, l10n.agentBackendNotInstalled)
     : backend.installVersion != null
     ? (StatusTone.warn, l10n.agentBackendInstallComponent)
+    : backend.stopped
+    ? (StatusTone.idle, l10n.commonStopped)
     : backend.stale
     ? (StatusTone.warn, l10n.agentBackendStale)
     : backend.signInMissing
@@ -174,6 +177,12 @@ class AgentSettingsPage extends ConsumerWidget {
         ),
         trailing: !backend.installed
             ? null
+            : backend.stopped
+            ? FilledButton.tonal(
+                style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                onPressed: () => unawaited(setAgentBackendStopped(ref, _id, stopped: false)),
+                child: Text(l10n.commonEnable),
+              )
             : current
             ? BotTag(l10n.agentsInUse)
             : FilledButton.tonal(

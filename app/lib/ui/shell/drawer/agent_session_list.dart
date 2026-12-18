@@ -22,6 +22,7 @@ import '../../features/feature_format.dart' show formatWhen;
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../sessions_drawer.dart' show sessionSelectionColor;
+import 'agent_session_actions.dart';
 import 'session_tile.dart';
 
 /// An external agent's saved sessions on the active Host, as last read.
@@ -80,6 +81,10 @@ class AgentSessionsController extends Notifier<AgentSessionsState> {
   String _prefName = '';
   DshClient? _client;
   String _backend = '';
+
+  /// Ids taken out of the list since the last ask that started: an answer the
+  /// Host was already giving must not bring them back.
+  final _gone = <String>{};
   Future<void>? _asking;
   Timer? _soon;
 
@@ -149,6 +154,28 @@ class AgentSessionsController extends Notifier<AgentSessionsState> {
   /// A turn ended with the list out of sight: it is read when next shown.
   void markStale() => _askedAt.remove(_id);
 
+  /// [sessionId] is gone from the backend (deleted, or archived there): it
+  /// leaves the list in hand and the kept copies, so it does not come back
+  /// before the Host has answered again.
+  void remove(String sessionId) {
+    final id = _id;
+    if (id == null) return;
+    _gone.add(sessionId);
+    final sessions = state.sessions.where((session) => session.id != sessionId).toList();
+    _memory[id] = sessions;
+    if (ref.mounted) {
+      state = AgentSessionsState(
+        sessions: sessions,
+        loaded: state.loaded,
+        refreshing: state.refreshing,
+        failed: state.failed,
+      );
+    }
+    unawaited(_keep(sessions));
+    // A list read while the Host was still answering would bring it back.
+    _askedAt.remove(id);
+  }
+
   Future<void> _ask() async {
     final id = _id;
     final client = _client;
@@ -159,7 +186,10 @@ class AgentSessionsController extends Notifier<AgentSessionsState> {
     try {
       final listed = await client.agentBackendSessions(backend, cwd: cwd, lang: lang);
       if (!ref.mounted || id != _id) return;
-      final sessions = [...listed]..sort((a, b) => (b.updatedAt ?? DateTime(0)).compareTo(a.updatedAt ?? DateTime(0)));
+      final gone = _gone.toSet();
+      _gone.clear();
+      final sessions = [for (final session in listed) if (!gone.contains(session.id)) session]
+        ..sort((a, b) => (b.updatedAt ?? DateTime(0)).compareTo(a.updatedAt ?? DateTime(0)));
       _memory[id] = sessions;
       // Stamp freshness only after a completed fetch so a cancelled or disposed request never
       // suppresses the next mount's load and leaves the skeleton stuck.
@@ -297,6 +327,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
     final list = ref.watch(agentSessionsProvider(cwd));
     final rows = ref.watch(agentSessionRowsProvider(cwd));
     final sessions = ref.read(agentSessionsProvider(cwd).notifier);
+    final deleteAction = watchAgentSessionDeleteAction(ref);
 
     // Opened, reconnected, or on another list while open: what changed on the Host
     // meanwhile is asked for behind the rows. Closed, nothing is asked.
@@ -352,6 +383,10 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
                 if (!row.current) unawaited(ref.read(agentChatProvider.notifier).resume(row.session));
                 widget.onClose();
               },
+              // Only where the Host can do something to this row.
+              onLongPress: deleteAction == null
+                  ? null
+                  : () => showAgentSessionActions(context, ref, row.session),
             ),
         ],
       ),
@@ -366,12 +401,21 @@ String agentSessionDetail(AgentSessionSummary session, {bool folder = true, bool
 ].join(' · ');
 
 /// One of an agent's sessions in the drawer: [SessionTile]'s row with a quiet
-/// line under the title (时间 · 文件夹).
+/// line under the title (时间 · 文件夹). [onLongPress]: what can be done to it.
 class AgentSessionTile extends StatelessWidget {
-  const AgentSessionTile({super.key, required this.row, required this.onTap, this.folder = true});
+  const AgentSessionTile({
+    super.key,
+    required this.row,
+    required this.onTap,
+    this.onLongPress,
+    this.folder = true,
+  });
 
   final AgentSessionRow row;
   final VoidCallback onTap;
+
+  /// The row's actions (none where the Host offers none).
+  final VoidCallback? onLongPress;
 
   /// Whether the second line names the folder.
   final bool folder;
@@ -387,6 +431,7 @@ class AgentSessionTile extends StatelessWidget {
     final title = row.session.title.isEmpty ? l10n.commonNewChat : row.session.title;
     final detail = agentSessionDetail(row.session, folder: folder);
     final tap = feelTap(onTap);
+    final press = feelPress(onLongPress);
     final desktop = isDesktop;
     final dark = theme.brightness == Brightness.dark;
     return Semantics(
@@ -398,6 +443,7 @@ class AgentSessionTile extends StatelessWidget {
       ].join(l10n.shellSemanticsSeparator),
       button: true,
       onTap: tap,
+      onLongPress: press,
       excludeSemantics: true,
       child: Pressable(
         scale: 0.985,
@@ -406,6 +452,7 @@ class AgentSessionTile extends StatelessWidget {
           type: MaterialType.transparency,
           child: InkWell(
             onTap: tap,
+            onLongPress: press,
             customBorder: shape,
             mouseCursor: desktop ? SystemMouseCursors.click : null,
             hoverColor: desktop ? desktopHoverFill(context) : null,

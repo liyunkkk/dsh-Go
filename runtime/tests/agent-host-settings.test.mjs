@@ -7,7 +7,7 @@ import { test } from 'node:test';
 
 const MINUTE = 60_000;
 const settle = () => new Promise(resolve => setImmediate(resolve));
-const markers = ['DSH_GO_RUNTIME_ROOT', 'DSH_GO_OHOS_NATIVE_LIBRARY_DIR', 'IS_SANDBOX'];
+const markers = ['DSH_GO_PHONE', 'DSH_GO_RUNTIME_ROOT', 'DSH_GO_OHOS_NATIVE_LIBRARY_DIR', 'IS_SANDBOX'];
 const open = hub => hub.start({ backendId: 'codex', target: { kind: 'create', cwd: '/settings-fixture' } });
 
 function fixture(t, Hub, commandOf, { phone = false, status = 'running', capabilities = {} } = {}) {
@@ -32,7 +32,7 @@ function fixture(t, Hub, commandOf, { phone = false, status = 'running', capabil
   const restart = () => {
     const saved = markers.map(name => process.env[name]);
     for (const name of markers) delete process.env[name];
-    if (phone) process.env.DSH_GO_RUNTIME_ROOT = '/fixture-phone';
+    if (phone) process.env.DSH_GO_PHONE = '1';
     let hub;
     try {
       hub = new Hub({ dataRoot: root, load: async () => {

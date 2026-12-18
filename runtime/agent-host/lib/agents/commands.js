@@ -305,6 +305,17 @@ export function createAgentCommands(hub, {
       if (message.backend !== undefined && !backend) throw bad('backend must be a nonempty backend id');
       return hub.closeAll(backend);
     },
+    // Per-backend start/stop switch: stop ends live sessions and refuses new ones until started.
+    async 'backend-stop'(message) {
+      const backend = str(message.backend, 128);
+      if (!backend) throw bad('backend is required');
+      return hub.setBackendStopped(backend, true);
+    },
+    async 'backend-start'(message) {
+      const backend = str(message.backend, 128);
+      if (!backend) throw bad('backend is required');
+      return hub.setBackendStopped(backend, false);
+    },
     async capabilities(message) {
       return hub.capabilities(str(message.key, 1024) ?? '');
     },
@@ -397,6 +408,12 @@ export function createAgentCommands(hub, {
       if (!title?.trim()) throw bad('title is required');
       await hub.rename(str(message.key, 1024) ?? '', title);
       return {};
+    },
+    // What the backend does to one of its saved sessions: `delete` (gone for good) or `archive`.
+    async 'session-delete'(message) {
+      const backend = str(message.backend, 128), sessionId = str(message.sessionId, 512);
+      if (!backend || !sessionId) throw bad('backend and sessionId are required');
+      return hub.deleteSession(backend, sessionId, { cwd: folderOf(str(message.cwd)) });
     },
     async 'task-stop'(message) {
       return { stopped: await hub.stopTask(str(message.key, 1024) ?? '', taskIdOf(message)) };

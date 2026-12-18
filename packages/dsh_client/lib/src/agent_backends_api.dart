@@ -58,6 +58,8 @@ class AgentBackendInfo {
     this.loginInSession = false,
     this.installVersion,
     this.resumable = false,
+    this.stopped = false,
+    this.deleteAction,
     this.apiKey,
     this.activeChannel,
     this.oauth,
@@ -80,6 +82,8 @@ class AgentBackendInfo {
       loginInSession: asBool(map['loginInSession']) ?? false,
       installVersion: asString(asMapOrEmpty(map['install'])['version']),
       resumable: asBool(map['resumable']) ?? false,
+      stopped: asBool(map['stopped']) ?? false,
+      deleteAction: asString(map['deleteAction']),
       apiKey: map['apiKey'] == null ? null : AgentApiKey.fromJson(map['apiKey']),
       activeChannel: activeChannelMap == null ? null : AgentActiveChannelSummary.fromJson(activeChannelMap),
       oauth: asString(map['oauth']),
@@ -110,6 +114,17 @@ class AgentBackendInfo {
   /// The Host can install the missing component itself (the Claude SDK).
   final String? installVersion;
   final bool resumable;
+
+  /// Stopped by the person: live sessions were ended and new ones are refused until started.
+  final bool stopped;
+
+  /// What the Host can do to this backend's saved sessions: `delete` (gone for
+  /// good), `archive`, or null when it can do neither. Null on older Hosts,
+  /// which is not a refusal: only a failed deletion says the Host cannot.
+  final String? deleteAction;
+
+  /// True only where [deleteAction] says the session is removed for good.
+  bool get canDelete => deleteAction == 'delete';
 
   /// The API key new sessions run on instead of the account sign-in (no tail here).
   final AgentApiKey? apiKey;
@@ -654,6 +669,46 @@ final class AgentChannelDown extends AgentChannelPush {
   const AgentChannelDown();
 }
 
+/// Result of stopping or starting one backend.
+class AgentBackendControl {
+  const AgentBackendControl({required this.backend, required this.stopped, required this.closed});
+
+  factory AgentBackendControl.fromJson(Object? json) {
+    final map = asMapOrEmpty(json);
+    return AgentBackendControl(
+      backend: asString(map['backend']) ?? '',
+      stopped: asBool(map['stopped']) ?? false,
+      closed: asInt(map['closed']) ?? 0,
+    );
+  }
+
+  final String backend;
+  final bool stopped;
+
+  /// Live sessions ended by a stop.
+  final int closed;
+}
+
+/// What the Host did to a saved session ([AgentChannel.deleteSession]).
+class AgentSessionDeletion {
+  const AgentSessionDeletion({required this.backend, required this.sessionId, required this.action});
+
+  factory AgentSessionDeletion.fromJson(Object? json) {
+    final map = asMapOrEmpty(json);
+    return AgentSessionDeletion(
+      backend: asString(map['backend']) ?? '',
+      sessionId: asString(map['sessionId']) ?? '',
+      action: asString(map['action']) ?? '',
+    );
+  }
+
+  final String backend;
+  final String sessionId;
+
+  /// `delete` (gone for good) or `archive` (hidden as the backend allows).
+  final String action;
+}
+
 /// One connection to the Host's agent channel. Connects on first use; after
 /// it drops, the next request connects again (attachments must be renewed).
 class AgentChannel {
@@ -788,6 +843,23 @@ class AgentChannel {
   /// ones too; how many there were.
   Future<int> closeAll({String? backend}) async =>
       asInt(asMapOrEmpty(await request('close-all', {'backend': ?backend}))['closed']) ?? 0;
+
+  /// Stops [backend]: ends its live sessions and refuses new ones until started.
+  Future<AgentBackendControl> stopBackend(String backend) async =>
+      AgentBackendControl.fromJson(await request('backend-stop', {'backend': backend}));
+
+  /// Starts a stopped [backend] again; new sessions open on demand.
+  Future<AgentBackendControl> startBackend(String backend) async =>
+      AgentBackendControl.fromJson(await request('backend-start', {'backend': backend}));
+
+  /// What the Host does to one of [backend]'s saved sessions: its live session
+  /// is closed first, then `delete` removes it for good and `archive` hides it
+  /// as the backend allows. Throws what the Host answers (`agent-backends/unsupported`
+  /// where the backend can do neither, `agent-backends/delete-failed`).
+  Future<AgentSessionDeletion> deleteSession(String backend, String sessionId, {String? cwd}) async =>
+      AgentSessionDeletion.fromJson(
+        await request('session-delete', {'backend': backend, 'sessionId': sessionId, 'cwd': ?cwd}),
+      );
 
   /// The Host's session limits; given a value, sets it first.
   Future<AgentHostSettings> settings({int? idleMinutes, int? maxLive}) async =>
