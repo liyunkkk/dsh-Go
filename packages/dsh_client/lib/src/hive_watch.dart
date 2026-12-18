@@ -525,6 +525,9 @@ class HiveWatch {
   /// Everybody in it stops until the person speaks there again.
   Future<void> stopRoom(String room) => _channel.request('room-stop', {'room': room});
 
+  /// 给已经存在的房间加一个新 Agent。
+  Future<void> addAgent(String room, String agent) => _channel.request('room-add-agent', {'room': room, 'agent': agent});
+
   /// 解散群组：房间转只读，不再派单/唤醒。
   Future<void> dissolveRoom(String room) => _channel.request('room-dissolve', {'room': room});
 

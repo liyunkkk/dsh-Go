@@ -155,6 +155,11 @@ export function createAgentCommands(hub, {
       await hub.rooms.stop({ room: str(message.room, 64) });
       return {};
     },
+    async 'room-add-agent'(message) {
+      const room = str(message.room, 64), agent = str(message.agent, 128);
+      if (!room || !agent) throw bad('room and agent are required');
+      return hub.rooms.addAgent({ room, agent });
+    },
     async 'room-dissolve'(message) {
       const room = str(message.room, 64);
       if (!room) throw bad('room is required');

@@ -1699,19 +1699,54 @@ export class Rooms {
     });
   }
 
+  /** 给已经存在的房间加一个新 Agent 座位，并唤醒它报个到。 */
+  async addAgent({ room: id, agent: name }) {
+    await this.#loaded;
+    const room = this.#known(id);
+    if (room.log.dissolved) throw new PeerError('this room is dissolved');
+    const agents = await this.#agents();
+    const spec = agents.find(each => each.id === name || each.agent === name);
+    if (!spec) throw new PeerError(`there is no ${name}; call peers to see who is here`);
+    if ([...room.seats.values()].some(seat => seat.agent === (spec.agent ?? spec.id) || seat.id === spec.id || seat.id === name)) {
+      throw new PeerError(`${name} is already in this room`);
+    }
+    let created;
+    await this.#transact(room, () => {
+      const tx = this.#stage(room.id, room);
+      const seat = tx.sit(YOU, this.#seatFor(agents, spec.id));
+      created = seat.id;
+      tx.effect(live => {
+        const s = live.seats.get(seat.id);
+        if (s) this.#wake(live, s, `The person added you to ${this.#address(live)} "${live.log.about?.title ?? ''}". You are ${s.name ?? s.id}. Look at the room and take what is free (work with take), or say what you will do.`, { reply: true });
+        this.#offerSoon(live);
+      });
+      return { target: room, tx };
+    });
+    return { seat: created };
+  }
+
   /** 解散群组：写一条 dissolved 记录，房间转只读；不再派单、不再唤醒成员。 */
   async dissolve({ room: id }) {
-    await this.ready;
+    await this.#loaded;
     const room = this.#known(id);
-    if (!room.log.dissolved) this.#put(room, YOU, { dissolved: true });
+    if (room.log.dissolved) return;
+    await this.#transact(room, () => {
+      const tx = this.#stage(room.id, room);
+      tx.put(YOU, { dissolved: true });
+      return { target: room, tx };
+    });
   }
 
   /** 删除群组：先解散，再写 deleted 墓碑并从本机房间表里去掉。 */
   async deleteRoom({ room: id }) {
-    await this.ready;
+    await this.#loaded;
     const room = this.#known(id);
-    if (!room.log.dissolved) this.#put(room, YOU, { dissolved: true });
-    if (!room.log.deleted) this.#put(room, YOU, { deleted: true });
+    await this.#transact(room, () => {
+      const tx = this.#stage(room.id, room);
+      if (!tx.log.dissolved) tx.put(YOU, { dissolved: true });
+      tx.put(YOU, { deleted: true });
+      return { target: room, tx };
+    });
   }
 
   /** Change one seat's permission mode across the room, and apply it immediately if live here. */
