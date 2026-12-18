@@ -17,6 +17,7 @@ import 'dart:async';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 
 import '../../feel/feel.dart';
@@ -313,6 +314,30 @@ class RoomSide extends StatelessWidget {
               child: HiveSaidFiles(room: room.id, files: files, watch: watch),
             ),
           ],
+          if (watch != null && !view.dissolved)
+            Consumer(builder: (context, ref, _) {
+              final agents = [
+                for (final device in ref.watch(hiveSourcesProvider))
+                  for (final agent in device.view.agents) agent,
+              ].where((agent) => !view.seats.values.any((seat) => seat.agent == agent.id)).toList();
+              if (agents.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: HivePane(
+                  onTap: () => unawaited(showModalBottomSheet<void>(
+                    context: context,
+                    builder: (sheet) => SafeArea(
+                      child: ListView(shrinkWrap: true, children: [
+                        for (final agent in agents)
+                          ListTile(title: Text(agent.label), onTap: () { Navigator.pop(sheet); unawaited(hiveTry(context, () => watch.addAgent(room.id, agent.id))); }),
+                      ]),
+                    ),
+                  )),
+                  label: '添加 Agent',
+                  child: const Padding(padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12), child: Text('添加 Agent')),
+                ),
+              );
+            }),
           if (view.cwd case final cwd? when cwd.isNotEmpty) ...[
             title(l10n.roomSideFolder),
             Padding(
