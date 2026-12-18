@@ -57,6 +57,12 @@ import 'agent_settings_page.dart';
 import 'model_channels_page.dart';
 import 'agent_sign_in_page.dart' show AgentRowSpinner, agentSignInSummary;
 
+/// Stops or starts one backend; a stop ends its live sessions on the Host.
+Future<void> toggleAgentBackend(WidgetRef ref, AgentBackendInfo backend) async {
+  final failure = await setAgentBackendStopped(ref, backend.id, stopped: !backend.stopped);
+  if (failure == null) Feel.tick();
+}
+
 class AgentsPage extends ConsumerStatefulWidget {
   const AgentsPage({super.key, this.onSelected});
 
@@ -200,6 +206,13 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
           ? _DesktopAgentPillButton(key: key, label: label, primary: primary, onPressed: onPressed)
           : FormSmallButton(key: key, label: label, onPressed: onPressed);
       Widget inUseBadge() => isDesktop ? _DesktopInUseBadge(l10n.agentsInUse) : BotTag(l10n.agentsInUse);
+      final switchButton = IconButton(
+        key: ValueKey('agent-switch-${backend.id}'),
+        tooltip: backend.stopped ? l10n.commonEnable : l10n.commonStop,
+        visualDensity: VisualDensity.compact,
+        icon: Icon(backend.stopped ? Icons.play_circle_outline : Icons.stop_circle_outlined),
+        onPressed: () => unawaited(toggleAgentBackend(ref, backend)),
+      );
       Widget? badge;
       final isCurrent = choice == backend.id;
       if (isCurrent && backend.hasWslMatches) {
@@ -251,7 +264,7 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
                   ),
                 ],
               )
-            : ProviderDot(tone),
+            : Row(mainAxisSize: MainAxisSize.min, children: [ProviderDot(tone), switchButton]),
         chevron: !installing && !backend.isChecking && !showUpdatePill && (backend.installed || backend.installVersion == null || showBroken),
         onTap: () => push(AgentSettingsPage.route(backend.id)),
       );
