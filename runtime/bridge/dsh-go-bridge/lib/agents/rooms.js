@@ -250,7 +250,7 @@ export class Rooms {
   }
 
   /** What a record means for the members here, whichever host it was written on. */
-  #heed(room, { id, by, say, to, kind, start, about, files, change, task: taskId, add, paused, trouble }, here) {
+  #heed(room, { id, by, say, to, kind, start, about, files, change, task: taskId, add, paused, dissolved, deleted, trouble }, here) {
     const mine = [...room.seats.values()].filter(seat => seat.node === this.#self);
     if (room.resting && !paused && !room.log.paused && (add || change || (say && !start))) room.resting = false;
     if (trouble && room.seats.has(by)) {
@@ -266,6 +266,16 @@ export class Rooms {
       room.finishing = undefined;
       for (const seat of mine) if (seat.key) this.#peers.halt(seat.key, room.ctx);
     }
+    if (dissolved) {
+      room.resting = true;
+      room.offers.clear();
+      room.finishing = undefined;
+      for (const seat of mine) {
+        seat.out = true;
+        if (seat.key) this.#peers.halt(seat.key, room.ctx);
+      }
+    }
+    if (deleted) this.#forget(room);
     if (by === YOU && !start && (say || change || add || paused === false)) this.#afresh(room);
     if (by === YOU && say && !start && !about) {
       for (const seat of mine) {
@@ -781,7 +791,7 @@ export class Rooms {
 
   /** Every free task to one member with nothing to do, who has not had it offered. */
   #offer(room) {
-    if (room.resting || room.log.paused) return;
+    if (room.resting || room.log.paused || room.log.dissolved) return;
     for (const seat of room.seats.values()) if (seat.node === this.#self) this.#checkHeld(room, seat);
     if (!this.#leads(room)) return;
     const able = [...room.seats.values()].filter(seat => this.#reached(seat) && !seat.out), asked = new Set(room.offers.values());
@@ -901,6 +911,10 @@ export class Rooms {
 
   #pause(room, by) {
     if (!room.log.paused) this.#put(room, by, { paused: true });
+  }
+
+  #forget(room) {
+    this.#rooms.delete(room.id);
   }
 
   /** The person spoke: whatever stood still may go on. */
@@ -1372,6 +1386,21 @@ export class Rooms {
   async stop({ room: id }) {
     await this.ready;
     this.#pause(this.#known(id), YOU);
+  }
+
+  /** 解散群组：写一条 dissolved 记录，房间转只读；不再派单、不再唤醒成员。 */
+  async dissolve({ room: id }) {
+    await this.ready;
+    const room = this.#known(id);
+    if (!room.log.dissolved) this.#put(room, YOU, { dissolved: true });
+  }
+
+  /** 删除群组：先解散，再写 deleted 墓碑并从本机房间表里去掉。 */
+  async deleteRoom({ room: id }) {
+    await this.ready;
+    const room = this.#known(id);
+    if (!room.log.dissolved) this.#put(room, YOU, { dissolved: true });
+    if (!room.log.deleted) this.#put(room, YOU, { deleted: true });
   }
 
   /** Change one seat's permission mode across the room, and apply it immediately if live here. */

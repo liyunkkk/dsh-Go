@@ -21422,6 +21422,18 @@ abstract class L10n {
   /// **'全部停下'**
   String get roomStopAll;
 
+  /// No description provided for @roomDissolve.
+  String get roomDissolve;
+
+  /// No description provided for @roomDissolveConfirm.
+  String get roomDissolveConfirm;
+
+  /// No description provided for @roomDelete.
+  String get roomDelete;
+
+  /// No description provided for @roomDeleteConfirm.
+  String get roomDeleteConfirm;
+
   /// No description provided for @roomOther.
   ///
   /// In zh, this message translates to:

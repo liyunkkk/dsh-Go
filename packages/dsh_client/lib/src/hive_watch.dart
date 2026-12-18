@@ -522,6 +522,12 @@ class HiveWatch {
   /// Everybody in it stops until the person speaks there again.
   Future<void> stopRoom(String room) => _channel.request('room-stop', {'room': room});
 
+  /// 解散群组：房间转只读，不再派单/唤醒。
+  Future<void> dissolveRoom(String room) => _channel.request('room-dissolve', {'room': room});
+
+  /// 删除群组：解散并写墓碑，从房间列表消失。
+  Future<void> deleteRoom(String room) => _channel.request('room-delete', {'room': room});
+
   Future<void> dispose() async {
     _closed = true;
     _again?.cancel();

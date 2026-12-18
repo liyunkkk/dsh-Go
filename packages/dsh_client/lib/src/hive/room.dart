@@ -258,6 +258,8 @@ class RoomView {
 
   /// A person stopped everybody.
   late final bool paused = records.map((record) => record.json['paused']).whereType<bool>().lastOrNull ?? false;
+  late final bool dissolved = records.any((record) => record.json['dissolved'] == true);
+  late final bool deleted = records.any((record) => record.json['deleted'] == true);
 
   /// How many tasks were done when a member was last asked to look at the whole; 0 before that.
   late final int finished = records.map((record) => record.finished).nonNulls.lastOrNull ?? 0;

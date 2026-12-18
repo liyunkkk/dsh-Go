@@ -366,6 +366,62 @@ class RoomSide extends StatelessWidget {
                 ),
               ),
             ),
+          if (watch != null && !room.log.dissolved) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Column(
+                children: [
+                  HivePane(
+                    onTap: () => unawaited(hiveTry(context, () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (dialog) => AlertDialog(
+                          title: Text(l10n.roomDissolve),
+                          content: Text(l10n.roomDissolveConfirm),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
+                            FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.commonConfirm)),
+                          ],
+                        ),
+                      );
+                      if (ok == true) await watch.dissolveRoom(room.id);
+                    })),
+                    label: l10n.roomDissolve,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      child: Text(l10n.roomDissolve, style: theme.textTheme.bodyMedium),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  HivePane(
+                    onTap: () => unawaited(hiveTry(context, () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (dialog) => AlertDialog(
+                          title: Text(l10n.roomDelete),
+                          content: Text(l10n.roomDeleteConfirm),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
+                            FilledButton(
+                              style: FilledButton.styleFrom(backgroundColor: theme.colorScheme.error),
+                              onPressed: () => Navigator.pop(dialog, true),
+                              child: Text(l10n.roomDelete),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok == true) await watch.deleteRoom(room.id);
+                    })),
+                    label: l10n.roomDelete,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      child: Text(l10n.roomDelete, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           // Its hours read back, the latest first.
           if (model.events.any((event) => event.room == room.id)) ...[
             title(l10n.roomChronicleTitle),

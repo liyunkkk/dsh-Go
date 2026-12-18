@@ -63,6 +63,14 @@ export class RoomLog {
     return this.all().findLast(record => record.paused !== undefined)?.paused ?? false;
   }
 
+  get dissolved() {
+    return this.all().some(record => record.dissolved === true);
+  }
+
+  get deleted() {
+    return this.all().some(record => record.deleted === true);
+  }
+
   seats() {
     const seats = new Map(), all = this.all();
     for (const { seat } of all) if (seat && !seats.has(seat.id)) seats.set(seat.id, { ...seat });

@@ -11703,6 +11703,18 @@ class L10nZh extends L10n {
   String get roomStopAll => '全部停下';
 
   @override
+  String get roomDissolve => '解散群组';
+
+  @override
+  String get roomDissolveConfirm => '解散这个群组？房间会转为只读，不再派单。';
+
+  @override
+  String get roomDelete => '删除群组';
+
+  @override
+  String get roomDeleteConfirm => '永久删除这个群组？记录会从列表移除，不可恢复。';
+
+  @override
   String get roomOther => '别的…';
 
   @override

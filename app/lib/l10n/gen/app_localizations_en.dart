@@ -12270,6 +12270,18 @@ class L10nEn extends L10n {
   String get roomStopAll => 'Stop everybody';
 
   @override
+  String get roomDissolve => 'Dissolve group';
+
+  @override
+  String get roomDissolveConfirm => 'Dissolve this group? The room becomes read-only and no more tasks are handed out.';
+
+  @override
+  String get roomDelete => 'Delete group';
+
+  @override
+  String get roomDeleteConfirm => 'Permanently delete this group? Its records are removed from the list and cannot be recovered.';
+
+  @override
   String get roomOther => 'Something else…';
 
   @override
