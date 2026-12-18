@@ -391,7 +391,7 @@ class RoomSide extends StatelessWidget {
                 ),
               ),
             ),
-          if (watch != null && !view.dissolved) ...[
+          if (watch != null) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: Column(
