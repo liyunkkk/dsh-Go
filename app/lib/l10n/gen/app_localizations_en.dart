@@ -12389,6 +12389,12 @@ class L10nEn extends L10n {
   String get roomAddAgent => 'Add agent';
 
   @override
+  String get roomDissolved => 'Dissolved';
+
+  @override
+  String get roomDissolvedNote => 'This group is dissolved and read-only. Delete it to make it go away.';
+
+  @override
   String get roomOther => 'Something else…';
 
   @override

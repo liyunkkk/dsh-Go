@@ -170,7 +170,7 @@ class _RoomTaskListState extends State<RoomTaskList> {
                 child: _More(task: task, room: room),
               ),
             ],
-            if (room.source.watch case final watch?)
+            if (room.source.watch case final watch? when !room.view.dissolved)
               Padding(
                 padding: const EdgeInsets.fromLTRB(15, 4, 15, 4),
                 child: _adding
@@ -362,7 +362,9 @@ class _More extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n, theme = Theme.of(context), watch = room.source.watch, seat = room.view.seats[task.who];
+    final l10n = context.l10n, theme = Theme.of(context), seat = room.view.seats[task.who];
+    // A dissolved room is read-only: its tasks can be read, not given or added to.
+    final watch = room.view.dissolved ? null : room.source.watch;
     final quiet = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final name = seat == null ? '' : hiveSeatName(seat), since = task.since;
     return Padding(

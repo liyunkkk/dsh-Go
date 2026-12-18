@@ -11818,6 +11818,12 @@ class L10nZh extends L10n {
   String get roomAddAgent => '添加 Agent';
 
   @override
+  String get roomDissolved => '已解散';
+
+  @override
+  String get roomDissolvedNote => '这个群组已解散，只读；想让它消失就点「删除群组」。';
+
+  @override
   String get roomOther => '别的…';
 
   @override

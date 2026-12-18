@@ -56,10 +56,13 @@ class RoomDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final view = room.view, watch = room.source.watch, who = roomWorkers(room, model);
+    final view = room.view, watch = room.source.watch;
+    // Nobody is at work in a dissolved room: whatever its members are doing is not for it.
+    final who = view.dissolved ? const <HiveLiveOf>[] : roomWorkers(room, model);
     final doing = view.tasks.values.any((task) => task.state == RoomTaskState.doing);
     final tasks = view.paused || doing || stuck != null || view.tasks.isNotEmpty;
-    final still = view.paused || stuck != null;
+    // Dissolved is not a standstill to be talked out of: nothing here can be stopped either.
+    final still = view.paused || view.dissolved || stuck != null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
       child: BackdropGroup(
@@ -221,7 +224,9 @@ class _TasksState extends State<_Tasks> {
     final silent = view.tasks.values
         .where((task) => task.state == RoomTaskState.doing && model.cells[room.cells[task.who]]?.still != null)
         .firstOrNull;
-    final words = view.paused
+    final words = view.dissolved
+        ? l10n.roomDissolved
+        : view.paused
         ? l10n.roomPaused
         : stuck != null
         ? l10n.roomStuck(stuck.title)

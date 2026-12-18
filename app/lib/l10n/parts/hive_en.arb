@@ -111,6 +111,8 @@
   "roomDelete": "Delete group",
   "roomDeleteConfirm": "Permanently delete this group? Its records are removed from the list and cannot be recovered.",
   "roomAddAgent": "Add agent",
+  "roomDissolved": "Dissolved",
+  "roomDissolvedNote": "This group is dissolved and read-only. Delete it to make it go away.",
   "roomOther": "Something else…",
   "roomFailed": "Not delivered: {reason}",
   "roomWaitsFor": "After “{task}”",

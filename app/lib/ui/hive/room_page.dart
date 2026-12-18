@@ -140,19 +140,20 @@ class _RoomPageState extends ConsumerState<RoomPage> {
         onOpen: (cell) => _enter(model, room, cell),
       ),
       // Answered here; a Host that does not say what is asked still names who waits.
-      HiveAsks(
-        asks: hiveAsksOf(model, room: room.id),
-        titled: false,
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-        onAnswer: (ask, {option, text}) => answerHiveAsk(model, ask, option: option, text: text),
-        onAllowForRoom: (ask) => allowHiveAskForRoom(model, ask, room: room),
-        onApproveAllOnce: (asks) => approveAllHiveAskViewsOnce(model, asks),
-        onOpen: (ask) {
-          if (model.cells[ask.cell] case final cell?) {
-            _enter(model, room, cell);
-          }
-        },
-      ),
+      if (!view.dissolved)
+        HiveAsks(
+          asks: hiveAsksOf(model, room: room.id),
+          titled: false,
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          onAnswer: (ask, {option, text}) => answerHiveAsk(model, ask, option: option, text: text),
+          onAllowForRoom: (ask) => allowHiveAskForRoom(model, ask, room: room),
+          onApproveAllOnce: (asks) => approveAllHiveAskViewsOnce(model, asks),
+          onOpen: (ask) {
+            if (model.cells[ask.cell] case final cell?) {
+              _enter(model, room, cell);
+            }
+          },
+        ),
       for (final cell in model.heldUp(room))
         if (cell.asks.isEmpty) _heldUp(context, model, cell),
       if (!room.over && room.away.isNotEmpty)
@@ -166,8 +167,18 @@ class _RoomPageState extends ConsumerState<RoomPage> {
         ),
       if (question != null && watch != null)
         _Question(key: ValueKey(question.rev), room: room, task: question, watch: watch),
+      // Dissolved: nothing goes into the room any more, and it says so where the line was.
+      if (view.dissolved)
+        Container(
+          alignment: AlignmentDirectional.centerStart,
+          padding: EdgeInsets.fromLTRB(18, 2, 18, 10 + MediaQuery.paddingOf(context).bottom),
+          child: Text(
+            l10n.roomDissolvedNote,
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ),
       // One composer, as the chat has one: whom the words are for, the words, and sending them.
-      if (watch != null)
+      if (watch != null && !view.dissolved)
         Padding(
           padding: EdgeInsets.fromLTRB(
             12,
@@ -333,7 +344,7 @@ class _RoomPageState extends ConsumerState<RoomPage> {
         builder: (context, ref, _) {
           final l10n = context.l10n;
           final liveModel = ref.watch(hiveProvider);
-          final liveRoom = liveModel.room(room.id) ?? room;
+          final liveRoom = liveModel.room(room.id) ?? room, frozen = liveRoom.view.dissolved;
           final now = ref.read(hiveClockProvider)();
           return ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.76),
@@ -358,10 +369,11 @@ class _RoomPageState extends ConsumerState<RoomPage> {
                             onTap: cell.device < 0
                                 ? null
                                 : () => Navigator.of(context).pop((enter: cell, sayTo: null)),
-                            onSayTo: liveRoom.source.watch == null
+                            // A dissolved room is read-only: its members can be read, not written to or changed.
+                            onSayTo: liveRoom.source.watch == null || frozen
                                 ? null
                                 : () => Navigator.of(context).pop((enter: null, sayTo: seat.id)),
-                            onModeTap: liveRoom.source.watch == null || cell.device < 0 || cell.isYou
+                            onModeTap: liveRoom.source.watch == null || frozen || cell.device < 0 || cell.isYou
                                 ? null
                                 : () => unawaited(
                                     showHiveSeatModeSheet(

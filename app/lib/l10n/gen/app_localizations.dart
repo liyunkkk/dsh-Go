@@ -21644,6 +21644,18 @@ abstract class L10n {
   /// **'添加 Agent'**
   String get roomAddAgent;
 
+  /// No description provided for @roomDissolved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已解散'**
+  String get roomDissolved;
+
+  /// No description provided for @roomDissolvedNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个群组已解散，只读；想让它消失就点「删除群组」。'**
+  String get roomDissolvedNote;
+
   /// No description provided for @roomOther.
   ///
   /// In zh, this message translates to:

@@ -7431,6 +7431,8 @@
   "roomDelete": "删除群组",
   "roomDeleteConfirm": "永久删除这个群组？记录会从列表移除，不可恢复。",
   "roomAddAgent": "添加 Agent",
+  "roomDissolved": "已解散",
+  "roomDissolvedNote": "这个群组已解散，只读；想让它消失就点「删除群组」。",
   "roomOther": "别的…",
   "roomFailed": "没有送到：{reason}",
   "@roomFailed": {

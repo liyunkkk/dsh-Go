@@ -611,4 +611,73 @@ void main() {
     await _waitFor(() => desktopWatch.view.neighbours.isEmpty);
     expect(desktopHost.node.reaches('phone-engine-node'), isFalse);
   });
+
+  test('dissolved is read-only and waits for nothing; deleted is nowhere', () {
+    HiveModel of(List<Map<String, Object?>> more) {
+      final log = RoomLog();
+      final bodies = [
+        {
+          'open': {'title': '三样东西', 'cwd': '/work'},
+        },
+        {
+          'seat': {'id': 'codex', 'agent': 'codex', 'node': 'pc', 'label': 'Codex'},
+        },
+        {
+          'add': {'id': 't1', 'title': '收货地址', 'steps': <String>[], 'needs': <String>[]},
+        },
+        {
+          'task': 't1',
+          'on': '2',
+          'change': {'state': 'need', 'who': 'codex', 'question': '用哪个？', 'options': <String>[]},
+        },
+        ...more,
+      ];
+      for (final (at, body) in bodies.indexed) {
+        log.know(
+          RoomRecord.fromJson({
+            'id': '$at',
+            'at': [at + 1, 'pc'],
+            'time': hiveNow + at,
+            'by': 'you',
+            ...body,
+          })!,
+        );
+      }
+      return HiveModel.of([
+        HiveSource(
+          host: hiveSample().last.host,
+          name: '电脑',
+          phone: false,
+          view: HiveHostView(
+            id: 'pc',
+            name: '电脑',
+            agents: const [(id: 'codex', label: 'Codex')],
+            sessions: [hiveSession('codex/1', room: 'r1')],
+            rooms: {'r1': log},
+            talk: const [],
+          ),
+        ),
+      ]);
+    }
+
+    final l10n = lookupL10n(const Locale('zh'));
+    expect(of(const []).room('r1')!.question?.title, '收货地址');
+
+    final dissolved = of(const [
+      {'dissolved': true},
+    ]), room = dissolved.room('r1')!;
+    expect(room.view.dissolved, isTrue);
+    expect(room.question, isNull, reason: 'nobody is asked anything more');
+    expect(dissolved.stuck(room, hiveNow + 100_000), isNull, reason: 'it does not stand still: it is over');
+    expect(dissolved.heldUp(room), isEmpty);
+    expect(dissolved.cells.values.every((cell) => cell.task == null && !cell.waiting), isTrue);
+    expect(roomStatus(l10n, room, dissolved, hiveNow), ('已解散', false));
+
+    final deleted = of(const [
+      {'deleted': true},
+    ]);
+    expect(deleted.rooms, isEmpty);
+    expect(deleted.room('r1'), isNull);
+    expect(deleted.events.where((event) => event.room == 'r1'), isEmpty);
+  });
 }

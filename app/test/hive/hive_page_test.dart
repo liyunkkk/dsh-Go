@@ -9,6 +9,7 @@ import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/hive_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/ui/hive/hive_bits.dart';
 import 'package:dsh_app/ui/hive/hive_files.dart';
 import 'package:dsh_app/ui/hive/hive_key.dart';
 import 'package:dsh_app/ui/hive/hive_panel.dart';
@@ -802,6 +803,23 @@ void main() {
     expect(find.text('已连接'), findsOneWidget);
     expect(find.text('这里还没有 Agent'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a dissolved room is read-only: no line to write on, no ask to answer', (tester) async {
+    final sources = hiveSample(asking: true), log = sources.last.view.rooms['r1']!;
+    log.know(
+      RoomRecord.fromJson({
+        'id': '99',
+        'at': [99, 'pc'],
+        'time': hiveNow,
+        'by': 'you',
+        'dissolved': true,
+      })!,
+    );
+    await open(tester, const RoomPage(room: 'r1'), sources: sources);
+    expect(find.text('这个群组已解散，只读；想让它消失就点「删除群组」。'), findsOneWidget);
+    expect(find.byType(HiveInput), findsNothing, reason: 'nothing can be said or added');
+    expect(find.text('运行命令'), findsNothing, reason: 'what a member asked is over with the room');
   });
 }
 

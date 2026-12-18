@@ -456,8 +456,9 @@ class HiveRoom {
   int get last => view.records.lastOrNull?.time ?? 0;
   int get done => view.tasks.values.where((task) => task.state == RoomTaskState.done).length;
 
-  /// The first decision that waits for the person.
-  RoomTask? get question => view.tasks.values.where((task) => task.state == RoomTaskState.need).firstOrNull;
+  /// The first decision that waits for the person; a dissolved room asks nothing more.
+  RoomTask? get question =>
+      view.dissolved ? null : view.tasks.values.where((task) => task.state == RoomTaskState.need).firstOrNull;
 }
 
 @immutable
@@ -497,17 +498,27 @@ class HiveModel {
   HiveRoom? room(String? id) => rooms.where((room) => room.id == id).firstOrNull;
 
   /// Who in [room] stands still in its own conversation until the person allows something.
-  List<HiveCell> heldUp(HiveRoom room) => [
-    for (final id in room.cells.values)
-      if (cells[id] case final cell?
-          when cell.waiting && cell.task?.state != RoomTaskState.need && cell.room == room.id)
-        cell,
-  ];
+  List<HiveCell> heldUp(HiveRoom room) {
+    // A dissolved room waits for nothing: what its members were held up on is over.
+    if (room.view.dissolved) return const [];
+    return [
+      for (final id in room.cells.values)
+        if (cells[id] case final cell?
+            when cell.waiting && cell.task?.state != RoomTaskState.need && cell.room == room.id)
+          cell,
+    ];
+  }
 
   /// Where [room] stands still with work left: nobody is at it, and a word gets it going
   /// again. A moment between two turns is none.
   RoomTask? stuck(HiveRoom room, int now) {
-    if (room.view.paused || now - room.last < 90_000 || room.question != null || heldUp(room).isNotEmpty) return null;
+    if (room.view.paused ||
+        room.view.dissolved ||
+        now - room.last < 90_000 ||
+        room.question != null ||
+        heldUp(room).isNotEmpty) {
+      return null;
+    }
     if (room.cells.values.any((id) => cells[id]?.busy ?? false)) return null;
     // A member on a device out of reach works on there.
     final away = {for (final seat in room.away) seat.id};
@@ -549,6 +560,8 @@ class HiveModel {
     copies.forEach((id, copies) {
       final log = RoomLog.merged([for (final (_, log) in copies) log]), shown = log.view(until: until);
       if (shown.records.isEmpty) return;
+      // Deleted for good: it is nowhere on the map, in the list or in what happened.
+      if (shown.deleted) return;
       if (shown.each) {
         for (final task in shown.tasks.values) {
           if (shown.seats[task.who] case final seat?) task.title = appL10n.hiveViewOf(hiveSeatName(seat));
@@ -590,7 +603,9 @@ class HiveModel {
       );
       for (final seat in shown.seats.values) {
         final cellId = seats[seat.id]!;
-        if (shown.held(seat.id) case final task?) held[cellId] = (task: task, room: id);
+        // A dissolved room hands out nothing and keeps nobody waiting: what its members had is over.
+        final inHand = shown.dissolved ? null : shown.held(seat.id);
+        if (inHand != null) held[cellId] = (task: inHand, room: id);
         if (seat.name.isNotEmpty && (homes[seat.id]?.sits(id, seat) ?? false)) named[cellId] = seat.name;
         if (seat.mode case final mode?) seatModes[(id, cellId)] = mode;
       }
@@ -802,7 +817,8 @@ _RelayNeed _relayNeed(HiveModel model) {
   });
 
   for (final room in model.rooms) {
-    if (!room.spread || room.view.paused) continue;
+    // A dissolved room is over: it is not work in flight that keeps this phone's bridge alive.
+    if (!room.spread || room.view.paused || room.view.dissolved) continue;
     if (roomActive(room)) return _RelayNeed.hold;
     if (room.view.tasks.isNotEmpty && !room.finished) return _RelayNeed.hold;
     if (!room.view.settled) need = _RelayNeed.grace;
