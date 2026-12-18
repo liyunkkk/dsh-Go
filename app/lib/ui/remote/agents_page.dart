@@ -52,6 +52,7 @@ import '../theme/theme.dart';
 import 'agent_custom_page.dart';
 import 'agent_host_card.dart';
 import 'agent_live_card.dart';
+import 'agent_scan_widgets.dart';
 import 'agent_settings_page.dart';
 import 'model_channels_page.dart';
 import 'agent_sign_in_page.dart' show AgentRowSpinner, agentSignInSummary;
@@ -62,8 +63,7 @@ Future<void> toggleAgentBackend(WidgetRef ref, AgentBackendInfo backend) async {
   if (failure == null) Feel.tick();
 }
 
-class AgentsPage extends ConsumerWidget {
-  const AgentsPage({super.key, this.onSelected});
+class AgentsPage extends ConsumerWidget {  const AgentsPage({super.key, this.onSelected});
 
   static Route<void> route() => MaterialPageRoute<void>(builder: (_) => const AgentsPage());
 
@@ -71,8 +71,22 @@ class AgentsPage extends ConsumerWidget {
   final VoidCallback? onSelected;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AgentsPage> createState() => _AgentsPageState();
+}
+
+class _AgentsPageState extends ConsumerState<AgentsPage> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (mounted) unawaited(ref.read(agentBackendsScanProvider.notifier).maybeRefresh());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = DshColors.of(context);
     final connection = ref.watch(activeConnectionProvider).value;
     final snapshot = ref.watch(agentBackendsProvider);
     final backends = snapshot.value?.backends;
@@ -91,6 +105,7 @@ class AgentsPage extends ConsumerWidget {
     if (connection == null || backends == null) {
       return AppPage.list(
         title: l10n.agentsTitle,
+        actions: [if (connection != null) const AgentRescanAction(buttonKey: ValueKey('agents-rescan'))],
         children: [
           if (connection == null)
             const FeatureOffline()
@@ -100,7 +115,7 @@ class AgentsPage extends ConsumerWidget {
             FeatureMessage.error(
               title: l10n.agentBackendDetectFailed,
               error: snapshot.error!,
-              onRetry: () => ref.read(agentBackendsRefreshProvider.notifier).refresh(),
+              onRetry: () => unawaited(ref.read(agentBackendsScanProvider.notifier).rescan()),
             )
           else
             FeatureMessage(icon: AppIcons.unsupported, title: l10n.agentSettingsUnavailable),
@@ -118,10 +133,10 @@ class AgentsPage extends ConsumerWidget {
         if (!showNativeDsh || b.id != acpDshBackendId) b,
     ];
     // The host sheet's split: the native adapters and agy first, other ACP
-    // agents with them once installed.
+    // agents with them once installed or detected on disk.
     final main = [
       for (final b in visibleBackends)
-        if (!b.acp || b.id == 'acp:agy' || b.installed || b.id == choice) b,
+        if (!b.acp || b.id == 'acp:agy' || b.installed || b.cliFound || b.id == choice) b,
     ];
     final more = [
       for (final b in visibleBackends)
@@ -133,8 +148,8 @@ class AgentsPage extends ConsumerWidget {
       final navigator = Navigator.of(context);
       Feel.tick();
       await ref.read(agentBackendChoiceProvider.notifier).select(backendId);
-      if (onSelected != null) {
-        onSelected!();
+      if (widget.onSelected != null) {
+        widget.onSelected!();
       } else if (navigator.mounted && navigator.canPop()) {
         navigator.popUntil((route) => route.isFirst);
       }
@@ -145,21 +160,60 @@ class AgentsPage extends ConsumerWidget {
       final installing = progress != null;
       final (tone, state) = agentBackendStatus(l10n, backend, installing: installing);
       final signIn = agentSignInSummary(l10n, backend);
+      final source = agentSourceLabel(l10n, backend.source);
+      final path = backend.executablePath;
       final canQuickUse = !installing && backend.installed && choice != backend.id && tone == StatusTone.ok;
-      final about = installing
-          ? (progress.isEmpty ? state : progress)
-          : !backend.installed
-          ? state
-          : [
-              ?backend.version,
-              // What it runs on once that is known; else what is in its way.
-              if (signIn.tone != StatusTone.idle) signIn.text else if (tone != StatusTone.ok) state,
-            ].join(' · ');
+      final String about;
+      final showBroken = backend.isBroken && !backend.stale;
+      if (installing) {
+        about = progress.isEmpty ? state : progress;
+      } else if (backend.isChecking) {
+        about = [state, if (path != null) truncateCliPath(path, maxChars: 34)].join(' · ');
+      } else if (backend.stale) {
+        final primary = [
+          ?backend.version,
+          state,
+          if (source != null && source != 'PATH') source,
+          if (backend.offPath) l10n.agentScanOffPathTag,
+        ].join(' · ');
+        about = path == null ? primary : '$primary\n${truncateCliPath(path)}';
+      } else if (showBroken) {
+        final primary = [?backend.version, state, ?(backend.diagnostic ?? backend.hint)].join(' · ');
+        about = path == null ? primary : '$primary\n${truncateCliPath(path)}';
+      } else if (backend.isNeedsComponent) {
+        final primary = [
+          ?backend.version,
+          state,
+          if (source != null && source != 'PATH') source,
+          if (backend.offPath) l10n.agentScanOffPathTag,
+        ].join(' · ');
+        about = path == null ? primary : '$primary\n${truncateCliPath(path)}';
+      } else if (!backend.installed) {
+        about = state;
+      } else {
+        final primary = [
+          ?backend.version,
+          // What it runs on once that is known; else what is in its way.
+          if (signIn.tone != StatusTone.idle) signIn.text else if (tone != StatusTone.ok) state,
+          if (source != null && source != 'PATH') source,
+          if (backend.offPath) l10n.agentScanOffPathTag,
+        ].join(' · ');
+        about = path == null ? primary : '$primary\n${truncateCliPath(path)}';
+      }
       Widget actionPill({Key? key, required String label, required bool primary, required VoidCallback onPressed}) =>
           isDesktop
           ? _DesktopAgentPillButton(key: key, label: label, primary: primary, onPressed: onPressed)
           : FormSmallButton(key: key, label: label, onPressed: onPressed);
       Widget inUseBadge() => isDesktop ? _DesktopInUseBadge(l10n.agentsInUse) : BotTag(l10n.agentsInUse);
+      Widget? badge;
+      final isCurrent = choice == backend.id;
+      if (isCurrent && backend.hasWslMatches) {
+        badge = Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [inUseBadge(), AgentWslTag(backend.wslMatches)]);
+      } else if (isCurrent) {
+        badge = inUseBadge();
+      } else if (backend.hasWslMatches) {
+        badge = AgentWslTag(backend.wslMatches);
+      }
 
       final switchButton = IconButton(
         key: ValueKey('agent-switch-${backend.id}'),
@@ -208,9 +262,9 @@ class AgentsPage extends ConsumerWidget {
         subtitle: about,
         badge: choice == backend.id ? inUseBadge() : null,
         trailing: rowTrailing,
-        chevron: !installing && (backend.installed || backend.installVersion == null),
-        onTap: () => push(AgentSettingsPage.route(backend.id)),
+        chevron: !installing && (backend.installed || backend.installVersion == null),        onTap: () => push(AgentSettingsPage.route(backend.id)),
       );
+      return path == null ? tile : Tooltip(message: path, child: tile);
     }
 
     final page = AppPage.list(
@@ -220,6 +274,7 @@ class AgentsPage extends ConsumerWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
+      actions: const [AgentRescanAction(buttonKey: ValueKey('agents-rescan'))],
       children: [
         // A computer's window has 蜂巢 beside this page already.
         if (!isDesktop) const HiveEntry(),
@@ -299,6 +354,7 @@ class AgentsPage extends ConsumerWidget {
             ),
           ],
         ),
+        if (snapshot.value?.wsl case final wsl? when wsl.available) AgentWslCard(wsl: wsl),
         FeatureNote(l10n.agentsNote),
         const AgentHostLimitsCard(),
         if (hostView.on) AgentHostCard(host: host),
