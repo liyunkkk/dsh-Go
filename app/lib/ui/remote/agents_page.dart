@@ -58,9 +58,13 @@ import 'model_channels_page.dart';
 import 'agent_sign_in_page.dart' show AgentRowSpinner, agentSignInSummary;
 
 /// Stops or starts one backend; a stop ends its live sessions on the Host.
-Future<void> toggleAgentBackend(WidgetRef ref, AgentBackendInfo backend) async {
+Future<void> toggleAgentBackend(BuildContext context, WidgetRef ref, AgentBackendInfo backend) async {
   final failure = await setAgentBackendStopped(ref, backend.id, stopped: !backend.stopped);
-  if (failure == null) Feel.tick();
+  if (failure == null) {
+    Feel.tick();
+  } else if (context.mounted) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(failure)));
+  }
 }
 
 class AgentsPage extends ConsumerStatefulWidget {
@@ -211,7 +215,7 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
         tooltip: backend.stopped ? l10n.commonEnable : l10n.commonStop,
         visualDensity: VisualDensity.compact,
         icon: Icon(backend.stopped ? Icons.play_circle_outline : Icons.stop_circle_outlined),
-        onPressed: () => unawaited(toggleAgentBackend(ref, backend)),
+        onPressed: () => unawaited(toggleAgentBackend(context, ref, backend)),
       );
       Widget? badge;
       final isCurrent = choice == backend.id;

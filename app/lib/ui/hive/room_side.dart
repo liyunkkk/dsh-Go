@@ -17,7 +17,6 @@ import 'dart:async';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 
 import '../../feel/feel.dart';
@@ -315,11 +314,10 @@ class RoomSide extends StatelessWidget {
             ),
           ],
           if (watch != null && !view.dissolved)
-            Consumer(builder: (context, ref, _) {
-              final agents = [
-                for (final device in ref.watch(hiveSourcesProvider))
-                  for (final agent in device.view.agents) agent,
-              ].where((agent) => !view.seats.values.any((seat) => seat.agent == agent.id)).toList();
+            Builder(builder: (context) {
+              final agents = room.source.view.agents
+                  .where((agent) => !view.seats.values.any((seat) => seat.agent == agent.id))
+                  .toList();
               if (agents.isEmpty) return const SizedBox.shrink();
               return Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
