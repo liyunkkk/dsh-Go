@@ -5,7 +5,6 @@ import 'dart:io';
 
 import 'package:dsh_app/desktop/platform.dart';
 import 'package:dsh_app/desktop/this_computer.dart';
-import 'package:dsh_app/state/computer_introductions.dart';
 import 'package:dsh_app/state/computers_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hive_state.dart';
