@@ -185,45 +185,6 @@ class _FixedComputers extends ComputersController {
   ComputersState build() => ComputersState(computers: _computers, loaded: true);
 }
 
-class _FixedHosts extends HostsController {
-  _FixedHosts(this._ssh);
-
-  final List<SshHostConfig> _ssh;
-
-  @override
-  HostsState build() => HostsState(ssh: _ssh, loaded: true);
-}
-
-class _RecordingIntroducer extends ComputerIntroducer {
-  final runs = <Set<String>>[];
-
-  @override
-  Future<List<String>> run(Map<String, DshConnection> agents) async {
-    runs.add(agents.keys.toSet());
-    return const [];
-  }
-}
-
-class _FakeGatewayConnection extends DshConnection {
-  _FakeGatewayConnection(this.gatewayId) : super(Uri.parse('http://127.0.0.1:1'));
-
-  final String gatewayId;
-
-  @override
-  Future<DshHttpResponse> get(
-    String path, {
-    Map<String, String>? query,
-    Map<String, String>? headers,
-    Duration? timeout,
-    bool followRedirects = true,
-    int? maxResponseBytes,
-  }) async => DshHttpResponse(
-    200,
-    'application/json',
-    utf8.encode(jsonEncode({'id': gatewayId, 'devices': <Object?>[]})),
-  );
-}
-
 Future<void> _waitFor(bool Function() check, {Duration timeout = const Duration(seconds: 5)}) async {
   final stop = DateTime.now().add(timeout);
   while (!check()) {
