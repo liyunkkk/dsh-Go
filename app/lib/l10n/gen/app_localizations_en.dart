@@ -12766,7 +12766,7 @@ class L10nEn extends L10n {
   String get roomSeatRemoveConfirm => 'Remove';
 
   @override
-  String get roomDelete => 'Delete room';
+  String get roomDeleteRoom => 'Delete room';
 
   @override
   String roomDeleteTitle(String title) {
@@ -12778,7 +12778,7 @@ class L10nEn extends L10n {
       'This stops active work in this room and deletes its discussion log, task board, and room attachments. Each agent\'s own chat history and workspace files are kept. This cannot be undone.';
 
   @override
-  String get roomDeleteConfirm => 'Delete room';
+  String get roomDeleteRoomConfirm => 'Delete room';
 
   @override
   String get hivePairSshNode => 'Pair as computer';

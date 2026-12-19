@@ -12191,7 +12191,7 @@ class L10nZh extends L10n {
   String get roomSeatRemoveConfirm => '移出';
 
   @override
-  String get roomDelete => '删除群';
+  String get roomDeleteRoom => '删除群';
 
   @override
   String roomDeleteTitle(String title) {
@@ -12202,7 +12202,7 @@ class L10nZh extends L10n {
   String get roomDeleteBody => '会停止群内正在进行的工作，并删除这个群的讨论记录、任务看板和群内附件；各 Agent 各自的独立对话与工作区文件都会保留。删除后无法恢复。';
 
   @override
-  String get roomDeleteConfirm => '删除群';
+  String get roomDeleteRoomConfirm => '删除群';
 
   @override
   String get hivePairSshNode => '配对为电脑节点';

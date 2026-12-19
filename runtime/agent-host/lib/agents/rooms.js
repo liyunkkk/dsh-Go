@@ -205,6 +205,7 @@ export class Rooms {
       if (tomb?.deleted === true) {
         this.#gone.add(id);
         this.#node.feed(`t/${id}`).append(tomb);
+        this.#node.feed('hive').append({ room: id, deleted: true }, { k: `r/${id}`, x: `r/${id}` });
         continue;
       }
       const room = this.#room(id);
@@ -494,6 +495,12 @@ export class Rooms {
   /** A new record, ours or another host's: kept, passed on and acted on. */
   #write(room, record, { applyMode = true, persist = true } = {}) {
     if (this.#disposed || this.#gone.has(room.id)) return;
+    const wasDeleted = room.log.deleted;
+    const prevLocal = new Map(
+      [...room.seats.values()]
+        .filter(seat => seat.node === this.#self)
+        .map(seat => [seat.id, { key: seat.key, handle: seat.handle, agent: seat.agent, mode: seat.mode }]),
+    );
     const here = [...room.seats.values()].filter(seat => seat.node === this.#self).map(seat => [seat, this.#holds(room, seat)]);
     const prevMode = record.seatMode ? room.seats.get(record.seatMode.seat)?.mode : undefined;
     if (!this.#take(room, record)) return;
@@ -512,6 +519,7 @@ export class Rooms {
       this.#index(room);
       this.look();
       this.#saveState();
+      this.#forget(room);
       return;
     }
     if (wasDeleted || room.log.deleted) return;
@@ -556,8 +564,9 @@ export class Rooms {
   }
 
   /** What a record means for the members here, whichever host it was written on. */
-  #heed(room, { id, by, say, to, kind, start, about, files, change, task: taskId, add, paused, dissolved, trouble }, here) {
-    if (this.#disposed) return;    const mine = [...room.seats.values()].filter(seat => seat.node === this.#self);
+  #heed(room, { id, by, say, to, kind, start, about, files, change, task: taskId, add, paused, dissolved, trouble, seatRemove }, here) {
+    if (this.#disposed) return;
+    const mine = [...room.seats.values()].filter(seat => seat.node === this.#self);
     // A dissolved room is over: what another host wrote without knowing of it is kept in the log, and wakes nobody.
     if (room.ended) {
       if (dissolved) {
@@ -1133,7 +1142,7 @@ export class Rooms {
 
   // ── keeping it going ───────────────────────────────────────────────────────
 
-  #wake(room, seat, text, { reply = false, offer, finish, direct, files } = {}) {
+  #wake(room, seat, text, { reply = false, offer, finish, direct, files, retriedAfresh = false } = {}) {
     if (this.#disposed || room.log.paused || room.ended) return;
     if (room.ctx.spent >= BUDGET) {
       this.#pause(room, seat.id);
@@ -1995,6 +2004,7 @@ export class Rooms {
   async deleteRoom({ room: id }) {
     await this.#loaded;
     if (this.#gone.has(id)) return;
+    if (!this.#rooms.has(id)) return;
     const room = this.#known(id);
     await this.#transact(room, () => {
       const tx = this.#stage(room.id, room, true);
@@ -2097,6 +2107,7 @@ export class Rooms {
   /** Permanently delete a room: halt active work, drop local handles/attachments, and tombstone across hosts. */
   async delete({ room: id }) {
     await this.#loaded;
+    if (this.#gone.has(id)) return;
     const existing = this.#rooms.get(id);
     if (!existing) throw new PeerError(`there is no room/${id}`);
     if (existing.log.deleted) return;

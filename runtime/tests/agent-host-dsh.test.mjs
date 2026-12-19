@@ -260,3 +260,25 @@ test('dsh boot: works without node on PATH for direct and fallback shims (bundle
     assert.equal(status.version, '0.3.0-strict', 'fallback .cmd finds bundled node via appended PATH');
   }
 });
+
+test('dsh boot: phone launch skips desktop CLI environment discovery', TIMEOUT, async t => {
+  const undo = cleanup(t);
+  const { root, home, dataRoot } = makeWorkspace(undo);
+  const { bin } = writeFakeDsh(root, STRICT_DSH_SCRIPT);
+  const oldPhone = process.env.DSH_GO_PHONE;
+  process.env.DSH_GO_PHONE = '1';
+  const oldPath = process.env.PATH;
+  process.env.PATH = bin;
+  try {
+    const dsh = createDsh({ dataRoot, home });
+    undo(() => dsh.stop());
+    const started = await dsh.start();
+    assert.equal(started.running, true);
+    assert.equal(started.version, '0.3.0-strict');
+  } finally {
+    if (oldPhone === undefined) delete process.env.DSH_GO_PHONE;
+    else process.env.DSH_GO_PHONE = oldPhone;
+    if (oldPath === undefined) delete process.env.PATH;
+    else process.env.PATH = oldPath;
+  }
+});

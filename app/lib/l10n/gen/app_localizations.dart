@@ -22226,11 +22226,11 @@ abstract class L10n {
   /// **'移出'**
   String get roomSeatRemoveConfirm;
 
-  /// No description provided for @roomDelete.
+  /// No description provided for @roomDeleteRoom.
   ///
   /// In zh, this message translates to:
   /// **'删除群'**
-  String get roomDelete;
+  String get roomDeleteRoom;
 
   /// No description provided for @roomDeleteTitle.
   ///
@@ -22244,11 +22244,11 @@ abstract class L10n {
   /// **'会停止群内正在进行的工作，并删除这个群的讨论记录、任务看板和群内附件；各 Agent 各自的独立对话与工作区文件都会保留。删除后无法恢复。'**
   String get roomDeleteBody;
 
-  /// No description provided for @roomDeleteConfirm.
+  /// No description provided for @roomDeleteRoomConfirm.
   ///
   /// In zh, this message translates to:
   /// **'删除群'**
-  String get roomDeleteConfirm;
+  String get roomDeleteRoomConfirm;
 
   /// No description provided for @hivePairSshNode.
   ///

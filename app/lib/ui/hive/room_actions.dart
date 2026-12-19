@@ -39,7 +39,7 @@ Future<bool> confirmDeleteHiveRoom(BuildContext context, HiveRoom room) async {
             foregroundColor: theme.colorScheme.onError,
           ),
           onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(l10n.roomDeleteConfirm),
+          child: Text(l10n.roomDeleteRoom),
         ),
       ],
     ),
