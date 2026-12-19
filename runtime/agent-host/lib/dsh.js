@@ -167,11 +167,15 @@ const redactTokens = text => text.replace(/([?&]token=)[^\s&]+/g, '$1<redacted>'
 /** `dataRoot`: where this host keeps what it knows of the DSH it started (`dsh/`). `home`/`env`: for tests. */
 export function createDsh({ dataRoot, home = homedir(), env, startMs = 55_000 }) {
   const directory = join(dataRoot, 'dsh'), pidFile = join(directory, 'web.pid'), logFile = join(directory, 'web.log');
-  const cliEnv = env === undefined ? new CliEnvironmentManager({ home }) : undefined;
+  // Android/Droidspaces already supplies the complete launch environment. Running the
+  // desktop CLI environment scanner here adds filesystem and shell probes to the cold
+  // start path before `dsh web` can even be spawned.
+  const phone = env === undefined && process.env.DSH_GO_PHONE?.trim() === '1';
+  const cliEnv = env === undefined && !phone ? new CliEnvironmentManager({ home }) : undefined;
   let installing, starting, versionCache, versionPending;
 
   async function resolveEnv(refresh = false) {
-    if (env !== undefined) return env;
+    if (env !== undefined || phone) return env ?? process.env;
     const resolved = await cliEnv.resolve({ refresh }).catch(() => undefined);
     return resolved?.env ?? process.env;
   }
