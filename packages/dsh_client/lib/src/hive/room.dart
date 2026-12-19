@@ -262,8 +262,6 @@ class RoomView {
   /// A person stopped everybody.
   late final bool paused = records.map((record) => record.json['paused']).whereType<bool>().lastOrNull ?? false;
   late final bool dissolved = records.any((record) => record.json['dissolved'] == true);
-  late final bool deleted = records.any((record) => record.json['deleted'] == true);
-
   /// A person deleted this room; monotonic once present.
   late final bool deleted = records.any((record) => record.deleted);
 
