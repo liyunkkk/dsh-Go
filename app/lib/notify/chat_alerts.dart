@@ -85,6 +85,7 @@ class ChatAlert {
     this.canApprove = false,
     this.fullText,
     this.turnEndKind,
+    this.endSeq,
     this.cancelCause,
     this.petText,
     this.petToken,
@@ -116,6 +117,9 @@ class ChatAlert {
 
   /// Wire reason for turn-end alerts; keeps signal handling independent of UI text.
   final String? turnEndKind;
+
+  /// Sequence of the event that closed a turn, when this is a turn-end alert.
+  final int? endSeq;
 
   /// Wire cancel cause for stopped turns (`user`, `hook`, `parent`, etc.).
   final String? cancelCause;
@@ -860,6 +864,7 @@ class HostAlertTracker {
       text: outcome._textWithFlatReply(reply),
       fullText: outcome._fullTextWithFlatReply(reply),
       turnEndKind: outcome.reason.kind,
+      endSeq: outcome.seq,
       cancelCause: outcome.reason.cancelCause,
       reply: _clipSnippet(reply, 200),
     );
