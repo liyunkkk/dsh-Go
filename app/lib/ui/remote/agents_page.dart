@@ -249,22 +249,32 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
                 primary: false,
                 onPressed: () => unawaited(installAgentWithNotice(context, ref, backend)),
               )
-            : canQuickUse
+            : backend.installed
             ? Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  ProviderDot(tone),
-                  SizedBox(width: isDesktop ? 8 : 6),
-                  actionPill(
-                    key: ValueKey('agent-use-${backend.id}'),
-                    label: l10n.agentsUse,
-                    primary: true,
-                    onPressed: () => unawaited(useEngine(backend.id)),
-                  ),
+                  if (canQuickUse)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        ProviderDot(tone),
+                        SizedBox(width: isDesktop ? 8 : 6),
+                        actionPill(
+                          key: ValueKey('agent-use-${backend.id}'),
+                          label: l10n.agentsUse,
+                          primary: true,
+                          onPressed: () => unawaited(useEngine(backend.id)),
+                        ),
+                      ],
+                    )
+                  else
+                    ProviderDot(tone),
+                  switchButton,
                 ],
               )
-            : Row(mainAxisSize: MainAxisSize.min, children: [ProviderDot(tone), switchButton]),
+            : ProviderDot(tone),
         chevron: !installing && !backend.isChecking && !showUpdatePill && (backend.installed || backend.installVersion == null || showBroken),
         onTap: () => push(AgentSettingsPage.route(backend.id)),
       );
