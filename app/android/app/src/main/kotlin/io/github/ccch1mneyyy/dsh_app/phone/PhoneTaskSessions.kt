@@ -49,6 +49,7 @@ class PhoneTaskSessions(
         var cancelled = false
         var settled = false
     }
+    internal class CompanionDomain { internal var closed = false }
     class Task internal constructor(val sessionId: String?, val runId: String?, val tasks: PhoneTasks, val core: PhoneCore) {
         internal var takeoverGeneration = 0L
         internal var takeover: Admission? = null
@@ -76,6 +77,7 @@ class PhoneTaskSessions(
         internal var holdsUnknownApp = false
         internal var parkEpoch: Long? = null
         internal var sessionClosed = false
+        internal var companionDomain: CompanionDomain? = null
         internal var endRequested = false
         internal var ending = false
         internal var endSettled = false
