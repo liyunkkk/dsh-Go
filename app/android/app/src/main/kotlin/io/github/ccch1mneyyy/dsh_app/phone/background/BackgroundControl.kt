@@ -213,6 +213,16 @@ class BackgroundControl private constructor(context: Context) {
     private var interruptFinishing = false
     private var interruptStopping = false
 
+    /** Disconnect a dead/retired peer without dropping its taskResource fence until resourcesGone is observed. */
+    private fun disconnectDeadPeer(peer: PrivilegedChannel) {
+        val changed = synchronized(this) { synchronized(keepGuard) { channel === peer && replaceChannel(null) } }
+        if (changed) onPreviewChanged()
+        if (shizukuLazy.isInitialized()) shizuku.disconnectIfCurrent(peer)
+        if (adbLazy.isInitialized()) adb.disconnectIfCurrent(peer)
+        if (rootLazy.isInitialized()) root.disconnectIfCurrent(peer)
+        peer.close()
+    }
+
     /** Disconnect a failed settings or self-check channel after its exclusive use. */
     internal fun discardPeer(peer: PrivilegedChannel) {
         var withdrawn = false

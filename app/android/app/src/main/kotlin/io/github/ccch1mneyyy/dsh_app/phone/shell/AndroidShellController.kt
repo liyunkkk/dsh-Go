@@ -47,9 +47,11 @@ class AndroidShellController internal constructor(
         val config = synchronized(guard) { enabled to backend }
         val shizukuStatus = shizuku.status()
         val adbStatus = adb.status()
+        val unlocked = runCatching { rootUnlocked() }.getOrDefault(false)
         val rootStatus = root.status()
         val link = readyLink?.takeIf { it.backend == config.second && it.alive() &&
-            (config.second != "shizuku" || shizukuStatus["granted"] == true) }
+            (config.second != "shizuku" || shizukuStatus["granted"] == true) &&
+            (config.second != "root" || unlocked) }
         val reason = when {
             !config.first -> "disabled"
             config.second == "root" && !unlocked -> "rootPluginRequired"
@@ -64,7 +66,8 @@ class AndroidShellController internal constructor(
         return mapOf(
             "v" to 1, "enabled" to config.first, "backend" to config.second,
             "ready" to (config.first && link != null), "uid" to link?.uid,
-            "reasonCode" to reason, "shizuku" to shizukuStatus, "adb" to adbStatus, "root" to rootStatus,
+            "reasonCode" to reason, "shizuku" to shizukuStatus, "adb" to adbStatus,
+            "rootUnlocked" to unlocked, "root" to rootStatus,
             "confirmPolicy" to confirmPolicy(),
             "limits" to mapOf("defaultTimeoutMs" to ShellProtocol.DEFAULT_TIMEOUT_MS,
                 "maxTimeoutMs" to ShellProtocol.MAX_TIMEOUT_MS, "maxOutputBytes" to ShellProtocol.MAX_OUTPUT_BYTES,

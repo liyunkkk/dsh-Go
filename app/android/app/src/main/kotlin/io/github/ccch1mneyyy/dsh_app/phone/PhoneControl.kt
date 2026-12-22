@@ -446,6 +446,11 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         }
     }
     val shell: io.github.ccch1mneyyy.dsh_app.phone.shell.AndroidShellController by shellLazy
+
+    /** Immediately disconnects any active root shell lease when the host-root gate locks. */
+    fun revokeRootShell() {
+        if (shellLazy.isInitialized()) shell.revokeRoot()
+    }
     private val previewLazy: Lazy<BackgroundPreview> = lazy {
         BackgroundPreview(app, { taskId -> existingBackground()?.previewTarget(taskId) }, { taskId ->
             val task = sessions.task(taskId)?.tasks?.snapshot()

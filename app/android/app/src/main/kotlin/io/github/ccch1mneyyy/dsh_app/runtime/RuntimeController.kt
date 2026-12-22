@@ -1838,6 +1838,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
 
         /** Current phase without instantiating the controller (null when never created yet). */
         fun peekPhase(): Phase? = instance?.phase
+        fun peek(): RuntimeController? = instance
+
 
         /** Constructs the controller and completes its initial disk/manifest probe off the main thread. */
         internal fun withReady(context: Context, onReady: (RuntimeController) -> Unit) {
