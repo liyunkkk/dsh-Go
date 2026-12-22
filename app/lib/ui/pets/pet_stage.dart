@@ -316,10 +316,6 @@ class PetLayerState extends ConsumerState<PetLayer> with TickerProviderStateMixi
   /// Its foot point at the last check, in stage coordinates (a hop starts there).
   Offset? _lastFoot;
   bool _polling = false;
-  int _settleRemaining = 0;
-  static const _settleFrames = 3;
-  bool? _lastPublishedShown;
-  double? _lastPublishedHeadroom;
 
   /// Number of settled frames remaining in the geometry poll (tests).
   @visibleForTesting

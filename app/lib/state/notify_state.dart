@@ -308,14 +308,12 @@ class _PhoneAlertPrompt {
 class ChatAlertsController extends Notifier<ChatAlert?> {
   static const _maxBannerQueue = 3;
   static const _inactiveBufferTtl = Duration(seconds: 3);
-  static const _iosPromptPrefKey = 'ios_notify_first_turn_prompted';
 
   final Map<HostRef, (HostConnection, HostAlertTracker)> _trackers = {};
   final List<ChatAlert> _bannerQueue = [];
   final List<({ChatAlert alert, DateTime at})> _inactiveTerminal = [];
   Object _lifetime = Object();
   _PhoneAlertPrompt? _phonePrompt;
-  bool _iosPromptChecked = false;
 
   /// False while [build] runs (listeners fire immediately, before there is a
   /// state to read or replace).
@@ -655,24 +653,6 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
         fullText: fullText,
       ),
     );
-  }
-
-  void _maybePromptIosNotificationPermission() {
-    if (_iosPromptChecked || ref.read(operatingSystemProvider) != 'ios' || !ref.read(notifyPrefsProvider).enabled) {
-      return;
-    }
-    _iosPromptChecked = true;
-    unawaited(() async {
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        if (prefs.getBool(_iosPromptPrefKey) == true) return;
-        final system = await _channel.status();
-        if (!ref.mounted || !system.native || system.enabled) return;
-        await prefs.setBool(_iosPromptPrefKey, true);
-        await _channel.requestPermission();
-        if (ref.mounted) ref.invalidate(notifySystemStatusProvider);
-      } catch (_) {}
-    }());
   }
 
   void _onAlert(ChatAlert alert, {bool ownerWaited = false}) {

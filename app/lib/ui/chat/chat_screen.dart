@@ -92,7 +92,6 @@ import '../plugins/native/native_taps.dart'
     show
         NativeAttachmentComposerHost,
         NativeBackendComposerHost,
-        NativeComposerHost,
         NativeComposerScope,
         runNativeAction;
 import '../plugins/seats/plugin_overlay_layer.dart';

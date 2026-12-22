@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../desktop/platform.dart';
-import '../../../desktop/ui/desktop_bits.dart';
-import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/drawer_view_state.dart';
 import '../../../state/session_attention_state.dart';
@@ -49,7 +47,6 @@ class DrawerFilterBar extends ConsumerWidget {
       _ => f.label,
     };
     final theme = Theme.of(context);
-    final spacing = desktop ? desktopGap : gap;
     // On the drawer's glass the chips' opaque canvas would hide their faint
     // fill (the capsule clears it only in dark mode).
     return Theme(
