@@ -22303,6 +22303,146 @@ class L10nEn extends L10n {
   String get phoneIosNeedsSetup => 'Runner not ready. Verify the local engine and developer setup.';
 
   @override
+  String get phoneChrootEngine => 'Root chroot launch';
+
+  @override
+  String get phoneChrootHint =>
+      'Experimental and off by default; applies on the next start. Mutually exclusive with direct launch and tawcroot. Requires Root (su): runs the existing Ubuntu rootfs with kernel chroot inside a private mount namespace and drops back to the app’s own UID/GID so all data and file ownership stay intact for switching back anytime. Falls back to compatible launch automatically on failure.';
+
+  @override
+  String get phoneChrootFailedHint =>
+      'Root chroot didn’t start on this phone (Root permission may be denied or unsupported), so compatible launch is used. Stop the engine and turn this on to try again.';
+
+  @override
+  String get phoneChrootUnavailable =>
+      'Required system chroot/unshare tools are missing, or the current runtime lacks setpriv.';
+
+  @override
+  String get phoneLaunchChroot => 'Root chroot';
+
+  @override
+  String get phoneChrootLaunchFailed => 'Root chroot failed to start';
+
+  @override
+  String get phoneChrootUnsupported =>
+      'This start’s settings aren’t supported by chroot yet, compatible launch for now';
+
+  @override
+  String get phoneDroidspacesEngine => 'Droidspaces container launch';
+
+  @override
+  String get phoneDroidspacesHint =>
+      'Requires Root (su) and a running Droidspaces container; mutually exclusive with Direct, tawcroot, and Root chroot. Deploys DSH into an isolated prefix without touching container Node/pnpm; --net=host is recommended. Falls back automatically on failure.';
+
+  @override
+  String get phoneDroidspacesFailedHint =>
+      'Droidspaces failed to start (check Root access and container status), so compatible launch is used. Stop the engine and turn this on to try again.';
+
+  @override
+  String get phoneDroidspacesUnavailable =>
+      'Droidspaces container launch isn’t available with this device or configuration.';
+
+  @override
+  String get phoneDroidspacesNotRunning => 'Target Droidspaces container isn’t running, compatible launch for now';
+
+  @override
+  String get phoneLaunchDroidspaces => 'Droidspaces container';
+
+  @override
+  String get phoneDroidspacesLaunchFailed => 'Droidspaces failed to start';
+
+  @override
+  String get phoneDroidspacesUnsupported =>
+      'Current Droidspaces settings aren’t supported yet, compatible launch for now';
+
+  @override
+  String get phoneDroidspacesSectionTitle => 'Droidspaces native container';
+
+  @override
+  String get phoneDroidspacesContainerConfig => 'Container settings';
+
+  @override
+  String get phoneDroidspacesProbe => 'Probe running containers';
+
+  @override
+  String get phoneDroidspacesProbing => 'Probing containers…';
+
+  @override
+  String get phoneDroidspacesHostNetOk => 'Host network active (--net=host)';
+
+  @override
+  String get phoneDroidspacesHostNetWarn => 'Non-host network: --net=host is recommended for Phone Control MCP';
+
+  @override
+  String get phoneDroidspacesEngineReady => 'Isolated engine deployed in container';
+
+  @override
+  String get phoneDroidspacesEnginePending =>
+      'Isolated engine will deploy on first start (won’t overwrite container Node/pnpm)';
+
+  @override
+  String get phoneDroidspacesConfigSaved => 'Saved Droidspaces container settings';
+
+  @override
+  String get phoneDroidspacesConfigFailed =>
+      'Could not save Droidspaces settings; check values and stop the engine first';
+
+  @override
+  String get phoneDroidspacesFieldContainer => 'Container name';
+
+  @override
+  String get phoneDroidspacesFieldUser => 'Container user (empty for root)';
+
+  @override
+  String get phoneDroidspacesFieldBinary => 'droidspaces binary path';
+
+  @override
+  String get phoneDroidspacesFieldWorkdir => 'Container working directory';
+
+  @override
+  String get phoneLaunchMethods => 'Launch methods';
+
+  @override
+  String get phoneDroidspacesOnlyBadge => 'Droidspaces only';
+
+  @override
+  String get phoneDroidspacesEngineMissingSlim => 'No DSH engine in container; tap “Import container engine” below';
+
+  @override
+  String get phoneDroidspacesImportEngine => 'Import container engine';
+
+  @override
+  String get phoneDroidspacesImportEngineHint => 'Install or upgrade container DSH from a .tar.xz / .tar.gz archive';
+
+  @override
+  String get phoneDroidspacesImportFieldPath => 'Archive path (host or container path)';
+
+  @override
+  String get phoneDroidspacesImportRunning => 'Importing container engine…';
+
+  @override
+  String get phoneDroidspacesImportSuccess => 'Container engine imported and activated';
+
+  @override
+  String get phoneDroidspacesImportFailed => 'Engine import failed; check container status and path';
+
+  @override
+  String get phoneDroidspacesClearLegacyTitle => 'Clear legacy bundled cache';
+
+  @override
+  String phoneDroidspacesClearLegacyHint(int mb) {
+    return 'Frees ~$mb MB (legacy read-only files only; container data stays intact)';
+  }
+
+  @override
+  String get phoneDroidspacesClearLegacyConfirm => 'Removes only legacy read-only files; container data stays intact.';
+
+  @override
+  String phoneDroidspacesClearLegacyDone(int mb) {
+    return 'Cleared legacy bundled cache (~$mb MB freed)';
+  }
+
+  @override
   String get phoneTaskResultReady => 'Task complete · View result';
 
   @override
@@ -30787,6 +30927,132 @@ class L10nEn extends L10n {
 
   @override
   String get speechInsecure => 'Service URL isn\'t HTTPS—won\'t send your key.';
+
+  @override
+  String get speechOutputSource => 'Voice';
+
+  @override
+  String get speechOutputSystem => 'The phone\'s own';
+
+  @override
+  String get speechOutputSystemHint => 'System text-to-speech, works offline';
+
+  @override
+  String get speechOutputOpenai => 'OpenAI-compatible API';
+
+  @override
+  String get speechOutputOpenaiHint =>
+      'Works with OpenAI, SiliconFlow, and self-hosted GPT-SoVITS, CosyVoice, or edge-tts';
+
+  @override
+  String get speechOutputCustom => 'Custom HTTP';
+
+  @override
+  String get speechOutputCustomHint => 'Anything else: describe the request and the reply';
+
+  @override
+  String get speechOutputApi => 'API';
+
+  @override
+  String get speechOutputBase => 'Address';
+
+  @override
+  String get speechOutputBaseHelper => 'Up to /v1; the app adds /audio/speech';
+
+  @override
+  String get speechOutputKeyHelper => 'Kept in this phone\'s secure storage';
+
+  @override
+  String get speechOutputModel => 'Model';
+
+  @override
+  String get speechOutputVoice => 'Voice';
+
+  @override
+  String get speechOutputVoiceHelper => 'The service\'s voice name, like alloy, or a speaker on your own server';
+
+  @override
+  String get speechOutputRequest => 'Request';
+
+  @override
+  String get speechOutputUrl => 'Request URL';
+
+  @override
+  String get speechOutputUrlHelper => '{text} works in the URL too';
+
+  @override
+  String get speechOutputMethod => 'Method';
+
+  @override
+  String get speechOutputHeaders => 'Headers';
+
+  @override
+  String get speechOutputHeadersHelper => 'One per line; kept in secure storage';
+
+  @override
+  String get speechOutputBody => 'Body';
+
+  @override
+  String get speechOutputBodyHelper => '{text} is replaced by the text to read aloud.';
+
+  @override
+  String get speechOutputField => 'Audio field';
+
+  @override
+  String get speechOutputFieldHelper =>
+      'For JSON replies, enter the audio field path (e.g. data.audio, base64 or URL); leave blank for raw audio';
+
+  @override
+  String get speechOutputPrivacy => 'The text to read aloud is sent to the voice service you select.';
+
+  @override
+  String get speechOutputPreview => 'Preview';
+
+  @override
+  String get speechOutputPreviewing => 'Requesting…';
+
+  @override
+  String get speechOutputPreviewOk => 'Voice preview completed.';
+
+  @override
+  String speechOutputPreviewFailed(String reason) {
+    return 'Didn\'t work: $reason';
+  }
+
+  @override
+  String get speechOutputNotSetUp => 'Fill in the address above first.';
+
+  @override
+  String get speechOutputUnavailable => 'No Chinese voice installed. Add one under Text-to-speech in system settings.';
+
+  @override
+  String get speechOutputPreset => 'Popular services';
+
+  @override
+  String get speechOutputPresetHint => 'Xiaomi MiMo, OpenAI, SiliconFlow, Alibaba Model Studio: just add a key';
+
+  @override
+  String get speechOutputService => 'Service';
+
+  @override
+  String speechOutputKeyWhere(String site) {
+    return 'Get one at $site; kept in this phone\'s secure storage';
+  }
+
+  @override
+  String get speechOutputVoiceCustomHelper => 'Pick one, or type a voice ID the service gave you';
+
+  @override
+  String get speechOutputStyle => 'Speaking style';
+
+  @override
+  String get speechOutputStyleHelper => 'Describe the reading style, or leave it blank to use the service default.';
+
+  @override
+  String get speechOutputFemale => 'female';
+
+  @override
+  String get speechOutputMale => 'male';
 
   @override
   String starPromptTitle(int hours) {
@@ -40894,199 +41160,4 @@ class L10nEn extends L10n {
   @override
   String get workspaceRecoveryFailed =>
       'Operation didn’t finish. Check engine status and logs; this page reflects the active mode.';
-
-  @override
-  String get phoneChrootEngine => 'Root chroot launch';
-  @override
-  String get phoneChrootHint =>
-      'Experimental and off by default; applies on the next start. Mutually exclusive with direct launch and tawcroot. Requires Root (su): runs the existing Ubuntu rootfs with kernel chroot inside a private mount namespace and drops back to the app’s own UID/GID so all data and file ownership stay intact for switching back anytime. Falls back to compatible launch automatically on failure.';
-  @override
-  String get phoneChrootFailedHint =>
-      'Root chroot didn’t start on this phone (Root permission may be denied or unsupported), so compatible launch is used. Stop the engine and turn this on to try again.';
-  @override
-  String get phoneChrootUnavailable =>
-      'Required system chroot/unshare tools are missing, or the current runtime lacks setpriv.';
-  @override
-  String get phoneLaunchChroot => 'Root chroot';
-  @override
-  String get phoneChrootLaunchFailed => 'Root chroot failed to start';
-  @override
-  String get phoneChrootUnsupported =>
-      'This start’s settings aren’t supported by chroot yet, compatible launch for now';
-  @override
-  String get phoneDroidspacesEngine => 'Droidspaces container launch';
-  @override
-  String get phoneDroidspacesHint =>
-      'Requires Root (su) and a running Droidspaces container; mutually exclusive with Direct, tawcroot, and Root chroot. Deploys DSH into an isolated prefix without touching container Node/pnpm; --net=host is recommended. Falls back automatically on failure.';
-  @override
-  String get phoneDroidspacesFailedHint =>
-      'Droidspaces failed to start (check Root access and container status), so compatible launch is used. Stop the engine and turn this on to try again.';
-  @override
-  String get phoneDroidspacesUnavailable =>
-      'Droidspaces container launch isn’t available with this device or configuration.';
-  @override
-  String get phoneDroidspacesNotRunning => 'Target Droidspaces container isn’t running, compatible launch for now';
-  @override
-  String get phoneLaunchDroidspaces => 'Droidspaces container';
-  @override
-  String get phoneDroidspacesLaunchFailed => 'Droidspaces failed to start';
-  @override
-  String get phoneDroidspacesUnsupported =>
-      'Current Droidspaces settings aren’t supported yet, compatible launch for now';
-  @override
-  String get phoneDroidspacesSectionTitle => 'Droidspaces native container';
-  @override
-  String get phoneDroidspacesContainerConfig => 'Container settings';
-  @override
-  String get phoneDroidspacesProbe => 'Probe running containers';
-  @override
-  String get phoneDroidspacesProbing => 'Probing containers…';
-  @override
-  String get phoneDroidspacesHostNetOk => 'Host network active (--net=host)';
-  @override
-  String get phoneDroidspacesHostNetWarn => 'Non-host network: --net=host is recommended for Phone Control MCP';
-  @override
-  String get phoneDroidspacesEngineReady => 'Isolated engine deployed in container';
-  @override
-  String get phoneDroidspacesEnginePending =>
-      'Isolated engine will deploy on first start (won’t overwrite container Node/pnpm)';
-  @override
-  String get phoneDroidspacesConfigSaved => 'Saved Droidspaces container settings';
-  @override
-  String get phoneDroidspacesConfigFailed =>
-      'Could not save Droidspaces settings; check values and stop the engine first';
-  @override
-  String get phoneDroidspacesFieldContainer => 'Container name';
-  @override
-  String get phoneDroidspacesFieldUser => 'Container user (empty for root)';
-  @override
-  String get phoneDroidspacesFieldBinary => 'droidspaces binary path';
-  @override
-  String get phoneDroidspacesFieldWorkdir => 'Container working directory';
-  @override
-  String get phoneLaunchMethods => 'Launch methods';
-  @override
-  String get phoneDroidspacesOnlyBadge => 'Droidspaces only';
-  @override
-  String get phoneDroidspacesEngineMissingSlim => 'No DSH engine in container; tap “Import container engine” below';
-  @override
-  String get phoneDroidspacesImportEngine => 'Import container engine';
-  @override
-  String get phoneDroidspacesImportEngineHint => 'Install or upgrade container DSH from a .tar.xz / .tar.gz archive';
-  @override
-  String get phoneDroidspacesImportFieldPath => 'Archive path (host or container path)';
-  @override
-  String get phoneDroidspacesImportRunning => 'Importing container engine…';
-  @override
-  String get phoneDroidspacesImportSuccess => 'Container engine imported and activated';
-  @override
-  String get phoneDroidspacesImportFailed => 'Engine import failed; check container status and path';
-  @override
-  String get phoneDroidspacesClearLegacyTitle => 'Clear legacy bundled cache';
-  @override
-  String phoneDroidspacesClearLegacyHint(int mb) {
-    return 'Frees ~$mb MB (legacy read-only files only; container data stays intact)';
-  }
-  @override
-  String get phoneDroidspacesClearLegacyConfirm => 'Removes only legacy read-only files; container data stays intact.';
-  @override
-  String phoneDroidspacesClearLegacyDone(int mb) {
-    return 'Cleared legacy bundled cache (~$mb MB freed)';
-  }
-  @override
-  String get remoteRelaySwitchWarning =>
-      'DSH Remote connects to one host at a time. Switching disconnects the previous host.';
-  @override
-  String get remoteSwitchWarning => 'Connects to one host at a time. Switching disconnects the previous host.';
-  @override
-  String get remotePairEntryHint =>
-      'Scan the QR code in your computer’s Remote plugin. No Remote account needed (sign in to DeepSeek first).';
-  @override
-  String get remotePairAddComputer => 'Add a computer by scanning';
-  @override
-  String get speechOutputSource => 'Voice';
-  @override
-  String get speechOutputSystem => 'The phone\'s own';
-  @override
-  String get speechOutputSystemHint => 'System text-to-speech, works offline';
-  @override
-  String get speechOutputOpenai => 'OpenAI-compatible API';
-  @override
-  String get speechOutputOpenaiHint =>
-      'Works with OpenAI, SiliconFlow, and self-hosted GPT-SoVITS, CosyVoice, or edge-tts';
-  @override
-  String get speechOutputCustom => 'Custom HTTP';
-  @override
-  String get speechOutputCustomHint => 'Anything else: describe the request and the reply';
-  @override
-  String get speechOutputApi => 'API';
-  @override
-  String get speechOutputBase => 'Address';
-  @override
-  String get speechOutputBaseHelper => 'Up to /v1; the app adds /audio/speech';
-  @override
-  String get speechOutputKeyHelper => 'Kept in this phone\'s secure storage';
-  @override
-  String get speechOutputModel => 'Model';
-  @override
-  String get speechOutputVoice => 'Voice';
-  @override
-  String get speechOutputVoiceHelper => 'The service\'s voice name, like alloy, or a speaker on your own server';
-  @override
-  String get speechOutputRequest => 'Request';
-  @override
-  String get speechOutputUrl => 'Request URL';
-  @override
-  String get speechOutputUrlHelper => '{text} works in the URL too';
-  @override
-  String get speechOutputMethod => 'Method';
-  @override
-  String get speechOutputHeaders => 'Headers';
-  @override
-  String get speechOutputHeadersHelper => 'One per line; kept in secure storage';
-  @override
-  String get speechOutputBody => 'Body';
-  @override
-  String get speechOutputBodyHelper => '{text} is replaced by the text to read aloud.';
-  @override
-  String get speechOutputField => 'Audio field';
-  @override
-  String get speechOutputFieldHelper =>
-      'For JSON replies, enter the audio field path (e.g. data.audio, base64 or URL); leave blank for raw audio';
-  @override
-  String get speechOutputPrivacy => 'The text to read aloud is sent to the voice service you select.';
-  @override
-  String get speechOutputPreview => 'Preview';
-  @override
-  String get speechOutputPreviewing => 'Requesting…';
-  @override
-  String get speechOutputPreviewOk => 'Voice preview completed.';
-  @override
-  String speechOutputPreviewFailed(String reason) {
-    return 'Didn\'t work: $reason';
-  }
-  @override
-  String get speechOutputNotSetUp => 'Fill in the address above first.';
-  @override
-  String get speechOutputUnavailable => 'No Chinese voice installed. Add one under Text-to-speech in system settings.';
-  @override
-  String get speechOutputPreset => 'Popular services';
-  @override
-  String get speechOutputPresetHint => 'Xiaomi MiMo, OpenAI, SiliconFlow, Alibaba Model Studio: just add a key';
-  @override
-  String get speechOutputService => 'Service';
-  @override
-  String speechOutputKeyWhere(String site) {
-    return 'Get one at $site; kept in this phone\'s secure storage';
-  }
-  @override
-  String get speechOutputVoiceCustomHelper => 'Pick one, or type a voice ID the service gave you';
-  @override
-  String get speechOutputStyle => 'Speaking style';
-  @override
-  String get speechOutputStyleHelper => 'Describe the reading style, or leave it blank to use the service default.';
-  @override
-  String get speechOutputFemale => 'female';
-  @override
-  String get speechOutputMale => 'male';
 }

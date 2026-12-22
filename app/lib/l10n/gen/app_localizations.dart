@@ -90,10 +90,7 @@ abstract class L10n {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('zh'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('zh')];
 
   /// No description provided for @a11yRestoreTitle.
   ///
@@ -39165,6 +39162,258 @@ abstract class L10n {
   /// **'运行器未就绪，请检查本机引擎和开发者环境配置。'**
   String get phoneIosNeedsSetup;
 
+  /// No description provided for @phoneChrootEngine.
+  ///
+  /// In zh, this message translates to:
+  /// **'Root chroot 启动'**
+  String get phoneChrootEngine;
+
+  /// No description provided for @phoneChrootHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'实验功能，默认关闭，下次启动生效，与「直接启动」「tawcroot」互斥。需已授权 Root（su）：在私有挂载命名空间内用内核 chroot 运行现有 Ubuntu，并以 App 原有身份降权运行，保留全部数据与文件权限，随时可切回原模式。启动失败会自动回退兼容启动。'**
+  String get phoneChrootHint;
+
+  /// No description provided for @phoneChrootFailedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台手机上 Root chroot 没有启动成功（可能是未授 Root 权限或内核限制），已改用兼容启动。停止引擎后打开可再试一次。'**
+  String get phoneChrootFailedHint;
+
+  /// No description provided for @phoneChrootUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'缺少系统 chroot/unshare 工具，或当前运行环境不含 setpriv。'**
+  String get phoneChrootUnavailable;
+
+  /// No description provided for @phoneLaunchChroot.
+  ///
+  /// In zh, this message translates to:
+  /// **'Root chroot'**
+  String get phoneLaunchChroot;
+
+  /// No description provided for @phoneChrootLaunchFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'Root chroot 未启动成功'**
+  String get phoneChrootLaunchFailed;
+
+  /// No description provided for @phoneChrootUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'这次的启动参数 chroot 还不支持，暂用兼容启动'**
+  String get phoneChrootUnsupported;
+
+  /// No description provided for @phoneDroidspacesEngine.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces 容器启动'**
+  String get phoneDroidspacesEngine;
+
+  /// No description provided for @phoneDroidspacesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'需已授权 Root（su）并运行 Droidspaces 容器，与「直接启动」「tawcroot」「Root chroot」互斥。将 DSH 引擎隔离部署到容器独立目录，不覆盖容器原有 Node/pnpm；推荐容器开启 --net=host。启动失败会自动回退兼容启动。'**
+  String get phoneDroidspacesHint;
+
+  /// No description provided for @phoneDroidspacesFailedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台手机上 Droidspaces 没有启动成功（请确认已授 Root 且目标容器正在运行），已改用兼容启动。停止引擎后打开可再试一次。'**
+  String get phoneDroidspacesFailedHint;
+
+  /// No description provided for @phoneDroidspacesUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前设备或配置不支持 Droidspaces 容器启动。'**
+  String get phoneDroidspacesUnavailable;
+
+  /// No description provided for @phoneDroidspacesNotRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标 Droidspaces 容器未运行，暂用兼容启动'**
+  String get phoneDroidspacesNotRunning;
+
+  /// No description provided for @phoneLaunchDroidspaces.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces 容器'**
+  String get phoneLaunchDroidspaces;
+
+  /// No description provided for @phoneDroidspacesLaunchFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces 未启动成功'**
+  String get phoneDroidspacesLaunchFailed;
+
+  /// No description provided for @phoneDroidspacesUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 Droidspaces 配置暂不支持，暂用兼容启动'**
+  String get phoneDroidspacesUnsupported;
+
+  /// No description provided for @phoneDroidspacesSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces 原生容器'**
+  String get phoneDroidspacesSectionTitle;
+
+  /// No description provided for @phoneDroidspacesContainerConfig.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器配置'**
+  String get phoneDroidspacesContainerConfig;
+
+  /// No description provided for @phoneDroidspacesProbe.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测运行中的容器'**
+  String get phoneDroidspacesProbe;
+
+  /// No description provided for @phoneDroidspacesProbing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检测容器…'**
+  String get phoneDroidspacesProbing;
+
+  /// No description provided for @phoneDroidspacesHostNetOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'Host 网络已直通（--net=host）'**
+  String get phoneDroidspacesHostNetOk;
+
+  /// No description provided for @phoneDroidspacesHostNetWarn.
+  ///
+  /// In zh, this message translates to:
+  /// **'非 Host 网络：推荐开启 --net=host 以直通手机操控 MCP'**
+  String get phoneDroidspacesHostNetWarn;
+
+  /// No description provided for @phoneDroidspacesEngineReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器内隔离引擎已就绪'**
+  String get phoneDroidspacesEngineReady;
+
+  /// No description provided for @phoneDroidspacesEnginePending.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次启动将自动部署隔离引擎（不覆盖容器原有 Node/pnpm）'**
+  String get phoneDroidspacesEnginePending;
+
+  /// No description provided for @phoneDroidspacesConfigSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存 Droidspaces 容器配置'**
+  String get phoneDroidspacesConfigSaved;
+
+  /// No description provided for @phoneDroidspacesConfigFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能保存 Droidspaces 配置，请检查参数并确保引擎已停止'**
+  String get phoneDroidspacesConfigFailed;
+
+  /// No description provided for @phoneDroidspacesFieldContainer.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器名称'**
+  String get phoneDroidspacesFieldContainer;
+
+  /// No description provided for @phoneDroidspacesFieldUser.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器用户（留空为 root）'**
+  String get phoneDroidspacesFieldUser;
+
+  /// No description provided for @phoneDroidspacesFieldBinary.
+  ///
+  /// In zh, this message translates to:
+  /// **'droidspaces 路径'**
+  String get phoneDroidspacesFieldBinary;
+
+  /// No description provided for @phoneDroidspacesFieldWorkdir.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器内工作目录'**
+  String get phoneDroidspacesFieldWorkdir;
+
+  /// No description provided for @phoneLaunchMethods.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动方式'**
+  String get phoneLaunchMethods;
+
+  /// No description provided for @phoneDroidspacesOnlyBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'Droidspaces 纯容器'**
+  String get phoneDroidspacesOnlyBadge;
+
+  /// No description provided for @phoneDroidspacesEngineMissingSlim.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器内尚未安装 DSH 引擎，请点击下方「导入容器引擎包」'**
+  String get phoneDroidspacesEngineMissingSlim;
+
+  /// No description provided for @phoneDroidspacesImportEngine.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入容器引擎包'**
+  String get phoneDroidspacesImportEngine;
+
+  /// No description provided for @phoneDroidspacesImportEngineHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'从本地 .tar.xz / .tar.gz 引擎包安装或升级容器内 DSH'**
+  String get phoneDroidspacesImportEngineHint;
+
+  /// No description provided for @phoneDroidspacesImportFieldPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'引擎包路径（宿主机或容器内路径）'**
+  String get phoneDroidspacesImportFieldPath;
+
+  /// No description provided for @phoneDroidspacesImportRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在导入容器引擎包…'**
+  String get phoneDroidspacesImportRunning;
+
+  /// No description provided for @phoneDroidspacesImportSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入并切换至新容器引擎'**
+  String get phoneDroidspacesImportSuccess;
+
+  /// No description provided for @phoneDroidspacesImportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入容器引擎失败，请检查容器状态和文件路径'**
+  String get phoneDroidspacesImportFailed;
+
+  /// No description provided for @phoneDroidspacesClearLegacyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理旧版内置容器缓存'**
+  String get phoneDroidspacesClearLegacyTitle;
+
+  /// No description provided for @phoneDroidspacesClearLegacyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'可释放约 {mb} MB（仅删旧版只读系统与引擎，不影响容器数据）'**
+  String phoneDroidspacesClearLegacyHint(int mb);
+
+  /// No description provided for @phoneDroidspacesClearLegacyConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅删除旧版内置容器的只读系统文件，不会触碰 Droidspaces 容器内的数据。是否继续？'**
+  String get phoneDroidspacesClearLegacyConfirm;
+
+  /// No description provided for @phoneDroidspacesClearLegacyDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已清理旧版内置容器缓存，释放约 {mb} MB'**
+  String phoneDroidspacesClearLegacyDone(int mb);
+
   /// No description provided for @phoneTaskResultReady.
   ///
   /// In zh, this message translates to:
@@ -53672,6 +53921,246 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'服务地址非 HTTPS，为防泄露不会发送 Key。'**
   String get speechInsecure;
+
+  /// No description provided for @speechOutputSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'声音来源'**
+  String get speechOutputSource;
+
+  /// No description provided for @speechOutputSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机自带'**
+  String get speechOutputSystem;
+
+  /// No description provided for @speechOutputSystemHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统的文字转语音，不联网也能用'**
+  String get speechOutputSystemHint;
+
+  /// No description provided for @speechOutputOpenai.
+  ///
+  /// In zh, this message translates to:
+  /// **'OpenAI 兼容接口'**
+  String get speechOutputOpenai;
+
+  /// No description provided for @speechOutputOpenaiHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持 OpenAI、硅基流动及常见自建服务（GPT-SoVITS、CosyVoice、edge-tts）'**
+  String get speechOutputOpenaiHint;
+
+  /// No description provided for @speechOutputCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义 HTTP'**
+  String get speechOutputCustom;
+
+  /// No description provided for @speechOutputCustomHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'别的接口：自己填请求和返回的格式'**
+  String get speechOutputCustomHint;
+
+  /// No description provided for @speechOutputApi.
+  ///
+  /// In zh, this message translates to:
+  /// **'接口'**
+  String get speechOutputApi;
+
+  /// No description provided for @speechOutputBase.
+  ///
+  /// In zh, this message translates to:
+  /// **'地址'**
+  String get speechOutputBase;
+
+  /// No description provided for @speechOutputBaseHelper.
+  ///
+  /// In zh, this message translates to:
+  /// **'填到 /v1 为止，App 会接上 /audio/speech'**
+  String get speechOutputBaseHelper;
+
+  /// No description provided for @speechOutputKeyHelper.
+  ///
+  /// In zh, this message translates to:
+  /// **'存在这台手机的安全存储里'**
+  String get speechOutputKeyHelper;
+
+  /// No description provided for @speechOutputModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型'**
+  String get speechOutputModel;
+
+  /// No description provided for @speechOutputVoice.
+  ///
+  /// In zh, this message translates to:
+  /// **'音色'**
+  String get speechOutputVoice;
+
+  /// No description provided for @speechOutputVoiceHelper.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务给的音色名，比如 alloy，或你自建服务里的角色名'**
+  String get speechOutputVoiceHelper;
+
+  /// No description provided for @speechOutputRequest.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求'**
+  String get speechOutputRequest;
+
+  /// No description provided for @speechOutputUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求地址'**
+  String get speechOutputUrl;
+
+  /// No description provided for @speechOutputUrlHelper.
+  ///
+  /// In zh, this message translates to:
+  /// **'地址里也可以用 {text}'**
+  String get speechOutputUrlHelper;
+
+  /// No description provided for @speechOutputMethod.
+  ///
+  /// In zh, this message translates to:
+  /// **'方法'**
+  String get speechOutputMethod;
+
+  /// No description provided for @speechOutputHeaders.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求头'**
+  String get speechOutputHeaders;
+
+  /// No description provided for @speechOutputHeadersHelper.
+  ///
+  /// In zh, this message translates to:
+  /// **'每行一个；会存进安全存储'**
+  String get speechOutputHeadersHelper;
+
+  /// No description provided for @speechOutputBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求体'**
+  String get speechOutputBody;
+
+  /// No description provided for @speechOutputBodyHelper.
+  ///
+  /// In zh, this message translates to:
+  /// **'{text} 会替换成待朗读的文字'**
+  String get speechOutputBodyHelper;
+
+  /// No description provided for @speechOutputField.
+  ///
+  /// In zh, this message translates to:
+  /// **'音频字段'**
+  String get speechOutputField;
+
+  /// No description provided for @speechOutputFieldHelper.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回 JSON 时填音频字段路径（如 data.audio，支持 base64 或链接）；直接返回音频流则留空'**
+  String get speechOutputFieldHelper;
+
+  /// No description provided for @speechOutputPrivacy.
+  ///
+  /// In zh, this message translates to:
+  /// **'待朗读的文字会发给你选择的语音服务。'**
+  String get speechOutputPrivacy;
+
+  /// No description provided for @speechOutputPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'试听'**
+  String get speechOutputPreview;
+
+  /// No description provided for @speechOutputPreviewing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在请求…'**
+  String get speechOutputPreviewing;
+
+  /// No description provided for @speechOutputPreviewOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'试听请求已完成。'**
+  String get speechOutputPreviewOk;
+
+  /// No description provided for @speechOutputPreviewFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没成功：{reason}'**
+  String speechOutputPreviewFailed(String reason);
+
+  /// No description provided for @speechOutputNotSetUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'先把上面的地址填好。'**
+  String get speechOutputNotSetUp;
+
+  /// No description provided for @speechOutputUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机里还没装中文语音，去系统设置 ›「文字转语音」装一个就能开。'**
+  String get speechOutputUnavailable;
+
+  /// No description provided for @speechOutputPreset.
+  ///
+  /// In zh, this message translates to:
+  /// **'常用服务'**
+  String get speechOutputPreset;
+
+  /// No description provided for @speechOutputPresetHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'小米 MiMo、OpenAI、硅基流动、阿里云百炼：填个 Key 就能用'**
+  String get speechOutputPresetHint;
+
+  /// No description provided for @speechOutputService.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务'**
+  String get speechOutputService;
+
+  /// No description provided for @speechOutputKeyWhere.
+  ///
+  /// In zh, this message translates to:
+  /// **'在 {site} 申请；存在这台手机的安全存储里'**
+  String speechOutputKeyWhere(String site);
+
+  /// No description provided for @speechOutputVoiceCustomHelper.
+  ///
+  /// In zh, this message translates to:
+  /// **'点一个，或者直接填服务给的音色 ID'**
+  String get speechOutputVoiceCustomHelper;
+
+  /// No description provided for @speechOutputStyle.
+  ///
+  /// In zh, this message translates to:
+  /// **'说话风格'**
+  String get speechOutputStyle;
+
+  /// No description provided for @speechOutputStyleHelper.
+  ///
+  /// In zh, this message translates to:
+  /// **'描述朗读语气；留空使用服务默认音色。'**
+  String get speechOutputStyleHelper;
+
+  /// No description provided for @speechOutputFemale.
+  ///
+  /// In zh, this message translates to:
+  /// **'女声'**
+  String get speechOutputFemale;
+
+  /// No description provided for @speechOutputMale.
+  ///
+  /// In zh, this message translates to:
+  /// **'男声'**
+  String get speechOutputMale;
 
   /// The star prompt's first line. hours is the whole hours of use so far, rounded down; 0 is half an hour (the first ask comes after 30 minutes). The word joiner keeps the ~ on the line of the word before it.
   ///
@@ -70984,523 +71473,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'操作未完成，请查看引擎状态和日志；当前模式以本页为准。'**
   String get workspaceRecoveryFailed;
-
-  /// No description provided for @phoneChrootEngine.
-  ///
-  /// In zh, this message translates to:
-  /// **'Root chroot 启动'**
-  String get phoneChrootEngine;
-
-  /// No description provided for @phoneChrootHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'实验功能，默认关闭，下次启动生效，与「直接启动」「tawcroot」互斥。需已授权 Root（su）：在私有挂载命名空间内用内核 chroot 运行现有 Ubuntu，并以 App 原有身份降权运行，保留全部数据与文件权限，随时可切回原模式。启动失败会自动回退兼容启动。'**
-  String get phoneChrootHint;
-
-  /// No description provided for @phoneChrootFailedHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'这台手机上 Root chroot 没有启动成功（可能是未授 Root 权限或内核限制），已改用兼容启动。停止引擎后打开可再试一次。'**
-  String get phoneChrootFailedHint;
-
-  /// No description provided for @phoneChrootUnavailable.
-  ///
-  /// In zh, this message translates to:
-  /// **'缺少系统 chroot/unshare 工具，或当前运行环境不含 setpriv。'**
-  String get phoneChrootUnavailable;
-
-  /// No description provided for @phoneLaunchChroot.
-  ///
-  /// In zh, this message translates to:
-  /// **'Root chroot'**
-  String get phoneLaunchChroot;
-
-  /// No description provided for @phoneChrootLaunchFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'Root chroot 未启动成功'**
-  String get phoneChrootLaunchFailed;
-
-  /// No description provided for @phoneChrootUnsupported.
-  ///
-  /// In zh, this message translates to:
-  /// **'这次的启动参数 chroot 还不支持，暂用兼容启动'**
-  String get phoneChrootUnsupported;
-
-  /// No description provided for @phoneDroidspacesEngine.
-  ///
-  /// In zh, this message translates to:
-  /// **'Droidspaces 容器启动'**
-  String get phoneDroidspacesEngine;
-
-  /// No description provided for @phoneDroidspacesHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'需已授权 Root（su）并运行 Droidspaces 容器，与「直接启动」「tawcroot」「Root chroot」互斥。将 DSH 引擎隔离部署到容器独立目录，不覆盖容器原有 Node/pnpm；推荐容器开启 --net=host。启动失败会自动回退兼容启动。'**
-  String get phoneDroidspacesHint;
-
-  /// No description provided for @phoneDroidspacesFailedHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'这台手机上 Droidspaces 没有启动成功（请确认已授 Root 且目标容器正在运行），已改用兼容启动。停止引擎后打开可再试一次。'**
-  String get phoneDroidspacesFailedHint;
-
-  /// No description provided for @phoneDroidspacesUnavailable.
-  ///
-  /// In zh, this message translates to:
-  /// **'当前设备或配置不支持 Droidspaces 容器启动。'**
-  String get phoneDroidspacesUnavailable;
-
-  /// No description provided for @phoneDroidspacesNotRunning.
-  ///
-  /// In zh, this message translates to:
-  /// **'目标 Droidspaces 容器未运行，暂用兼容启动'**
-  String get phoneDroidspacesNotRunning;
-
-  /// No description provided for @phoneLaunchDroidspaces.
-  ///
-  /// In zh, this message translates to:
-  /// **'Droidspaces 容器'**
-  String get phoneLaunchDroidspaces;
-
-  /// No description provided for @phoneDroidspacesLaunchFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'Droidspaces 未启动成功'**
-  String get phoneDroidspacesLaunchFailed;
-
-  /// No description provided for @phoneDroidspacesUnsupported.
-  ///
-  /// In zh, this message translates to:
-  /// **'当前 Droidspaces 配置暂不支持，暂用兼容启动'**
-  String get phoneDroidspacesUnsupported;
-
-  /// No description provided for @phoneDroidspacesSectionTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'Droidspaces 原生容器'**
-  String get phoneDroidspacesSectionTitle;
-
-  /// No description provided for @phoneDroidspacesContainerConfig.
-  ///
-  /// In zh, this message translates to:
-  /// **'容器配置'**
-  String get phoneDroidspacesContainerConfig;
-
-  /// No description provided for @phoneDroidspacesProbe.
-  ///
-  /// In zh, this message translates to:
-  /// **'检测运行中的容器'**
-  String get phoneDroidspacesProbe;
-
-  /// No description provided for @phoneDroidspacesProbing.
-  ///
-  /// In zh, this message translates to:
-  /// **'正在检测容器…'**
-  String get phoneDroidspacesProbing;
-
-  /// No description provided for @phoneDroidspacesHostNetOk.
-  ///
-  /// In zh, this message translates to:
-  /// **'Host 网络已直通（--net=host）'**
-  String get phoneDroidspacesHostNetOk;
-
-  /// No description provided for @phoneDroidspacesHostNetWarn.
-  ///
-  /// In zh, this message translates to:
-  /// **'非 Host 网络：推荐开启 --net=host 以直通手机操控 MCP'**
-  String get phoneDroidspacesHostNetWarn;
-
-  /// No description provided for @phoneDroidspacesEngineReady.
-  ///
-  /// In zh, this message translates to:
-  /// **'容器内隔离引擎已就绪'**
-  String get phoneDroidspacesEngineReady;
-
-  /// No description provided for @phoneDroidspacesEnginePending.
-  ///
-  /// In zh, this message translates to:
-  /// **'首次启动将自动部署隔离引擎（不覆盖容器原有 Node/pnpm）'**
-  String get phoneDroidspacesEnginePending;
-
-  /// No description provided for @phoneDroidspacesConfigSaved.
-  ///
-  /// In zh, this message translates to:
-  /// **'已保存 Droidspaces 容器配置'**
-  String get phoneDroidspacesConfigSaved;
-
-  /// No description provided for @phoneDroidspacesConfigFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'未能保存 Droidspaces 配置，请检查参数并确保引擎已停止'**
-  String get phoneDroidspacesConfigFailed;
-
-  /// No description provided for @phoneDroidspacesFieldContainer.
-  ///
-  /// In zh, this message translates to:
-  /// **'容器名称'**
-  String get phoneDroidspacesFieldContainer;
-
-  /// No description provided for @phoneDroidspacesFieldUser.
-  ///
-  /// In zh, this message translates to:
-  /// **'容器用户（留空为 root）'**
-  String get phoneDroidspacesFieldUser;
-
-  /// No description provided for @phoneDroidspacesFieldBinary.
-  ///
-  /// In zh, this message translates to:
-  /// **'droidspaces 路径'**
-  String get phoneDroidspacesFieldBinary;
-
-  /// No description provided for @phoneDroidspacesFieldWorkdir.
-  ///
-  /// In zh, this message translates to:
-  /// **'容器内工作目录'**
-  String get phoneDroidspacesFieldWorkdir;
-
-  /// No description provided for @phoneLaunchMethods.
-  ///
-  /// In zh, this message translates to:
-  /// **'启动方式'**
-  String get phoneLaunchMethods;
-
-  /// No description provided for @phoneDroidspacesOnlyBadge.
-  ///
-  /// In zh, this message translates to:
-  /// **'Droidspaces 纯容器'**
-  String get phoneDroidspacesOnlyBadge;
-
-  /// No description provided for @phoneDroidspacesEngineMissingSlim.
-  ///
-  /// In zh, this message translates to:
-  /// **'容器内尚未安装 DSH 引擎，请点击下方「导入容器引擎包」'**
-  String get phoneDroidspacesEngineMissingSlim;
-
-  /// No description provided for @phoneDroidspacesImportEngine.
-  ///
-  /// In zh, this message translates to:
-  /// **'导入容器引擎包'**
-  String get phoneDroidspacesImportEngine;
-
-  /// No description provided for @phoneDroidspacesImportEngineHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'从本地 .tar.xz / .tar.gz 引擎包安装或升级容器内 DSH'**
-  String get phoneDroidspacesImportEngineHint;
-
-  /// No description provided for @phoneDroidspacesImportFieldPath.
-  ///
-  /// In zh, this message translates to:
-  /// **'引擎包路径（宿主机或容器内路径）'**
-  String get phoneDroidspacesImportFieldPath;
-
-  /// No description provided for @phoneDroidspacesImportRunning.
-  ///
-  /// In zh, this message translates to:
-  /// **'正在导入容器引擎包…'**
-  String get phoneDroidspacesImportRunning;
-
-  /// No description provided for @phoneDroidspacesImportSuccess.
-  ///
-  /// In zh, this message translates to:
-  /// **'已导入并切换至新容器引擎'**
-  String get phoneDroidspacesImportSuccess;
-
-  /// No description provided for @phoneDroidspacesImportFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'导入容器引擎失败，请检查容器状态和文件路径'**
-  String get phoneDroidspacesImportFailed;
-
-  /// No description provided for @phoneDroidspacesClearLegacyTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'清理旧版内置容器缓存'**
-  String get phoneDroidspacesClearLegacyTitle;
-
-  /// No description provided for @phoneDroidspacesClearLegacyHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'可释放约 {mb} MB（仅删旧版只读系统与引擎，不影响容器数据）'**
-  String phoneDroidspacesClearLegacyHint(int mb);
-
-  /// No description provided for @phoneDroidspacesClearLegacyConfirm.
-  ///
-  /// In zh, this message translates to:
-  /// **'仅删除旧版内置容器的只读系统文件，不会触碰 Droidspaces 容器内的数据。是否继续？'**
-  String get phoneDroidspacesClearLegacyConfirm;
-
-  /// No description provided for @phoneDroidspacesClearLegacyDone.
-  ///
-  /// In zh, this message translates to:
-  /// **'已清理旧版内置容器缓存，释放约 {mb} MB'**
-  String phoneDroidspacesClearLegacyDone(int mb);
-
-  /// No description provided for @remoteRelaySwitchWarning.
-  ///
-  /// In zh, this message translates to:
-  /// **'DSH Remote 一次只连一台主机，切换会断开上一台'**
-  String get remoteRelaySwitchWarning;
-
-  /// No description provided for @remoteSwitchWarning.
-  ///
-  /// In zh, this message translates to:
-  /// **'一次只连一台主机，切换会断开上一台'**
-  String get remoteSwitchWarning;
-
-  /// No description provided for @remotePairEntryHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'扫电脑上 Remote 插件的二维码，免注册 Remote 账号（需先登录 DeepSeek）'**
-  String get remotePairEntryHint;
-
-  /// No description provided for @remotePairAddComputer.
-  ///
-  /// In zh, this message translates to:
-  /// **'扫码添加电脑'**
-  String get remotePairAddComputer;
-
-  /// No description provided for @speechOutputSource.
-  ///
-  /// In zh, this message translates to:
-  /// **'声音来源'**
-  String get speechOutputSource;
-
-  /// No description provided for @speechOutputSystem.
-  ///
-  /// In zh, this message translates to:
-  /// **'手机自带'**
-  String get speechOutputSystem;
-
-  /// No description provided for @speechOutputSystemHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'系统的文字转语音，不联网也能用'**
-  String get speechOutputSystemHint;
-
-  /// No description provided for @speechOutputOpenai.
-  ///
-  /// In zh, this message translates to:
-  /// **'OpenAI 兼容接口'**
-  String get speechOutputOpenai;
-
-  /// No description provided for @speechOutputOpenaiHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'支持 OpenAI、硅基流动及常见自建服务（GPT-SoVITS、CosyVoice、edge-tts）'**
-  String get speechOutputOpenaiHint;
-
-  /// No description provided for @speechOutputCustom.
-  ///
-  /// In zh, this message translates to:
-  /// **'自定义 HTTP'**
-  String get speechOutputCustom;
-
-  /// No description provided for @speechOutputCustomHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'别的接口：自己填请求和返回的格式'**
-  String get speechOutputCustomHint;
-
-  /// No description provided for @speechOutputApi.
-  ///
-  /// In zh, this message translates to:
-  /// **'接口'**
-  String get speechOutputApi;
-
-  /// No description provided for @speechOutputBase.
-  ///
-  /// In zh, this message translates to:
-  /// **'地址'**
-  String get speechOutputBase;
-
-  /// No description provided for @speechOutputBaseHelper.
-  ///
-  /// In zh, this message translates to:
-  /// **'填到 /v1 为止，App 会接上 /audio/speech'**
-  String get speechOutputBaseHelper;
-
-  /// No description provided for @speechOutputKeyHelper.
-  ///
-  /// In zh, this message translates to:
-  /// **'存在这台手机的安全存储里'**
-  String get speechOutputKeyHelper;
-
-  /// No description provided for @speechOutputModel.
-  ///
-  /// In zh, this message translates to:
-  /// **'模型'**
-  String get speechOutputModel;
-
-  /// No description provided for @speechOutputVoice.
-  ///
-  /// In zh, this message translates to:
-  /// **'音色'**
-  String get speechOutputVoice;
-
-  /// No description provided for @speechOutputVoiceHelper.
-  ///
-  /// In zh, this message translates to:
-  /// **'服务给的音色名，比如 alloy，或你自建服务里的角色名'**
-  String get speechOutputVoiceHelper;
-
-  /// No description provided for @speechOutputRequest.
-  ///
-  /// In zh, this message translates to:
-  /// **'请求'**
-  String get speechOutputRequest;
-
-  /// No description provided for @speechOutputUrl.
-  ///
-  /// In zh, this message translates to:
-  /// **'请求地址'**
-  String get speechOutputUrl;
-
-  /// No description provided for @speechOutputUrlHelper.
-  ///
-  /// In zh, this message translates to:
-  /// **'地址里也可以用 {text}'**
-  String get speechOutputUrlHelper;
-
-  /// No description provided for @speechOutputMethod.
-  ///
-  /// In zh, this message translates to:
-  /// **'方法'**
-  String get speechOutputMethod;
-
-  /// No description provided for @speechOutputHeaders.
-  ///
-  /// In zh, this message translates to:
-  /// **'请求头'**
-  String get speechOutputHeaders;
-
-  /// No description provided for @speechOutputHeadersHelper.
-  ///
-  /// In zh, this message translates to:
-  /// **'每行一个；会存进安全存储'**
-  String get speechOutputHeadersHelper;
-
-  /// No description provided for @speechOutputBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'请求体'**
-  String get speechOutputBody;
-
-  /// No description provided for @speechOutputBodyHelper.
-  ///
-  /// In zh, this message translates to:
-  /// **'{text} 会替换成待朗读的文字'**
-  String get speechOutputBodyHelper;
-
-  /// No description provided for @speechOutputField.
-  ///
-  /// In zh, this message translates to:
-  /// **'音频字段'**
-  String get speechOutputField;
-
-  /// No description provided for @speechOutputFieldHelper.
-  ///
-  /// In zh, this message translates to:
-  /// **'返回 JSON 时填音频字段路径（如 data.audio，支持 base64 或链接）；直接返回音频流则留空'**
-  String get speechOutputFieldHelper;
-
-  /// No description provided for @speechOutputPrivacy.
-  ///
-  /// In zh, this message translates to:
-  /// **'待朗读的文字会发给你选择的语音服务。'**
-  String get speechOutputPrivacy;
-
-  /// No description provided for @speechOutputPreview.
-  ///
-  /// In zh, this message translates to:
-  /// **'试听'**
-  String get speechOutputPreview;
-
-  /// No description provided for @speechOutputPreviewing.
-  ///
-  /// In zh, this message translates to:
-  /// **'正在请求…'**
-  String get speechOutputPreviewing;
-
-  /// No description provided for @speechOutputPreviewOk.
-  ///
-  /// In zh, this message translates to:
-  /// **'试听请求已完成。'**
-  String get speechOutputPreviewOk;
-
-  /// No description provided for @speechOutputPreviewFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'没成功：{reason}'**
-  String speechOutputPreviewFailed(String reason);
-
-  /// No description provided for @speechOutputNotSetUp.
-  ///
-  /// In zh, this message translates to:
-  /// **'先把上面的地址填好。'**
-  String get speechOutputNotSetUp;
-
-  /// No description provided for @speechOutputUnavailable.
-  ///
-  /// In zh, this message translates to:
-  /// **'手机里还没装中文语音，去系统设置 ›「文字转语音」装一个就能开。'**
-  String get speechOutputUnavailable;
-
-  /// No description provided for @speechOutputPreset.
-  ///
-  /// In zh, this message translates to:
-  /// **'常用服务'**
-  String get speechOutputPreset;
-
-  /// No description provided for @speechOutputPresetHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'小米 MiMo、OpenAI、硅基流动、阿里云百炼：填个 Key 就能用'**
-  String get speechOutputPresetHint;
-
-  /// No description provided for @speechOutputService.
-  ///
-  /// In zh, this message translates to:
-  /// **'服务'**
-  String get speechOutputService;
-
-  /// No description provided for @speechOutputKeyWhere.
-  ///
-  /// In zh, this message translates to:
-  /// **'在 {site} 申请；存在这台手机的安全存储里'**
-  String speechOutputKeyWhere(String site);
-
-  /// No description provided for @speechOutputVoiceCustomHelper.
-  ///
-  /// In zh, this message translates to:
-  /// **'点一个，或者直接填服务给的音色 ID'**
-  String get speechOutputVoiceCustomHelper;
-
-  /// No description provided for @speechOutputStyle.
-  ///
-  /// In zh, this message translates to:
-  /// **'说话风格'**
-  String get speechOutputStyle;
-
-  /// No description provided for @speechOutputStyleHelper.
-  ///
-  /// In zh, this message translates to:
-  /// **'描述朗读语气；留空使用服务默认音色。'**
-  String get speechOutputStyleHelper;
-
-  /// No description provided for @speechOutputFemale.
-  ///
-  /// In zh, this message translates to:
-  /// **'女声'**
-  String get speechOutputFemale;
-
-  /// No description provided for @speechOutputMale.
-  ///
-  /// In zh, this message translates to:
-  /// **'男声'**
-  String get speechOutputMale;
-
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
