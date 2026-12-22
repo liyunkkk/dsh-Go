@@ -34,7 +34,7 @@ class AndroidShellController internal constructor(
     @Volatile private var readyLink: ShellLink? = null
     private val adb = ShellAdbBackend(this.context, onChanged)
     private val shizuku = ShellShizukuBackend(this.context, onChanged)
-    private val root = ShellRootBackend(this.context, onChanged)
+    private val root = ShellRootBackend(this.context, { runCatching { rootUnlocked() }.getOrDefault(false) }, onChanged)
 
     private class Lease(val ownerId: Long, val generation: Long, val backend: String) {
         val id = UUID.randomUUID().toString()
