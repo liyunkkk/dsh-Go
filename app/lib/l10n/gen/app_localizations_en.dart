@@ -1776,6 +1776,12 @@ class L10nEn extends L10n {
   String get activityTipPetDrag => 'Drag the pet, or hold to swap it';
 
   @override
+  String get activityTipCompanionPat => 'Pat your companion (zero tokens)';
+
+  @override
+  String get activityTipTavern => 'Import character cards in Tavern';
+
+  @override
   String get activityTipWorkshop => 'Grab themes & pets in Workshop';
 
   @override
@@ -1810,6 +1816,2326 @@ class L10nEn extends L10n {
 
   @override
   String get activityTipOhosLinux => 'Enable Linux in Settings for CLI';
+
+  @override
+  String get activityTipOhosWidget => 'Pin Companion card to home screen';
+
+  @override
+  String get agentApiKeyUseAccount => 'Sign in with an account';
+
+  @override
+  String get agentApiKeyAccountSignedIn => 'Signed in';
+
+  @override
+  String get agentApiKeyAccountBrowser => 'Sign in to ChatGPT in a browser';
+
+  @override
+  String get agentApiKeyUse => 'Use an API key';
+
+  @override
+  String get agentApiKeyClaudeHint => 'Anthropic, or a compatible provider such as DeepSeek, Kimi or Zhipu';
+
+  @override
+  String get agentApiKeyCodexHint => 'OpenAI, or a service compatible with the Responses API';
+
+  @override
+  String get agentApiKeyUseGemini => 'Use a Gemini API key';
+
+  @override
+  String get agentApiKeyGeminiHint => 'A key created in Google AI Studio';
+
+  @override
+  String get agentApiKeyGeminiHelper => 'Created in Google AI Studio; kept only on the host and not shown again';
+
+  @override
+  String get agentApiKeyNewChatsOnly => 'Changes apply to new chats; chats already open keep theirs.';
+
+  @override
+  String agentApiKeySwitched(String name) {
+    return 'New chats will use the $name API key';
+  }
+
+  @override
+  String agentApiKeySwitchFailed(String reason) {
+    return 'Couldn\'t switch: $reason';
+  }
+
+  @override
+  String agentApiKeyRemoveTitle(String name) {
+    return 'Remove the $name API key?';
+  }
+
+  @override
+  String get agentApiKeyRemoveBody => 'The key saved on the Host is deleted too. Chats already open aren\'t affected.';
+
+  @override
+  String get agentApiKeyProvider => 'Provider';
+
+  @override
+  String get agentApiKeyOfficial => 'Official';
+
+  @override
+  String get agentApiKeyCustom => 'Custom';
+
+  @override
+  String get agentApiKeyCustomClaudeHint => 'An Anthropic-compatible endpoint';
+
+  @override
+  String get agentApiKeyCustomCodexHint => 'An endpoint that speaks the OpenAI Responses API';
+
+  @override
+  String get agentApiKeyUrlInvalid => 'Use an https:// address without credentials, a query or a key in it';
+
+  @override
+  String get agentApiKeyMissing => 'Enter the API key';
+
+  @override
+  String get agentApiKeyInvalid => 'The key can\'t contain spaces or non-ASCII characters';
+
+  @override
+  String get agentApiKeyStaysOnHost => 'Kept on the Host only and not shown again';
+
+  @override
+  String agentApiKeyReplaces(String tail) {
+    return 'Replaces the saved key ($tail)';
+  }
+
+  @override
+  String get agentApiKeyModel => 'Model (optional)';
+
+  @override
+  String get agentApiKeyModelHint => 'Leave empty for the provider\'s default';
+
+  @override
+  String get agentApiKeySaving => 'Saving…';
+
+  @override
+  String agentApiKeySaveFailed(String reason) {
+    return 'Couldn\'t save: $reason';
+  }
+
+  @override
+  String get agentBackendGroup => 'Agent engine';
+
+  @override
+  String get agentBackendDsh => 'DSH';
+
+  @override
+  String get agentBackendDshSubtitle => 'Built into DSH Go';
+
+  @override
+  String get agentBackendDetecting => 'Looking for agents on this host…';
+
+  @override
+  String get agentBackendReady => 'Ready';
+
+  @override
+  String get agentBackendNeedsLogin => 'Sign-in needed';
+
+  @override
+  String get agentBackendNotInstalled => 'Not installed';
+
+  @override
+  String get agentBackendInstallComponent => 'Tap to install';
+
+  @override
+  String get agentBackendInstalling => 'Installing…';
+
+  @override
+  String agentBackendInstallFailed(String detail) {
+    return 'Install failed: $detail';
+  }
+
+  @override
+  String agentBackendInstalled(String name) {
+    return '$name is ready';
+  }
+
+  @override
+  String get agentBackendStale => 'Outdated';
+
+  @override
+  String get agentBackendAcp => 'ACP';
+
+  @override
+  String agentBackendHowToInstall(String name) {
+    return 'Install $name on this host';
+  }
+
+  @override
+  String agentBackendLoginHint(String name) {
+    return '$name isn\'t signed in. Run it once on the host to sign in, or follow its prompt after you start a chat.';
+  }
+
+  @override
+  String get agentBackendBusy => 'Still working on the last message; send once it finishes';
+
+  @override
+  String get agentBackendOffline => 'Lost the connection to the host; reconnecting';
+
+  @override
+  String agentBackendStarting(String name) {
+    return 'Starting $name…';
+  }
+
+  @override
+  String get agentBackendRunning => 'Running';
+
+  @override
+  String agentBackendPlaceholder(String name) {
+    return 'Message $name…';
+  }
+
+  @override
+  String agentBackendEmptyHint(String name) {
+    return '$name runs this chat on the host and keeps going if you leave.';
+  }
+
+  @override
+  String get agentBackendHistory => 'Past sessions';
+
+  @override
+  String agentBackendHistoryTitle(String name) {
+    return '$name sessions';
+  }
+
+  @override
+  String get agentBackendHistoryEmpty => 'No sessions to continue yet';
+
+  @override
+  String get agentBackendHistoryFailed => 'Couldn\'t read past sessions';
+
+  @override
+  String get agentBackendDetectFailed => 'Couldn\'t check; tap to retry';
+
+  @override
+  String get agentBackendMore => 'More agents';
+
+  @override
+  String get agentBackendUseAnyway => 'Use anyway';
+
+  @override
+  String get agentOpenTooMany => 'The host is running as many agent sessions as it can; end one first';
+
+  @override
+  String agentOpenNotInstalled(String name) {
+    return '$name isn\'t installed on the host yet; install it and try again';
+  }
+
+  @override
+  String agentOpenSignIn(String name) {
+    return '$name isn\'t signed in; sign in and try again';
+  }
+
+  @override
+  String get agentOpenTimeout => 'The host hasn\'t answered; try again in a moment';
+
+  @override
+  String get agentSubmitUnsure => 'Not sure this message got through. Check the chat for it before sending again';
+
+  @override
+  String get agentProvidersNone => 'No model service connected yet';
+
+  @override
+  String agentProvidersReadyCount(int count) {
+    return '$count services connected';
+  }
+
+  @override
+  String get agentProvidersConnected => 'Connected';
+
+  @override
+  String get agentProvidersAccounts => 'Sign in with an account';
+
+  @override
+  String get agentProvidersPlan => 'Uses a plan you already pay for, with no separate per-use billing';
+
+  @override
+  String get agentProvidersKeys => 'Use an API key';
+
+  @override
+  String agentProvidersAll(int count) {
+    return 'All providers ($count)';
+  }
+
+  @override
+  String get agentProvidersCustom => 'Custom endpoint';
+
+  @override
+  String get agentProvidersCustomHint => 'A URL and a key for a service that speaks the OpenAI or Anthropic API';
+
+  @override
+  String get agentProvidersNote => 'Sign-ins and keys stay on the host and apply to new chats';
+
+  @override
+  String get agentProvidersViaAccount => 'Account';
+
+  @override
+  String get agentProvidersViaHost => 'Set up on the host';
+
+  @override
+  String agentProvidersFromHost(String source) {
+    return 'From $source on the host';
+  }
+
+  @override
+  String agentProvidersDisconnectTitle(String name) {
+    return 'Disconnect $name?';
+  }
+
+  @override
+  String get agentProvidersDisconnectBody => 'The sign-in or key the host saved for it is deleted.';
+
+  @override
+  String agentProvidersUnavailable(String name) {
+    return 'Can\'t read $name\'s sign-in; install or update it on the Agents page first';
+  }
+
+  @override
+  String agentProviderLoginTitle(String name) {
+    return 'Connect $name';
+  }
+
+  @override
+  String get agentProviderStarting => 'Getting ready…';
+
+  @override
+  String get agentProviderWorking => 'Working…';
+
+  @override
+  String get agentProviderOpen => 'Open sign-in page';
+
+  @override
+  String get agentProviderDeviceHint => 'Open the sign-in page and enter this code';
+
+  @override
+  String get agentProviderBrowserHint => 'Finish signing in in the browser, then come back';
+
+  @override
+  String get agentProviderPasteHint =>
+      'After signing in, paste the address in the browser\'s address bar, or the code the page shows, here';
+
+  @override
+  String agentProviderDone(String name) {
+    return '$name connected';
+  }
+
+  @override
+  String get agentProviderFailed => 'Couldn\'t connect';
+
+  @override
+  String get agentEndpointsTitle => 'Custom endpoints';
+
+  @override
+  String get agentEndpointsSaved => 'Saved endpoints';
+
+  @override
+  String get agentEndpointsAdd => 'Add an endpoint';
+
+  @override
+  String get agentEndpointsEdit => 'Edit endpoint';
+
+  @override
+  String get agentEndpointsHint => 'A service that speaks the OpenAI or Anthropic API: its URL, key and model names';
+
+  @override
+  String get agentEndpointsNote => 'Once saved, its models appear in a new chat\'s model list';
+
+  @override
+  String get agentEndpointName => 'Name';
+
+  @override
+  String get agentEndpointProtocol => 'API type';
+
+  @override
+  String get agentEndpointModels => 'Models';
+
+  @override
+  String get agentEndpointModelsHint => 'Model names from the provider\'s docs; separate several with commas';
+
+  @override
+  String get agentEndpointModelsMissing => 'Enter at least one model name';
+
+  @override
+  String agentEndpointSaved(String name) {
+    return 'Saved $name';
+  }
+
+  @override
+  String get modelChannelsTitle => 'Model channels';
+
+  @override
+  String get modelChannelsSubtitle => 'Enter a key once; every agent that can use it shares it';
+
+  @override
+  String modelChannelsOf(String name) {
+    return '$name\'s model channels';
+  }
+
+  @override
+  String get modelChannelsOneHint => 'New chats run on the account, or on one channel below';
+
+  @override
+  String get modelChannelsManyHint => 'Several channels at once; pick the model in the chat';
+
+  @override
+  String get modelChannelsKeys => 'API channels';
+
+  @override
+  String get modelChannelsAdd => 'Add a channel';
+
+  @override
+  String get modelChannelsAddHint => 'A provider\'s key, or your own endpoint and key';
+
+  @override
+  String get modelChannelsUnused => 'No agent uses it yet';
+
+  @override
+  String get modelChannelsAccounts => 'What each agent runs on';
+
+  @override
+  String get modelChannelsAccountsNote =>
+      'Account sign-ins belong to each agent and can\'t be shared; tap to sign in or switch.';
+
+  @override
+  String get modelChannelsAccount => 'Account sign-in';
+
+  @override
+  String get modelChannelsAll => 'Manage all channels';
+
+  @override
+  String get modelChannelsDshHint => 'DSH\'s own channels and subscriptions';
+
+  @override
+  String modelChannelsRunsOn(String name) {
+    return 'Runs on $name';
+  }
+
+  @override
+  String modelChannelsCount(int count) {
+    return '$count channels';
+  }
+
+  @override
+  String get modelChannelsLoadFailed => 'Couldn\'t read the model channels';
+
+  @override
+  String get modelChannelsUnsupported => 'This host doesn\'t support model channels yet; update it first';
+
+  @override
+  String get modelChannelAddresses => 'Addresses';
+
+  @override
+  String get modelChannelOfficial => 'official address';
+
+  @override
+  String get modelChannelGeminiUrlHint => 'Leave empty for Google\'s own address';
+
+  @override
+  String modelChannelKeyKeep(String tail) {
+    return 'Leave empty to keep the current key ($tail); a new one reaches every agent using it';
+  }
+
+  @override
+  String get modelChannelUsers => 'Who uses it';
+
+  @override
+  String get modelChannelNoUsers => 'As filled in, no agent can use this channel yet';
+
+  @override
+  String get modelChannelSwitches => 'Turned on, its new chats run on this channel';
+
+  @override
+  String get modelChannelDshNote => 'DSH keeps its own keys: to turn this on, type the key above again first';
+
+  @override
+  String get modelChannelDshNeedsKey => 'Type the key again to give it to DSH';
+
+  @override
+  String modelChannelGiveFailed(String names) {
+    return 'Saved, but couldn\'t hand it to $names';
+  }
+
+  @override
+  String get modelChannelModelsWait => 'Listed automatically once the address and key are in';
+
+  @override
+  String modelChannelModelsFound(int count) {
+    return '$count models found. Tap Choose to pick the ones to use';
+  }
+
+  @override
+  String get modelChannelModelsChoose => 'Choose';
+
+  @override
+  String modelChannelModelsUse(int count) {
+    return 'Use these $count';
+  }
+
+  @override
+  String get modelChannelModelsDefaultHint => 'The lit one is the default model. Tap another to change it';
+
+  @override
+  String modelChannelModelsManual(String reason) {
+    return 'Could not list the models ($reason). Type their names, separated by commas';
+  }
+
+  @override
+  String get modelChannelModelsPick => 'Choose the models to use';
+
+  @override
+  String get modelChannelRemove => 'Delete channel';
+
+  @override
+  String get modelChannelRemoveBody =>
+      'It is taken back from every agent using it; they return to their account sign-in.';
+
+  @override
+  String get agentSettingsChannels => 'Model channels';
+
+  @override
+  String get agentOpenGone => 'The host no longer has this session; start a new chat';
+
+  @override
+  String get agentSessionEnded => 'This session has stopped on the host; your next message picks it up again';
+
+  @override
+  String get agentOpeningSession => 'Opening the session';
+
+  @override
+  String get agentAsleep => 'Asleep';
+
+  @override
+  String get agentWaking => 'Waking';
+
+  @override
+  String agentLoginTitle(String name) {
+    return 'Sign in to $name';
+  }
+
+  @override
+  String get agentLoginChecking => 'Checking sign-in…';
+
+  @override
+  String agentLoginSignedIn(String name) {
+    return '$name is signed in on this host';
+  }
+
+  @override
+  String get agentLoginStarting => 'Getting a sign-in code…';
+
+  @override
+  String get agentLoginEnterCode => 'Sign in in your browser, then enter this code';
+
+  @override
+  String get agentLoginTapToCopy => 'Tap to copy';
+
+  @override
+  String get agentLoginOpenPage => 'Open sign-in page';
+
+  @override
+  String agentLoginOnHost(String name) {
+    return '$name signs in on the host: run this command in a terminal there.';
+  }
+
+  @override
+  String get agentLoginBusy => 'Another sign-in hasn\'t finished yet';
+
+  @override
+  String get agentLoginExpired => 'The code expired. Try again.';
+
+  @override
+  String get agentLoginFailed => 'Sign-in didn\'t go through';
+
+  @override
+  String get agentBackendChecking => 'Checking…';
+
+  @override
+  String get agentBackendBroken => 'Check failed';
+
+  @override
+  String get agentBackendNeedsComponent => 'CLI found · needs component';
+
+  @override
+  String get agentScanRescan => 'Rescan';
+
+  @override
+  String get agentScanRescanning => 'Scanning…';
+
+  @override
+  String get agentScanCliGroup => 'CLI and path';
+
+  @override
+  String get agentScanExecutablePath => 'Executable path';
+
+  @override
+  String get agentScanSourceOverride => 'Custom path';
+
+  @override
+  String get agentScanSourceEnv => 'Environment';
+
+  @override
+  String get agentScanSourceNative => 'Native install';
+
+  @override
+  String get agentScanOffPathTag => 'Off-PATH';
+
+  @override
+  String get agentScanOffPathHint =>
+      'Found in a standard tool folder outside your terminal PATH. DSH Go can still run it directly.';
+
+  @override
+  String agentScanNeedsComponentHint(String name) {
+    return '$name CLI is installed; install the runtime component to use it in DSH Go.';
+  }
+
+  @override
+  String get agentScanInstallComponent => 'Install component';
+
+  @override
+  String get agentScanBrokenFallback =>
+      'The binary was found, but checking it failed. Retry scanning or set the executable path below.';
+
+  @override
+  String get agentScanCustomPath => 'Custom CLI path';
+
+  @override
+  String get agentScanAutoDetect => 'Auto-detect';
+
+  @override
+  String get agentScanCustomPathHint => 'Enter the full path to the executable. Leave empty to restore auto-detection.';
+
+  @override
+  String get agentScanBrowseFile => 'Browse';
+
+  @override
+  String get agentScanSaveAndCheck => 'Save and check';
+
+  @override
+  String get agentScanResetAuto => 'Reset to auto-detect';
+
+  @override
+  String get agentScanPathSaved => 'CLI path updated';
+
+  @override
+  String get agentScanPathReset => 'Restored auto-detection';
+
+  @override
+  String get agentScanManualConfig => 'Configure engine path';
+
+  @override
+  String get agentScanManualConfigHint => 'Set the executable path on this host for Claude, Codex, and more';
+
+  @override
+  String get agentWslTitle => 'WSL';
+
+  @override
+  String get agentWslScanToggle => 'Scan CLIs in WSL';
+
+  @override
+  String get agentWslNoAutoWake =>
+      'Only running distros are scanned. Sleeping distros show their last snapshot and won\'t be woken automatically.';
+
+  @override
+  String get agentWslRunning => 'Running';
+
+  @override
+  String get agentWslAsleep => 'Asleep · cached';
+
+  @override
+  String get agentWslNoClis => 'No agent CLIs found';
+
+  @override
+  String get agentWslNoDistros => 'No WSL distributions found';
+
+  @override
+  String get agentWslFoundIn => 'Found in WSL';
+
+  @override
+  String agentWslToggleFailed(String detail) {
+    return 'Couldn\'t update WSL scan: $detail';
+  }
+
+  @override
+  String get agentStartupTitle => 'Default startup agent';
+
+  @override
+  String get agentStartupSubtitle => 'Engine opened on app launch';
+
+  @override
+  String get agentStartupNote => 'Saved per host. Switching chats or opening history won\'t overwrite this.';
+
+  @override
+  String get agentStartupLastUsed => 'Follow last used';
+
+  @override
+  String get agentStartupLastUsedSubtitle => 'Reopen whichever engine you used last';
+
+  @override
+  String get agentStartupUnavailable => 'Not currently detected';
+
+  @override
+  String get channelOfficial => 'Official sign-in';
+
+  @override
+  String get channelOfficialTitle => 'Official sign-in (OAuth)';
+
+  @override
+  String get channelOfficialHint => 'The agent\'s own account or subscription';
+
+  @override
+  String get channelOfficialGroup => 'Official sign-in';
+
+  @override
+  String get channelCustomGroup => 'Custom and third-party channels';
+
+  @override
+  String get channelOauthSignedIn => 'Signed in';
+
+  @override
+  String get channelOauthMissing => 'Not signed in';
+
+  @override
+  String get channelOauthUnknown => 'Unknown';
+
+  @override
+  String get channelInUse => 'In use';
+
+  @override
+  String get channelTransportGateway => 'Gateway';
+
+  @override
+  String get channelTransportGatewayLong => 'Local gateway (recommended)';
+
+  @override
+  String get channelTransportDirect => 'Direct';
+
+  @override
+  String get channelTransportGatewayHint =>
+      'Goes through the host\'s local gateway: translates between protocols, switches without a restart, can fail over';
+
+  @override
+  String get channelTransportDirectHint =>
+      'Writes the address and key into the agent\'s own config; only agents that speak its protocol, and a switch needs a restart';
+
+  @override
+  String get channelTranslated => 'Translated';
+
+  @override
+  String get channelTranslatedNote => 'Translated by the local gateway';
+
+  @override
+  String get channelActions => 'More actions';
+
+  @override
+  String get channelEdit => 'Edit';
+
+  @override
+  String get channelProbe => 'Test speed';
+
+  @override
+  String get channelProbeHint => 'Whether it answers now, and how fast';
+
+  @override
+  String get channelProbeTitle => 'Test connection';
+
+  @override
+  String get channelProbeRun => 'Test';
+
+  @override
+  String get channelProbeIdle => 'Try it before saving';
+
+  @override
+  String get channelProbing => 'Connecting…';
+
+  @override
+  String get channelProbeOk => 'Connected';
+
+  @override
+  String get channelProbeChat => 'chat probe';
+
+  @override
+  String channelProbeModels(int count) {
+    return '/models lists $count models';
+  }
+
+  @override
+  String get channelProbeFailed => 'Couldn\'t connect';
+
+  @override
+  String channelAddForAgent(String agent) {
+    return 'A provider\'s or relay\'s key gives $agent another route';
+  }
+
+  @override
+  String get channelAgentNote =>
+      'A gateway channel takes over from the next message; a direct one, or a switch from the official sign-in, needs running sessions restarted.';
+
+  @override
+  String get channelAgentSubtitle => 'The official sign-in or a channel below, one tap to switch';
+
+  @override
+  String get channelAllView => 'All channels';
+
+  @override
+  String get channelAccountsNote =>
+      'Official sign-ins belong to each agent and can\'t be shared; tap an agent to see all its options.';
+
+  @override
+  String channelProtocolCount(int count) {
+    return '$count protocols';
+  }
+
+  @override
+  String get channelGateway => 'Local gateway';
+
+  @override
+  String get channelGatewayOff => 'Not running · starts when an agent uses a gateway channel';
+
+  @override
+  String channelGatewayRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count routes', one: '1 route');
+    return '$_temp0';
+  }
+
+  @override
+  String channelGatewayTranslated(int count) {
+    return '$count translated';
+  }
+
+  @override
+  String channelGatewayFailovers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count failovers', one: '1 failover');
+    return '$_temp0';
+  }
+
+  @override
+  String channelGatewayRequests(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count requests', one: '1 request');
+    return '$_temp0';
+  }
+
+  @override
+  String get channelGatewayIdle => 'No agent has gone through the gateway yet';
+
+  @override
+  String channelSwitchedHot(String name) {
+    return 'Switched to $name; takes effect from the next message';
+  }
+
+  @override
+  String channelSwitchedNewChats(String name) {
+    return 'Switched to $name for new chats';
+  }
+
+  @override
+  String get channelRestartTitle => 'Running sessions are still on the old route';
+
+  @override
+  String channelRestartBody(String agent, String name) {
+    return '$agent has sessions running. Restart them now to move them to “$name”, keeping their history and folder, or leave the switch to new chats.';
+  }
+
+  @override
+  String get channelRestartLater => 'New chats only';
+
+  @override
+  String get channelRestartNow => 'Restart sessions now';
+
+  @override
+  String channelRestarted(String name) {
+    return 'Sessions restarted on $name';
+  }
+
+  @override
+  String get channelSavedRestartHint => 'Channel saved; running sessions use it once restarted';
+
+  @override
+  String get channelSheetTitle => 'Switch channel';
+
+  @override
+  String channelSheetTitleOf(String agent) {
+    return 'What $agent runs on';
+  }
+
+  @override
+  String get channelManage => 'Manage and add channels';
+
+  @override
+  String get channelCurrent => 'Channel';
+
+  @override
+  String channelCurrentLabel(String label) {
+    return 'Channel: $label, tap to switch';
+  }
+
+  @override
+  String get channelSlashLabel => 'Switch channel';
+
+  @override
+  String get channelSlashHint => 'Switch between the official sign-in and custom channels';
+
+  @override
+  String get channelSignInRow => 'Custom channel / API key';
+
+  @override
+  String get channelSignInRowHint =>
+      'A relay, an aggregator or your own key, switchable with the official sign-in any time';
+
+  @override
+  String get channelPreset => 'Presets';
+
+  @override
+  String get channelPresetHint => 'One tap fills the address and models; everything stays editable';
+
+  @override
+  String get channelNote => 'Note (optional)';
+
+  @override
+  String get channelNoteHint => 'e.g. work account, pay as you go';
+
+  @override
+  String get channelEndpoints => 'Endpoints';
+
+  @override
+  String channelEndpointOf(String protocol) {
+    return '$protocol endpoint';
+  }
+
+  @override
+  String get channelEndpointAdd => 'Add another protocol';
+
+  @override
+  String get channelEndpointAddHint => 'An aggregator can answer on several protocols; one key serves every agent';
+
+  @override
+  String get channelModelsHint => 'Fetch them from the provider, or add them by hand below';
+
+  @override
+  String get channelModelsFetch => 'Fetch models';
+
+  @override
+  String get channelModelsEmpty => 'No models yet';
+
+  @override
+  String get channelModelTypeHint => 'Type a model name and press Enter';
+
+  @override
+  String get channelModelAdd => 'Add model';
+
+  @override
+  String get channelModelsMissing => 'At least one model: fetch or add one';
+
+  @override
+  String get channelNeedsAddressAndKey => 'Fill in the endpoint and key first';
+
+  @override
+  String get channelAdvanced => 'Advanced';
+
+  @override
+  String get channelAdvancedHint => 'Connection, model tiers, auth header, failover, headers';
+
+  @override
+  String get channelTransport => 'Connection';
+
+  @override
+  String get channelSlots => 'Model tiers (Claude Code)';
+
+  @override
+  String get channelSlotsHint => 'The model Claude Code gets per tier; empty uses the default';
+
+  @override
+  String get channelSlotSubagent => 'Subagent';
+
+  @override
+  String get channelSlotFast => 'Fast';
+
+  @override
+  String get channelOauthFromFile => 'Signed in through a local credentials file';
+
+  @override
+  String get channelOauthFromEnv => 'Token from an environment variable';
+
+  @override
+  String get channelOauthFromKeychain => 'Credentials in the system keychain';
+
+  @override
+  String get channelOauthFromCli => 'As the CLI reports it';
+
+  @override
+  String get channelKeyLost => 'The host no longer has this channel\'s key; enter it again';
+
+  @override
+  String get channelKeyLostShort => 'API key missing';
+
+  @override
+  String get channelAuthHeader => 'Auth header';
+
+  @override
+  String get channelAuthAuto => 'Auto';
+
+  @override
+  String get channelFallback => 'Failover';
+
+  @override
+  String channelFallbackHint(int count) {
+    return 'When this one fails the gateway tries these in turn, up to $count';
+  }
+
+  @override
+  String get channelHeaders => 'Custom headers';
+
+  @override
+  String get channelHeadersHint => 'Sent to the provider with every request';
+
+  @override
+  String get channelExtraEnv => 'Extra environment';
+
+  @override
+  String get channelExtraEnvHint => 'Added when a custom ACP or CLI agent starts';
+
+  @override
+  String get channelPairAdd => 'Add';
+
+  @override
+  String get channelPairValue => 'value';
+
+  @override
+  String get channelUsers => 'Use for these agents';
+
+  @override
+  String get channelUsersNote =>
+      'New chats of the agents switched on run on this channel; through the gateway, agents of another protocol can use it too.';
+
+  @override
+  String get agentSendSteer => 'Steering';
+
+  @override
+  String get agentQueued => 'Queued';
+
+  @override
+  String agentCompactedTokens(int before, int after) {
+    return 'Compacted: $before → $after tokens';
+  }
+
+  @override
+  String get agentPlansTitle => 'Plans';
+
+  @override
+  String get agentPlanOpen => 'Awaiting approval';
+
+  @override
+  String get agentRelaysTitle => 'Messages between agents';
+
+  @override
+  String get agentRelayMain => 'Main agent';
+
+  @override
+  String get agentRelaySent => 'Sent';
+
+  @override
+  String get agentRelayDelivered => 'Delivered';
+
+  @override
+  String get agentRelayHeld => 'Held';
+
+  @override
+  String get agentRelayRefused => 'Refused';
+
+  @override
+  String get agentRelayExpired => 'Expired';
+
+  @override
+  String get agentGoalPause => 'Pause';
+
+  @override
+  String get agentLaneEarlier => 'Earlier';
+
+  @override
+  String get agentMcpReconnect => 'Reconnect';
+
+  @override
+  String get agentMcpEnable => 'Turn on';
+
+  @override
+  String get agentMcpDisable => 'Turn off';
+
+  @override
+  String agentMcpActionFailed(String reason) {
+    return 'That did not work: $reason';
+  }
+
+  @override
+  String get agentContextTools => 'Tools';
+
+  @override
+  String get agentContextDetail => 'Details';
+
+  @override
+  String agentContextMore(int count) {
+    return '$count more';
+  }
+
+  @override
+  String get agentRunningHintQueue => 'Working · your message will wait';
+
+  @override
+  String get agentRunningHintInterrupt => 'Working · sending interrupts it';
+
+  @override
+  String get agentRunningHintBusy => 'Working · hold send to interrupt';
+
+  @override
+  String get agentPlanReviewTitle => 'Plan ready for review';
+
+  @override
+  String get agentPlanReviewExpand => 'Show the whole plan';
+
+  @override
+  String get agentPlanReviewCollapse => 'Collapse';
+
+  @override
+  String get agentPlanReviewNoteHint => 'What to change (optional)';
+
+  @override
+  String get agentPlanReviewSendNote => 'Keep planning';
+
+  @override
+  String get agentAuthTitle => 'Sign-in needed';
+
+  @override
+  String get agentAuthOpenLink => 'Open sign-in page';
+
+  @override
+  String get agentAuthInputHint => 'Paste it here';
+
+  @override
+  String get agentAuthSubmit => 'Submit';
+
+  @override
+  String get agentLaneTitle => 'Subagent';
+
+  @override
+  String get agentLaneRunning => 'Running';
+
+  @override
+  String get agentLaneDone => 'Done';
+
+  @override
+  String get agentLaneFailed => 'Failed';
+
+  @override
+  String get agentLaneCancelled => 'Stopped';
+
+  @override
+  String get agentLaneUnknown => 'Not started';
+
+  @override
+  String agentLaneTools(int count) {
+    return '$count tool uses';
+  }
+
+  @override
+  String agentLaneTokens(int count) {
+    return '$count tokens';
+  }
+
+  @override
+  String get agentSlashNewHint => 'Start a new conversation; the current one stays on the Host';
+
+  @override
+  String get agentSlashLoginHint => 'Sign this agent in to its account';
+
+  @override
+  String get agentSlashClearLabel => 'Clear';
+
+  @override
+  String get agentSlashLoginLabel => 'Sign in';
+
+  @override
+  String get agentSlashModeHint => 'Switch this agent\'s working mode';
+
+  @override
+  String get agentSlashInitLabel => 'Init';
+
+  @override
+  String get agentSlashInitHint => 'Have the agent read the project and write notes for itself';
+
+  @override
+  String get agentSlashContextLabel => 'Context';
+
+  @override
+  String get agentSlashContextHint => 'See how much context is used';
+
+  @override
+  String get agentHandoffTitle => 'Continue in another agent';
+
+  @override
+  String get agentHandoffIntro =>
+      'Pick the agent that takes over. You\'ll see what goes along, and nothing is sent until you confirm.';
+
+  @override
+  String get agentHandoffNone => 'No other agent is ready on this Host yet.';
+
+  @override
+  String agentHandoffTo(String name) {
+    return 'Hand over to $name';
+  }
+
+  @override
+  String get agentHandoffPreview =>
+      'This goes into the new chat\'s composer as the first message; edit it before sending if you like.';
+
+  @override
+  String agentHandoffStart(String name) {
+    return 'Start in $name';
+  }
+
+  @override
+  String get agentHandoffBack => 'Pick another';
+
+  @override
+  String get agentHandoffFailed => 'Couldn\'t read this session\'s log. Try again in a moment.';
+
+  @override
+  String agentHandoffLead(String source) {
+    return 'We got partway through this in $source; please carry on. Here is what that session recorded, as is:';
+  }
+
+  @override
+  String get agentHandoffGoal => 'Goal: ';
+
+  @override
+  String get agentHandoffAsked => 'What I asked for:';
+
+  @override
+  String get agentHandoffDone => 'Done:';
+
+  @override
+  String get agentHandoffTodo => 'Still to do:';
+
+  @override
+  String get agentHandoffFiles => 'Files changed:';
+
+  @override
+  String get agentHandoffChecks => 'Commands run:';
+
+  @override
+  String agentHandoffExit(int code) {
+    return 'exit code $code';
+  }
+
+  @override
+  String get agentHandoffAsk => 'First look at where things stand, then tell me how you plan to continue.';
+
+  @override
+  String get agentAlreadyAllowed => 'Already allowed on another device';
+
+  @override
+  String get agentAlreadyRefused => 'Already declined on another device';
+
+  @override
+  String get agentControlModel => 'Model';
+
+  @override
+  String get agentControlMode => 'Permissions';
+
+  @override
+  String agentControlModeSemantics(String mode) {
+    return 'Permissions: $mode';
+  }
+
+  @override
+  String get agentControlModeDefault => 'Asks before editing files or running commands';
+
+  @override
+  String get agentControlModeAcceptEdits => 'Accepts file edits, still asks for everything else';
+
+  @override
+  String get agentControlModePlan => 'Read-only: proposes a plan and acts once you agree';
+
+  @override
+  String get agentControlModeAuto => 'Decides what is safe to run, asks when unsure';
+
+  @override
+  String get agentControlModeDontAsk => 'Denies anything not allowed in advance instead of asking';
+
+  @override
+  String get agentControlModeBypass => 'Skips every permission check; use with care';
+
+  @override
+  String get agentControlModeReadOnly => 'Reads files; commands and changes need your approval';
+
+  @override
+  String get agentControlModeWorkspace => 'Edits the workspace, asks before going outside it or online';
+
+  @override
+  String get agentControlModeFullAccess => 'No sandbox and no approvals; use with care';
+
+  @override
+  String get agentControlModeCodexPlan => 'Researches and plans first, keeping the current permissions';
+
+  @override
+  String get agentControlModeCustom => 'Uses the sandbox and approval settings from its config';
+
+  @override
+  String get agentControlModeCodexPhone =>
+      'No sandbox on phone, so commands still ask; pick Full access to skip prompts';
+
+  @override
+  String get agentControlModeAsleepHint => 'This chat is asleep — applies to this chat when it resumes';
+
+  @override
+  String get agentControlModeSyntheticNote =>
+      'Host-side auto-approval is active; questions and plan reviews still ask you.';
+
+  @override
+  String get agentControlModeResetBypass => 'Turn off bypass';
+
+  @override
+  String get agentControlCompact => 'Compact context';
+
+  @override
+  String get agentControlCompactHint => 'Summarizes earlier messages to free up room';
+
+  @override
+  String get agentControlCompactTitle => 'Compact the context?';
+
+  @override
+  String get agentControlCompactBody =>
+      'Earlier messages are replaced by a summary; from then on the model sees only the summary.';
+
+  @override
+  String get agentControlCompactConfirm => 'Compact';
+
+  @override
+  String get agentControlCompacting => 'Compacting context…';
+
+  @override
+  String get agentControlLimits => 'Usage limits';
+
+  @override
+  String get agentControlWindowFiveHour => '5-hour';
+
+  @override
+  String get agentControlWindowWeekly => 'Weekly';
+
+  @override
+  String get agentControlWindowWeeklyOpus => 'Weekly · Opus';
+
+  @override
+  String get agentControlWindowWeeklySonnet => 'Weekly · Sonnet';
+
+  @override
+  String agentControlLimitResets(String time) {
+    return 'Resets $time';
+  }
+
+  @override
+  String agentControlLimitUsed(String window, String percent) {
+    return '$window limit $percent used';
+  }
+
+  @override
+  String agentControlLimitReached(String window) {
+    return '$window limit reached';
+  }
+
+  @override
+  String get agentControlCost => 'Session cost';
+
+  @override
+  String get agentControlAccount => 'Account';
+
+  @override
+  String get agentControlAccountLoading => 'Loading account…';
+
+  @override
+  String get agentControlAccountUnavailable => 'Account details unavailable';
+
+  @override
+  String get agentControlAccountOrganization => 'Organization';
+
+  @override
+  String get agentControlAccountPlan => 'Plan';
+
+  @override
+  String get agentControlAccountProvider => 'Provider';
+
+  @override
+  String get agentControlAccountSignIn => 'Signed in via';
+
+  @override
+  String get agentControlAccountApiKey => 'API key from';
+
+  @override
+  String agentControlInit(String file) {
+    return 'Generate $file';
+  }
+
+  @override
+  String get agentControlTasks => 'Background tasks';
+
+  @override
+  String agentControlTasksRunning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count background tasks running',
+      one: '1 background task running',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String agentControlTasksEnded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count background tasks finished',
+      one: '1 background task finished',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get agentControlTaskPending => 'Waiting';
+
+  @override
+  String agentControlGoalBudget(String used, String budget) {
+    return '$used of $budget tokens used';
+  }
+
+  @override
+  String get agentControlQueuedDropped => 'Not delivered';
+
+  @override
+  String get agentControlResend => 'Resend';
+
+  @override
+  String get agentAccountViaKey => 'API key';
+
+  @override
+  String agentAccountViaKeyNamed(String name) {
+    return 'API key · $name';
+  }
+
+  @override
+  String get agentAccountViaAccount => 'Account sign-in';
+
+  @override
+  String get agentContextSystemPrompt => 'System prompt';
+
+  @override
+  String get agentContextSystemTools => 'System tools';
+
+  @override
+  String get agentContextMcpTools => 'MCP tools';
+
+  @override
+  String get agentContextCustomAgents => 'Custom agents';
+
+  @override
+  String get agentContextMemoryFiles => 'Memory files';
+
+  @override
+  String get agentContextSkills => 'Skills';
+
+  @override
+  String get agentContextMessages => 'Messages';
+
+  @override
+  String get agentContextAutocompact => 'Autocompact buffer';
+
+  @override
+  String get agentContextFree => 'Free space';
+
+  @override
+  String agentContextDeferred(String name) {
+    return '$name (loaded on demand)';
+  }
+
+  @override
+  String get agentModelDefault => 'Default model';
+
+  @override
+  String agentModelLater(String name) {
+    return 'Once you\'ve had a chat with $name, its models and thinking levels show here. Until then, new chats use its own defaults.';
+  }
+
+  @override
+  String agentModelOwn(String name) {
+    return '$name offers no models to pick here; it uses its own settings.';
+  }
+
+  @override
+  String agentImagesUnsupported(String name) {
+    return 'This chat with $name can\'t take pictures';
+  }
+
+  @override
+  String get agentImagesTooLarge => 'Too many large pictures to send at once. Try fewer.';
+
+  @override
+  String get agentCustomTitle => 'Custom agents';
+
+  @override
+  String get agentCustomIntro => 'Any command-line agent that speaks ACP can be added. It runs on this host.';
+
+  @override
+  String get agentCustomEmpty => 'No custom agents yet';
+
+  @override
+  String get agentCustomAdd => 'Add agent';
+
+  @override
+  String get agentCustomAdding => 'Adding…';
+
+  @override
+  String get agentCustomLoadFailed => 'Couldn\'t load custom agents';
+
+  @override
+  String get agentCustomPresets => 'Common';
+
+  @override
+  String get agentCustomCommand => 'Command';
+
+  @override
+  String get agentCustomCommandHelper => 'Runs on the host. Install it there first.';
+
+  @override
+  String get agentCustomRuns => 'Runs';
+
+  @override
+  String get agentCustomCopyCommand => 'Copy command';
+
+  @override
+  String agentCustomRemoveTitle(String name) {
+    return 'Remove “$name”?';
+  }
+
+  @override
+  String get agentCustomRemoveBody => 'It only leaves this host\'s agent list. The program stays installed.';
+
+  @override
+  String agentCustomRemoveFailed(String detail) {
+    return 'Couldn\'t remove: $detail';
+  }
+
+  @override
+  String get agentCustomEntryHint => 'Add any command-line agent that speaks ACP';
+
+  @override
+  String get agentHostUse => 'Run agents on this computer';
+
+  @override
+  String get agentHostUseHint =>
+      'Claude, Codex and others work on the computer itself and carry on when the phone disconnects';
+
+  @override
+  String get agentHostTitle => 'Agent service on the computer';
+
+  @override
+  String get agentHostInstalling => 'Installing on the computer…';
+
+  @override
+  String get agentHostStarting => 'Starting…';
+
+  @override
+  String get agentHostStopping => 'Stopping…';
+
+  @override
+  String get agentHostRemoving => 'Removing…';
+
+  @override
+  String agentHostRunning(String version) {
+    return 'Running · $version';
+  }
+
+  @override
+  String get agentHostUpdating => 'A new version is ready and takes over when agents are idle';
+
+  @override
+  String agentHostRolledBack(String version) {
+    return 'The new version did not start; still on $version';
+  }
+
+  @override
+  String get agentHostAutostart => 'Start with the computer';
+
+  @override
+  String get agentHostAutostartHint => 'Runs by itself after a restart';
+
+  @override
+  String get agentHostAutostartLogin => 'Starts when you sign in to the computer, stops when you sign out';
+
+  @override
+  String get agentHostAutostartUnsupported => 'This computer can’t start it automatically';
+
+  @override
+  String get agentHostAutoUpdate => 'Update automatically';
+
+  @override
+  String get agentHostAutoUpdateHint => 'Follows DSH Go; switches over when agents are idle';
+
+  @override
+  String get agentHostRemove => 'Remove from the computer';
+
+  @override
+  String get agentHostRemoveTitle => 'Remove the agent service from the computer?';
+
+  @override
+  String get agentHostRemoveBody =>
+      'Running agents stop, and the program and automatic start are deleted. Conversations, channels and settings stay on the computer.';
+
+  @override
+  String get agentHostRemoveAction => 'Remove';
+
+  @override
+  String get agentHostStopTitle => 'Stop the agents on the computer?';
+
+  @override
+  String get agentHostStopBody => 'An agent is still working, and this turn won’t finish. The conversation is kept.';
+
+  @override
+  String get agentHostStopAction => 'Stop';
+
+  @override
+  String get agentHostNoNode => 'Node.js was not found on the computer. Install version 22 or newer and try again';
+
+  @override
+  String agentHostOldNode(String version) {
+    return 'The computer has Node.js $version; version 22 or newer is needed';
+  }
+
+  @override
+  String get agentHostNoShell => 'Commands can’t run on the computer';
+
+  @override
+  String get agentHostFailed => 'The agent service could not run on the computer';
+
+  @override
+  String agentHostChangeFailed(String reason) {
+    return 'Couldn’t change it: $reason';
+  }
+
+  @override
+  String get agentInventoryGroup => 'Extensions & instructions';
+
+  @override
+  String get agentInventoryMcp => 'MCP servers';
+
+  @override
+  String get agentInventorySkills => 'Skills & subagents';
+
+  @override
+  String get agentInventoryInstructions => 'Instruction files';
+
+  @override
+  String get agentInventoryAll => 'MCP servers, skills and instruction files';
+
+  @override
+  String get agentInventoryLater => 'Shown after a conversation';
+
+  @override
+  String get agentInventoryUpdateHost => 'Update the host';
+
+  @override
+  String get agentInventoryUpdateHostHint => 'Shown once DSH Go on the host is updated';
+
+  @override
+  String get agentInventoryFailed => 'Couldn\'t read';
+
+  @override
+  String agentInventoryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count');
+    return '$_temp0';
+  }
+
+  @override
+  String get agentInventoryNone => 'None';
+
+  @override
+  String get agentInventoryNoMcp => 'No MCP servers connected';
+
+  @override
+  String get agentInventoryNoSkills => 'No skills or subagents';
+
+  @override
+  String get agentInventoryNoInstructions => 'No instruction files';
+
+  @override
+  String agentInventoryNote(String name) {
+    return 'What $name loaded in this conversation.';
+  }
+
+  @override
+  String get agentMcpConnected => 'Connected';
+
+  @override
+  String get agentMcpFailed => 'Failed';
+
+  @override
+  String get agentMcpPending => 'Connecting';
+
+  @override
+  String get agentMcpNeedsAuth => 'Needs sign-in';
+
+  @override
+  String get agentMcpDisabled => 'Off';
+
+  @override
+  String agentMcpTools(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count tools', one: '1 tool');
+    return '$_temp0';
+  }
+
+  @override
+  String get agentScopeProject => 'Project';
+
+  @override
+  String get agentScopeUser => 'User';
+
+  @override
+  String get agentScopeLocal => 'Local';
+
+  @override
+  String get agentInstructionNew => 'Not there yet; saving creates it';
+
+  @override
+  String get agentInstructionPlaceholder => 'Notes for the agent, like how to build and the conventions';
+
+  @override
+  String get agentInstructionLoadFailed => 'Couldn\'t read this file';
+
+  @override
+  String agentInstructionSaveFailed(String error) {
+    return 'Couldn\'t save: $error';
+  }
+
+  @override
+  String get peersToolList => 'See who is here';
+
+  @override
+  String get peersToolSend => 'Message an agent';
+
+  @override
+  String get peersToolWait => 'Wait for an answer';
+
+  @override
+  String get peersToolRead => 'Read a conversation';
+
+  @override
+  String peersAsk(String agent) {
+    return 'Ask $agent';
+  }
+
+  @override
+  String peersTell(String agent) {
+    return 'Note to $agent';
+  }
+
+  @override
+  String get peersReply => 'Answer';
+
+  @override
+  String get peersWithdraw => 'Withdraw the ask';
+
+  @override
+  String get peersAsks => 'asks';
+
+  @override
+  String get peersAnswers => 'answers';
+
+  @override
+  String get peersNotes => 'left a note';
+
+  @override
+  String get peersSilent => 'did not answer';
+
+  @override
+  String peersTalk(String agents) {
+    return 'With $agents';
+  }
+
+  @override
+  String peersWaiting(String agents) {
+    return 'Waiting for $agents';
+  }
+
+  @override
+  String peersSays(String agent, String text) {
+    return '$agent: $text';
+  }
+
+  @override
+  String peersReplyTo(String agent) {
+    return 'answers $agent';
+  }
+
+  @override
+  String peersCut(int count, String agent) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString more characters in $agent’s conversation';
+  }
+
+  @override
+  String peersWhole(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Read it all · $countString characters';
+  }
+
+  @override
+  String get peersWorkOpen => 'Opened a room';
+
+  @override
+  String get peersWorkDone => 'Finished a task';
+
+  @override
+  String get peersWorkAsk => 'Asks you';
+
+  @override
+  String get peersWorkDrop => 'Gave a task back';
+
+  @override
+  String get peersWorkTake => 'Took a task';
+
+  @override
+  String get peersWorkAdd => 'Listed tasks';
+
+  @override
+  String get peersWorkStep => 'Reported progress';
+
+  @override
+  String get peersWorkLook => 'Looked at the room';
+
+  @override
+  String get agentSettingsTitle => 'Agent settings';
+
+  @override
+  String get agentSettingsEntryHint => 'Sign-in, API keys and new chat defaults';
+
+  @override
+  String get agentSettingsSignInGroup => 'Account and sign-in';
+
+  @override
+  String get agentSettingsSignIn => 'Sign-in';
+
+  @override
+  String get agentSettingsApi => 'API keys';
+
+  @override
+  String agentSettingsKeysSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count keys saved', one: '1 key saved');
+    return '$_temp0';
+  }
+
+  @override
+  String get agentSettingsDefaults => 'New chat defaults';
+
+  @override
+  String get agentSettingsDefaultsUnknown => 'Model, thinking and permissions';
+
+  @override
+  String get agentSettingsDefaultsLater => 'Available after your first chat';
+
+  @override
+  String agentSettingsDefaultsHint(String name) {
+    return 'Only new chats start with these; “Default” leaves it to $name.';
+  }
+
+  @override
+  String agentSettingsDefaultChoice(String name) {
+    return 'Whatever $name uses';
+  }
+
+  @override
+  String get agentSettingsUpdate => 'Update';
+
+  @override
+  String get agentSettingsUpdateHint => 'This version is too old; update to the one DSH Go supports';
+
+  @override
+  String get agentSettingsUpdating => 'Updating…';
+
+  @override
+  String get agentSettingsInstall => 'Install';
+
+  @override
+  String agentSettingsUpdateUnsupported(String name) {
+    return '$name can\'t be updated automatically on this host';
+  }
+
+  @override
+  String get agentSettingsGone => 'This host doesn\'t have this agent anymore';
+
+  @override
+  String get agentSettingsUnavailable => 'This host can\'t run external agents';
+
+  @override
+  String get agentSignInAccount => 'Signed in with an account';
+
+  @override
+  String get agentSignInMissing => 'Not signed in';
+
+  @override
+  String get agentSignInUnknown => 'It asks in the chat if it needs you to sign in';
+
+  @override
+  String get agentSignInMethods => 'How it signs in';
+
+  @override
+  String agentSignInRunOnHost(String command) {
+    return 'Run $command on the host';
+  }
+
+  @override
+  String get agentSignInSwitchAccount => 'Switch account';
+
+  @override
+  String get agentSignInSwitchCodex => 'Signs out first, then in again in your browser';
+
+  @override
+  String get agentSignInSwitchTitle => 'Switch accounts?';
+
+  @override
+  String agentSignInSwitchBody(String name) {
+    return '$name signs out of the current account first; until the new one is in, it has no account on the host.';
+  }
+
+  @override
+  String get agentSignInSwitchConfirm => 'Switch';
+
+  @override
+  String get agentSignInSwitchOnHost =>
+      'Run this command in a terminal on the host and sign in with the other account.';
+
+  @override
+  String get agentSignInTerminal => 'Sign in from a terminal on the host';
+
+  @override
+  String get agentSignInTerminalOnce => 'Once is enough for every chat after';
+
+  @override
+  String agentSignInTerminalHint(String name) {
+    return '$name signs in on the host only: run this command in a terminal there, follow its prompts, then start a chat.';
+  }
+
+  @override
+  String get agentSignInGoogle => 'Sign in with Google';
+
+  @override
+  String get agentSignInGoogleHint => 'Sign in in the browser, then bring the code back';
+
+  @override
+  String get agentSignInGooglePaste =>
+      'Sign in in the browser, copy the authorization code the page shows, and come back here';
+
+  @override
+  String get agentSignInGoogleCode => 'Authorization code or callback URL';
+
+  @override
+  String get agentSignInGoogleReopen => 'Open the browser again';
+
+  @override
+  String get agentSignInGoogleCodeInvalid =>
+      'That doesn\'t look like the code. Copy the one on the page and try again.';
+
+  @override
+  String get agentSignInTerminalRun => 'Run this command in a terminal on the host and follow its prompts.';
+
+  @override
+  String get agentSignInDetails => 'Details';
+
+  @override
+  String get agentSignInBackToAccount => 'Back to the account';
+
+  @override
+  String agentSignInBackToAccountHint(String name) {
+    return 'New chats use $name\'s own sign-in';
+  }
+
+  @override
+  String get agentSignInUsesAccount => 'New chats will use the account';
+
+  @override
+  String get agentApiKeysSaved => 'Saved keys';
+
+  @override
+  String get agentApiKeysAdd => 'Add an API key';
+
+  @override
+  String get agentApiKeysEdit => 'Edit API key';
+
+  @override
+  String agentApiKeysUses(String name) {
+    return 'New chats use $name';
+  }
+
+  @override
+  String get agentApiKeysLoadFailed => 'Couldn\'t read the saved keys';
+
+  @override
+  String get agentApiKeysUnsupported => 'This host doesn\'t take API keys yet. Update DSH Go there and try again.';
+
+  @override
+  String get agentsTitle => 'Agents';
+
+  @override
+  String agentsReady(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count ready', one: '1 ready');
+    return '$_temp0';
+  }
+
+  @override
+  String get agentsInUse => 'In use';
+
+  @override
+  String get agentsUse => 'Chat with it';
+
+  @override
+  String get agentsNote => 'Coding agents run on this host, each on its own account or API key.';
+
+  @override
+  String get agentsManage => 'Manage agents';
+
+  @override
+  String get agentsManageHint => 'Install, sign in, API keys and defaults';
+
+  @override
+  String agentsInstallHint(String name) {
+    return 'Install $name on this host';
+  }
+
+  @override
+  String get agentSignInClaude => 'Sign in with a Claude account';
+
+  @override
+  String get agentSignInCode => 'Authorization code';
+
+  @override
+  String get agentSignInSwitchPaste => 'Sign in to another account in the browser';
+
+  @override
+  String get agentModeAcceptEdits => 'Accept edits';
+
+  @override
+  String get agentModePlan => 'Plan mode';
+
+  @override
+  String get agentModeBypass => 'Bypass permissions';
+
+  @override
+  String get agentModeReadOnly => 'Read only';
+
+  @override
+  String get agentModeAuto => 'Auto';
+
+  @override
+  String get agentModeFullAccess => 'Full access';
+
+  @override
+  String get agentControlModeAgyDefault => 'Edits files on its own; asks before running commands';
+
+  @override
+  String get agentControlModeAgyAuto => 'Does most things on its own; still asks before what can\'t be undone';
+
+  @override
+  String get agentSettingsDefaultsUnknownModels => 'Model and thinking depth';
+
+  @override
+  String get agentsAfterInstall =>
+      'Once installed: sign in, set up API keys, and choose the model and permissions new chats start with here.';
+
+  @override
+  String get agentsPick => 'Choose an agent';
+
+  @override
+  String get agentLiveTitle => 'Running now';
+
+  @override
+  String get agentLiveWaiting => 'Waiting for you';
+
+  @override
+  String get agentLiveIdle => 'Idle';
+
+  @override
+  String get agentLiveEnd => 'End';
+
+  @override
+  String get agentLiveEndAll => 'End all';
+
+  @override
+  String get agentLiveEndSession => 'End session';
+
+  @override
+  String get agentLiveEndTitle => 'End this session?';
+
+  @override
+  String agentLiveEndAllTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'End these $count sessions?',
+      one: 'End this session?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get agentLiveEndBody =>
+      'It is still working; ending it leaves this turn unfinished. The conversation stays, and a later message picks it up again.';
+
+  @override
+  String agentLiveEndFailed(String detail) {
+    return 'Couldn\'t end it: $detail';
+  }
+
+  @override
+  String get agentLiveNote =>
+      'An agent starts only when a chat needs it and ends itself after idling a while. Its conversation stays; a later message picks it up again.';
+
+  @override
+  String get terminalOpenFailed => 'The terminal can\'t be opened right now';
+
+  @override
+  String get terminalRunThere => 'Run in the terminal';
+
+  @override
+  String get terminalCommandHint => 'Open the terminal in this chat\'s folder';
+
+  @override
+  String agentLiveIdleFor(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(minutes, locale: localeName, other: 'Idle $minutes min', one: 'Idle 1 min');
+    return '$_temp0';
+  }
+
+  @override
+  String get agentLimitsTitle => 'Running and ending';
+
+  @override
+  String get agentLimitsIdle => 'End after idling for';
+
+  @override
+  String get agentLimitsIdleNow => 'At once';
+
+  @override
+  String agentLimitsIdleMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(minutes, locale: localeName, other: '$minutes minutes', one: '1 minute');
+    return '$_temp0';
+  }
+
+  @override
+  String get agentLimitsMax => 'Running together, at most';
+
+  @override
+  String get agentLimitsNote =>
+      'Only a session that is idle and not open anywhere is ended; one that is working or waiting for you is not.';
+
+  @override
+  String agentLimitsFailed(String detail) {
+    return 'Couldn\'t change it: $detail';
+  }
+
+  @override
+  String get agentSlashGroupApp => 'App';
+
+  @override
+  String get agentSlashModelHint => 'Change the model and thinking depth';
+
+  @override
+  String get agentSlashDetailsLabel => 'Details';
+
+  @override
+  String get agentSlashDetailsHint => 'Progress, subagents and changes';
+
+  @override
+  String get agentSlashHistoryHint => 'Pick up a past session';
+
+  @override
+  String get agentCmdCost => 'Cost';
+
+  @override
+  String get agentCmdCostHint => 'What this session has cost';
+
+  @override
+  String get agentCmdUsage => 'Usage';
+
+  @override
+  String get agentCmdUsageHint => 'How much of your quota is used';
+
+  @override
+  String get agentCmdReview => 'Review';
+
+  @override
+  String get agentCmdReviewHint => 'Review changes and find problems';
+
+  @override
+  String get agentCmdSecurityReview => 'Security review';
+
+  @override
+  String get agentCmdSecurityReviewHint => 'Check changes for security issues';
+
+  @override
+  String get agentCmdPrComments => 'PR comments';
+
+  @override
+  String get agentCmdPrCommentsHint => 'Read a pull request\'s comments';
+
+  @override
+  String get agentCmdMcp => 'MCP';
+
+  @override
+  String get agentCmdMcpHint => 'See the connected MCP servers';
+
+  @override
+  String get agentCmdAgents => 'Subagents';
+
+  @override
+  String get agentCmdAgentsHint => 'See the subagents it sent out';
+
+  @override
+  String get agentCmdMemory => 'Memory';
+
+  @override
+  String get agentCmdMemoryHint => 'Edit its standing instructions';
+
+  @override
+  String get agentCmdTodos => 'To-dos';
+
+  @override
+  String get agentCmdTodosHint => 'See the current to-do list';
+
+  @override
+  String get agentCmdExport => 'Export';
+
+  @override
+  String get agentCmdExportHint => 'Export this conversation as text';
+
+  @override
+  String get agentCmdHooks => 'Hooks';
+
+  @override
+  String get agentCmdHooksHint => 'Commands that run around tool calls';
+
+  @override
+  String get agentCmdPlugin => 'Plugins';
+
+  @override
+  String get agentCmdPluginHint => 'Install and manage plugins';
+
+  @override
+  String get agentCmdAddDir => 'Add folder';
+
+  @override
+  String get agentCmdAddDirHint => 'Give it another folder to work in';
+
+  @override
+  String get agentCmdDiff => 'Changes';
+
+  @override
+  String get agentCmdDiffHint => 'See uncommitted changes in the workspace';
+
+  @override
+  String get agentCmdPlan => 'Plan';
+
+  @override
+  String get agentCmdPlanHint => 'Plan first, then do';
+
+  @override
+  String get agentCmdMention => 'Mention a file';
+
+  @override
+  String get agentCmdMentionHint => 'Bring a file into the conversation';
+
+  @override
+  String get agentCmdUndo => 'Undo';
+
+  @override
+  String get agentCmdUndoHint => 'Undo the last turn\'s changes';
+
+  @override
+  String get agentCmdGoal => 'Goal';
+
+  @override
+  String get agentCmdGoalHint => 'Set a goal and keep at it until done';
+
+  @override
+  String get agentCmdSchedule => 'Schedule';
+
+  @override
+  String get agentCmdScheduleHint => 'Schedule a task';
+
+  @override
+  String get agentCmdBrowser => 'Browser';
+
+  @override
+  String get agentCmdBrowserHint => 'Open and read web pages in a browser';
+
+  @override
+  String get agentWelcomeStarting => 'Starting…';
+
+  @override
+  String get agentIntroClaude => 'A coding agent powered by Claude';
+
+  @override
+  String get agentIntroCodex => 'OpenAI\'s coding agent';
+
+  @override
+  String get agentIntroAgy => 'Google\'s coding agent';
+
+  @override
+  String get agentIntroPi => 'A lightweight open-source coding agent';
+
+  @override
+  String get agentTipDetails => 'Tap the title at the top for progress, subagents and changes';
+
+  @override
+  String get agentTipHistory => 'Past sessions are in the sidebar; tap one to pick it up';
+
+  @override
+  String get agentSuggestExplain => 'Explain this project';
+
+  @override
+  String get agentSuggestExplainHint => 'How it\'s built and run';
+
+  @override
+  String get agentSuggestExplainPrompt =>
+      'Read the project in this folder and explain what it does, how the code is organized, where it starts, and how to run it locally.';
+
+  @override
+  String get agentSuggestFix => 'Find and fix a bug';
+
+  @override
+  String get agentSuggestFixHint => 'Reproduce, fix, verify';
+
+  @override
+  String get agentSuggestFixPrompt =>
+      'Find a real bug in this project: show how to reproduce it, fix it, then run the relevant tests or checks to confirm it is fixed.';
+
+  @override
+  String get agentSuggestTests => 'Add tests';
+
+  @override
+  String get agentSuggestTestsHint => 'Where they\'re missing';
+
+  @override
+  String get agentSuggestTestsPrompt =>
+      'Find the most important logic in this project that has the fewest tests, add tests for it, and make them pass.';
+
+  @override
+  String get agentSuggestChanges => 'Review changes';
+
+  @override
+  String get agentSuggestChangesHint => 'Commits and local edits';
+
+  @override
+  String get agentSuggestChangesPrompt =>
+      'Look at this repository\'s recent commits and uncommitted changes, sum up what is being worked on, and point out any obvious problems.';
 
   @override
   String get androidShellTitle => 'Android Shell';
@@ -3205,7 +5531,25 @@ class L10nEn extends L10n {
   String get botsPetOverlayPixel => 'Pixel pet';
 
   @override
+  String get botsPetOverlayCompanion => 'Room companion';
+
+  @override
+  String botsPetOverlayCompanionNamed(String name) {
+    return '$name from the Room';
+  }
+
+  @override
+  String get botsPetOverlayNoPack => 'Invite a character in the Companion Room first';
+
+  @override
+  String get botsPetOverlayPackBroken => 'The character pack is incomplete. Import it again in the Companion Room';
+
+  @override
   String get botsPetOverlayUnavailable => 'This phone can\'t show your companion right now';
+
+  @override
+  String get botsPetOverlayCompanionHint =>
+      'Tap to play with her, tap twice to open the chat. Uses more battery than the pixel pet. It stops when the screen is off or the window is hidden';
 
   @override
   String get botsPetOverlayLoading => 'Bringing your companion out…';
@@ -5963,6 +8307,4069 @@ class L10nEn extends L10n {
     });
     return '$_temp0 $day';
   }
+
+  @override
+  String get companionPhoneConnectionReplaced =>
+      'Another phone connection took over. Return to the current companion chat and retry.';
+
+  @override
+  String get companionPhoneSessionUnavailable =>
+      'The host can’t find this companion session (or its preset changed). Reopen her room.';
+
+  @override
+  String get companionPhoneToolsConflict =>
+      'Phone tools didn’t attach for this turn. Reopen the current companion chat and retry.';
+
+  @override
+  String get companionHostSelectionChanged => 'The host model changed. Check the current session before sending.';
+
+  @override
+  String get companionLocalDisconnected => 'Local engine disconnected. Make sure it’s running.';
+
+  @override
+  String get companionLocalUnavailable =>
+      'The local engine can’t open the companion chat. Check the engine and companion preset.';
+
+  @override
+  String get companionLocalModelUnavailable =>
+      'The local engine can’t use her previous model. Check your model settings.';
+
+  @override
+  String get companionContinuedOnPhone => 'The host missed that message, so this turn switched to Light mode.';
+
+  @override
+  String get companionLogOnDevice => 'On-device history';
+
+  @override
+  String companionSessionUsingTool(String tool) {
+    return 'Using $tool';
+  }
+
+  @override
+  String get companionTitle => 'Companion room';
+
+  @override
+  String get companionEntrySubtitle => 'Spend some time with her';
+
+  @override
+  String get companionDefaultName => 'her';
+
+  @override
+  String companionInputHint(String name) {
+    return 'Say something to $name';
+  }
+
+  @override
+  String get companionMenu => 'More';
+
+  @override
+  String get companionVoice => 'Voice';
+
+  @override
+  String get companionSystemAssistant => 'System digital assistant';
+
+  @override
+  String get companionAssistantChoose => 'Choose the default assistant';
+
+  @override
+  String get companionAssistantChooseHint =>
+      'Set DSH Go Companion as your default assistant in Android Settings to summon her anytime.';
+
+  @override
+  String get companionAssistantSelected => 'She’s your default assistant. Tap to switch back anytime.';
+
+  @override
+  String get companionAssistantSettingsMissing =>
+      'Can’t open the assistant picker. Search for “Default digital assistant” in Settings.';
+
+  @override
+  String get companionAssistantSharePage => 'Include page text on wake';
+
+  @override
+  String get companionAssistantSharePageHint =>
+      'Shares only the screen text Android exposes with this turn; removable before sending.';
+
+  @override
+  String get companionAssistantPageAttached => 'Page text attached';
+
+  @override
+  String get companionAssistantCalendarAccess => 'Allow calendar access';
+
+  @override
+  String get companionAssistantCalendarHint =>
+      'Lets her and phone tools read visible calendar events (results are sent to the active model).';
+
+  @override
+  String get companionAssistantCalendarAllowed => 'Calendar access is on. Tap to revoke in system permissions.';
+
+  @override
+  String get companionAssistantAppPermissions => 'Open Android app permissions';
+
+  @override
+  String get companionStop => 'Ask her to stop';
+
+  @override
+  String get companionSend => 'Send';
+
+  @override
+  String get companionNotConnected => 'I can\'t reach the engine right now. Tell me again in a bit?';
+
+  @override
+  String get companionSendFailed => 'That didn\'t get through. Say it again?';
+
+  @override
+  String get companionAgentRetryClosed =>
+      'I may have already started on that, and I don\'t want to do it twice. Take a look in Tasks, then tell me whether to carry on?';
+
+  @override
+  String get companionPhoneRunStopped =>
+      'The phone work stopped partway, so I paused rather than repeat a step. Check the phone as it is now, and tell me if I should carry on.';
+
+  @override
+  String get companionLogTitle => 'Log';
+
+  @override
+  String get companionContextUnsupported =>
+      'This host is too old for her persona and memories—only your message gets sent. Update the host or switch to Light mode.';
+
+  @override
+  String get companionLogEmpty => 'Nothing said yet.';
+
+  @override
+  String get companionLogYou => 'You';
+
+  @override
+  String get companionLogOpenChat => 'Open in chat';
+
+  @override
+  String get companionLogOlder => 'Load earlier messages';
+
+  @override
+  String companionLogSteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count steps', one: '1 step');
+    return '$_temp0';
+  }
+
+  @override
+  String get companionLogFilterAll => 'All';
+
+  @override
+  String get companionLogFilterMedia => 'Images & files';
+
+  @override
+  String get companionLogFilterScreen => 'About your screen';
+
+  @override
+  String get companionLogSearch => 'Search messages';
+
+  @override
+  String get companionLogNoMatch => 'Nothing matches.';
+
+  @override
+  String get companionLogScreenTag => 'On screen';
+
+  @override
+  String get companionLogExpand => 'Expand the log';
+
+  @override
+  String get companionLogCollapse => 'Back to the room';
+
+  @override
+  String get companionLogHalf => 'Half-screen log';
+
+  @override
+  String get companionOrbFrameHint => 'Drag to move her, pinch to resize';
+
+  @override
+  String get companionOrbFrameReset => 'Reset';
+
+  @override
+  String get companionOrbFrameDone => 'Done';
+
+  @override
+  String get companionMenuHistory => 'View chat history';
+
+  @override
+  String get companionMenuRestart => 'Start over';
+
+  @override
+  String get companionMenuRestartHint => 'Begin a new conversation';
+
+  @override
+  String get companionMenuRestartConfirm => 'She’ll start fresh; earlier chats stay safely on the host.';
+
+  @override
+  String get companionMenuRemovePack => 'Remove assets';
+
+  @override
+  String get companionMenuRemoveConfirm =>
+      'Deletes character assets on this phone only; chats stay intact. Re-import anytime.';
+
+  @override
+  String companionCreditAuthor(String name) {
+    return 'By $name';
+  }
+
+  @override
+  String get companionSetupTitle => 'Bring her home';
+
+  @override
+  String get companionSetupBody => 'Character assets are kept out of the app install. Import a zip pack to meet her.';
+
+  @override
+  String get companionSetupImport => 'Import asset pack';
+
+  @override
+  String get companionFailedTitle => 'She couldn\'t come out';
+
+  @override
+  String companionFailedBody(String reason) {
+    return 'Couldn’t load her ($reason). Try re-importing the asset pack.';
+  }
+
+  @override
+  String get companionFailedBodyPlain =>
+      'Your companion didn\'t load just now. Try again first; if that doesn\'t help, import the asset pack again.';
+
+  @override
+  String get companionPackBroken => 'Can’t open this file—it may be damaged or not an asset pack.';
+
+  @override
+  String get companionPackRuntimeMismatch => 'This pack’s runtime doesn’t match your app version.';
+
+  @override
+  String get companionPackNoRuntime => 'Character-only pack—import a full asset pack with the runtime first.';
+
+  @override
+  String get companionPackNoModel => 'No Live2D model (.model3.json) found. Zip the entire model folder and retry.';
+
+  @override
+  String get companionPackUnsafe => 'Blocked: this pack contains disallowed files or paths.';
+
+  @override
+  String get companionPackTooLarge => 'This asset pack is too large.';
+
+  @override
+  String get companionPackStorage => 'Couldn\'t write the files. Check your phone\'s free storage.';
+
+  @override
+  String companionGreetFirst(String name) {
+    return 'Hi, I\'m $name. I live here now, nice to meet you.';
+  }
+
+  @override
+  String get companionGreetMorning => 'Morning! Don\'t skip breakfast today.';
+
+  @override
+  String get companionGreetNoon => 'It\'s noon already. Have you eaten?';
+
+  @override
+  String get companionGreetAfternoon => 'Good afternoon. I was just daydreaming.';
+
+  @override
+  String get companionGreetEvening => 'Good evening. How was your day?';
+
+  @override
+  String get companionGreetLate => 'Still up this late?';
+
+  @override
+  String get companionGreetLong => 'It\'s been a while! I thought you\'d forgotten me.';
+
+  @override
+  String get companionGreetBack => 'Hm? Back again.';
+
+  @override
+  String get companionGreetEasterEgg => 'I heard ten knocks over on the About page... did you find the hidden pass?';
+
+  @override
+  String get companionGreetStargazer =>
+      'Whoa, I saw the star you lit for DSH Go! With your light ahead, the deep sea isn\'t dark at all.';
+
+  @override
+  String companionGreetWorkshopLikes(int total) {
+    return 'Good news! Your Workshop creations have reached $total likes — people really love them.';
+  }
+
+  @override
+  String companionGreetWorkshopLikesWork(String title, int total) {
+    return 'Good news! Your “$title” has reached $total likes — people really love it.';
+  }
+
+  @override
+  String companionGreetWorkshopDownloads(int total) {
+    return 'Whoa, your Workshop creations have been installed $total times already!';
+  }
+
+  @override
+  String companionGreetWorkshopDownloadsWork(String title, int total) {
+    return 'Whoa, your “$title” has been installed $total times already!';
+  }
+
+  @override
+  String get companionWake => 'Mm... I wasn\'t asleep. Just resting my eyes.';
+
+  @override
+  String get companionPat1 => 'Hehe... you can keep going a little longer.';
+
+  @override
+  String get companionPat2 => 'Mmm, that\'s nice.';
+
+  @override
+  String get companionPat3 => 'You\'re messing up my hair.';
+
+  @override
+  String get companionTapHead1 => 'What\'s up?';
+
+  @override
+  String get companionTapHead2 => 'Hm?';
+
+  @override
+  String get companionTapFace1 => 'Don\'t poke my face.';
+
+  @override
+  String get companionTapFace2 => 'Whoa, your hands are cold.';
+
+  @override
+  String get companionTapFace3 => 'Is there something on my face?';
+
+  @override
+  String get companionTapBody1 => 'Oh! You startled me.';
+
+  @override
+  String get companionTapBody2 => 'What is it?';
+
+  @override
+  String get companionTapBody3 => 'I just washed this apron!';
+
+  @override
+  String get companionTapTail1 => 'Tails are not for touching!';
+
+  @override
+  String get companionTapTail2 => 'Eek, that tickles.';
+
+  @override
+  String get companionTapTail3 => 'This is a very important tail.';
+
+  @override
+  String get companionTapLegs1 => 'Is something on the floor?';
+
+  @override
+  String get companionTapLegs2 => 'Where are you looking?';
+
+  @override
+  String get companionTease1 => 'Stop it, I\'m getting dizzy.';
+
+  @override
+  String get companionTease2 => 'One more poke and I\'m ignoring you!';
+
+  @override
+  String get companionTease3 => 'Don\'t you have anything better to do?';
+
+  @override
+  String get companionShake1 => 'Whoa, stop shaking!';
+
+  @override
+  String get companionShake2 => 'I\'m so dizzy… the water\'s sloshing everywhere.';
+
+  @override
+  String get companionShake3 => 'Keep that up and I\'ll start blowing bubbles!';
+
+  @override
+  String get companionShakeDizzy => 'My head is spinning…';
+
+  @override
+  String get companionStatusIdle => 'Daydreaming';
+
+  @override
+  String get companionStatusListening => 'Listening';
+
+  @override
+  String get companionStatusThinking => 'Thinking';
+
+  @override
+  String get companionStatusSpeaking => 'Talking';
+
+  @override
+  String get companionStatusSleeping => 'Asleep';
+
+  @override
+  String get companionStatusAway => 'Away';
+
+  @override
+  String get companionListening => 'Listening…';
+
+  @override
+  String get companionTouchHint => 'Try patting her head';
+
+  @override
+  String get companionArriving => 'She\'s swimming over…';
+
+  @override
+  String get companionPrivacyLine => 'Assets stay on this phone. Chats go through the current host.';
+
+  @override
+  String get companionMemoryTitle => 'What she remembers';
+
+  @override
+  String get companionMemoryCard => 'Card';
+
+  @override
+  String get companionMemoryPerson => 'Person';
+
+  @override
+  String get companionMemoryDiary => 'Diary';
+
+  @override
+  String get companionMemoryImpression => 'Her impression of you';
+
+  @override
+  String get companionMemorySearchTitle => 'Memory search';
+
+  @override
+  String get companionMemorySearchDescription =>
+      'Download an ~24 MB model to search related memories right on this phone.';
+
+  @override
+  String get companionMemorySearchDownload => 'Download model';
+
+  @override
+  String get companionMemorySearchReady => 'Local model is ready';
+
+  @override
+  String get companionMemorySearchDownloading => 'Downloading…';
+
+  @override
+  String get companionMemorySearchFailed => 'Couldn’t prepare the local model. Retry the download.';
+
+  @override
+  String get companionMemorySearchUnavailable => 'Local memory search is not available on this device.';
+
+  @override
+  String companionMemoryScope(String host) {
+    return 'Saved on $host, shared by both modes. You can edit or forget these anytime.';
+  }
+
+  @override
+  String get companionMemoryAdd => 'Add';
+
+  @override
+  String get companionMemoryEdit => 'Update current details';
+
+  @override
+  String get companionMemorySave => 'Save';
+
+  @override
+  String get companionMemoryHint => 'For example: I like unsweetened tea and don\'t drink coffee';
+
+  @override
+  String get companionMemoryForget => 'Forget';
+
+  @override
+  String get companionMemoryForgetTitle => 'Have her forget this?';
+
+  @override
+  String get companionMemoryEmpty => 'Nothing saved yet';
+
+  @override
+  String get companionMemoryEmptyHint =>
+      'She picks things up as you chat—or jot down anything you want her to remember.';
+
+  @override
+  String get companionMemoryUnsupported => 'This host can\'t keep her memories yet';
+
+  @override
+  String get companionMemoryUnsupportedHint =>
+      'Unavailable over DSH Remote relay, or this host’s dsh-go bridge needs an update.';
+
+  @override
+  String get companionMemoryLoadFailed => 'Couldn\'t load';
+
+  @override
+  String get companionMemoryRetry => 'Retry';
+
+  @override
+  String get companionMemoryConflict => 'It was just changed elsewhere, so it\'s been refreshed';
+
+  @override
+  String get companionMemoryFull => 'The list is full. Delete some first';
+
+  @override
+  String get companionMemorySaveFailed => 'Couldn\'t save. Try again?';
+
+  @override
+  String get companionStatusSnacking => 'Having a snack';
+
+  @override
+  String get companionStatusPlaying => 'Playing with the bubble';
+
+  @override
+  String get companionStatusResting => 'Resting on the cushion';
+
+  @override
+  String get companionSnack1 => 'Nom! So good!';
+
+  @override
+  String get companionSnack2 => 'Seaweed flavour. Thank you.';
+
+  @override
+  String get companionSnack3 => 'Mm... can I have another?';
+
+  @override
+  String get companionPlay1 => 'Hey, got it!';
+
+  @override
+  String get companionPlay2 => 'The bubble is so squishy. Fun!';
+
+  @override
+  String get companionPlay3 => 'It floated back again.';
+
+  @override
+  String get companionRest1 => 'I\'ll lean here for a while, then.';
+
+  @override
+  String get companionRest2 => 'Go on, I\'m listening.';
+
+  @override
+  String get companionTouchHintHome => 'Tap the shell, the bubble and the cushion, or drag a snack to her mouth';
+
+  @override
+  String get companionMenuMode => 'How she talks';
+
+  @override
+  String get companionModeLight => 'Light';
+
+  @override
+  String get companionModeLightHint => 'Chat only. The phone talks to the model; no engine';
+
+  @override
+  String get companionModeFull => 'Full';
+
+  @override
+  String get companionModeFullHint => 'DSH on the host, with tools and phone control';
+
+  @override
+  String get companionModelTitle => 'Her model';
+
+  @override
+  String get companionModelFullHint => 'Screen remarks and memory use it too';
+
+  @override
+  String get companionModelFlash => 'DeepSeek Flash';
+
+  @override
+  String get companionModelFlashHint => 'Fast and cheap';
+
+  @override
+  String get companionModelPro => 'DeepSeek V4 Pro';
+
+  @override
+  String get companionModelProHint => 'Smarter, a bit slower and costlier';
+
+  @override
+  String get companionMindOther => 'Another model';
+
+  @override
+  String get companionMindOtherHint => 'Any service, by its address and key';
+
+  @override
+  String get companionMindImages => 'Reads images';
+
+  @override
+  String get companionMindImagesHint => 'She can look at photos in your album for you';
+
+  @override
+  String get companionMindWorks => 'It works.';
+
+  @override
+  String companionMindFailed(String detail) {
+    return 'That didn\'t work: $detail';
+  }
+
+  @override
+  String get companionMindUse => 'Use it';
+
+  @override
+  String get companionLightNoKey =>
+      'I don\'t have a model to think with yet. Add a DeepSeek API key in Settings, or pick another under Her model, and we can talk.';
+
+  @override
+  String get companionLightBadKey => 'The API key seems wrong, or it is no longer valid.';
+
+  @override
+  String get companionLightNoModel => 'They don\'t have this model over there. Check its name and the address.';
+
+  @override
+  String get companionLightNoCredit => 'The account is out of credit. Top it up and come find me.';
+
+  @override
+  String get companionLightUnreachable => 'I can\'t reach the model. Check the network and the address.';
+
+  @override
+  String get companionLightBusy => 'It is busy over there. Tell me again in a bit?';
+
+  @override
+  String get companionNotConnectedTryLight =>
+      'I can\'t reach your computer right now. Check the connection, or switch to Light in How she talks.';
+
+  @override
+  String get companionHostModelUnavailable =>
+      'There isn\'t a model ready on your computer yet. Choose one so we can talk, or switch to Light in How she talks.';
+
+  @override
+  String get companionHostUnavailable =>
+      'I can\'t start this chat through your computer yet. Check the connection and updates, or switch to Light in How she talks.';
+
+  @override
+  String get companionMenuRestartLightHint => 'Start a new conversation and keep earlier records';
+
+  @override
+  String get companionMenuRestartLightConfirm =>
+      'Start a new conversation. Memories and earlier chat records will be kept.';
+
+  @override
+  String get companionInviteRest => 'Rest on the cushion with me for a bit?';
+
+  @override
+  String get companionInviteAccept => 'Sure';
+
+  @override
+  String get companionInviteDecline => 'Not now';
+
+  @override
+  String get companionInviteYes1 => 'Hehe, just for a little while.';
+
+  @override
+  String get companionInviteYes2 => 'I\'ll get comfy. You relax too.';
+
+  @override
+  String get companionMenuPace => 'How often she speaks up';
+
+  @override
+  String get companionPaceHint =>
+      'She only speaks up when you sit quietly together—never late at night, and at most one invite per visit.';
+
+  @override
+  String get companionPaceQuiet => 'Quiet';
+
+  @override
+  String get companionPaceQuietHint => 'Never unasked; she talks when you talk to her';
+
+  @override
+  String get companionPaceRare => 'Now and then';
+
+  @override
+  String get companionPaceRareHint => 'Up to 2 times a day, at least 6 hours apart';
+
+  @override
+  String get companionPaceOften => 'Often';
+
+  @override
+  String get companionPaceOftenHint => 'Up to 6 times a day, at least 2 hours apart';
+
+  @override
+  String get companionPaceChatty => 'Chatty';
+
+  @override
+  String get companionPaceChattyHint => 'Up to 12 times a day, at least half an hour apart';
+
+  @override
+  String get companionSetupBundled => 'Bring her home';
+
+  @override
+  String get companionSetupBodyBundled =>
+      'She’s bundled with the app—one tap unpacks her locally. You can also import other packs or zipped Live2D models.';
+
+  @override
+  String get companionSetupImportOther => 'Import another pack';
+
+  @override
+  String get companionMenuRemoveConfirmBundled =>
+      'Deletes unpacked assets on this phone only; chats stay safe and you can bring her back anytime.';
+
+  @override
+  String get companionHug1 => 'Mm... a hug.';
+
+  @override
+  String get companionHug2 => 'I feel safe like this.';
+
+  @override
+  String get companionHug3 => 'A little longer, just a little.';
+
+  @override
+  String get companionBondTitle => 'You two';
+
+  @override
+  String get companionBond0 => 'Just met';
+
+  @override
+  String get companionBond1 => 'Familiar';
+
+  @override
+  String get companionBond2 => 'Friends';
+
+  @override
+  String get companionBond3 => 'Close';
+
+  @override
+  String get companionBond4 => 'Very close';
+
+  @override
+  String get companionBond5 => 'Inseparable';
+
+  @override
+  String get companionCloser1 => 'I think... I\'m not so nervous anymore.';
+
+  @override
+  String get companionCloser2 => 'Being with you feels easier and easier.';
+
+  @override
+  String get companionCloser3 => 'Keep coming back, okay? I\'ll miss you.';
+
+  @override
+  String get companionCloser4 => 'Even sitting quietly feels nice with you here.';
+
+  @override
+  String get companionCloser5 => 'Somewhere along the way, having you here became part of my day.';
+
+  @override
+  String get companionPatClose => 'I love it when you pat my head.';
+
+  @override
+  String get companionHugClose => 'You can hold me tighter, you know.';
+
+  @override
+  String get companionTaskDoneUntitled => 'Your task over there is done.';
+
+  @override
+  String get companionTaskFailedUntitled => 'Your task over there seems to have hit an error. Take a look?';
+
+  @override
+  String get companionTaskOpen => 'Take a look';
+
+  @override
+  String get companionMenuSignals => 'What she brings up';
+
+  @override
+  String get companionAlwaysOn => 'Stay with me';
+
+  @override
+  String get companionAlwaysOnHint => 'Keeps her in your notification shade so you can reply even outside her room.';
+
+  @override
+  String get companionAlwaysOnRunning => 'She\'s with you in the notifications';
+
+  @override
+  String get companionAlwaysOnNoNotify => 'Notifications are off; turn them on to reply to her there';
+
+  @override
+  String get companionAlwaysOnFailed => 'She couldn\'t stay this time; try turning it on again';
+
+  @override
+  String get companionSignalsHint =>
+      'Local-only remarks in her room—never sent to the model. Shares quota with “How often she speaks up” (off at night or on Quiet).';
+
+  @override
+  String get companionSignalState => 'Keep track of other conversations';
+
+  @override
+  String get companionSignalStateHint => 'She notices when another conversation on this host finishes or fails';
+
+  @override
+  String get companionSignalSpeech => 'Mention it';
+
+  @override
+  String get companionSignalSpeechHint => 'She says a short line while you\'re quiet';
+
+  @override
+  String get companionSignalVoice => 'Say it out loud';
+
+  @override
+  String get companionSignalVoiceHint => 'Reads the line aloud when her voice is on';
+
+  @override
+  String get companionSignalNight => 'Late-night reminder to rest';
+
+  @override
+  String get companionSignalNightHint => 'After a while in her room late at night, she gently reminds you once';
+
+  @override
+  String get companionSignalLateUse => 'It\'s so late and you\'re still here with me... maybe rest a little?';
+
+  @override
+  String get companionRecallTitle => 'Remember things in full mode';
+
+  @override
+  String get companionRecallHint => 'Turning it on starts a new conversation; changing what she remembers turns it off';
+
+  @override
+  String get companionRecallConfirm =>
+      'Sends up to 12 confirmed memories with every full-mode reply and starts a fresh chat (the current one stays in your list). Editing memories turns this off automatically.';
+
+  @override
+  String get companionRecallTurnOn => 'Turn on';
+
+  @override
+  String get companionRecallOn => 'From this new conversation on, I\'ll keep in mind what you asked me to remember.';
+
+  @override
+  String get companionRecallBusy => 'Another conversation is already using automatic recall. Turn it off there first.';
+
+  @override
+  String get companionRecallUnsupported => 'This host can\'t turn on automatic recall right now';
+
+  @override
+  String get companionRecallFailed => 'Automatic recall didn\'t turn on. Try again.';
+
+  @override
+  String get companionRecallOff => 'Automatic recall is off. Your next message starts a new conversation.';
+
+  @override
+  String get companionRecallOffFailed => 'Automatic recall didn\'t turn off. Try again.';
+
+  @override
+  String get companionRecallStopped =>
+      'Auto-recall paused after a memory change and started a new chat. Re-enable anytime in the menu.';
+
+  @override
+  String get companionMenuVoice => 'Her voice';
+
+  @override
+  String get companionMenuVoiceHint => 'Reads her words aloud with the phone\'s own voice';
+
+  @override
+  String get companionVoiceHello => 'Hi, this is my voice. Keep it on if you like it.';
+
+  @override
+  String get companionVoiceUnavailable =>
+      'No Chinese voice installed. Add one under Text-to-speech in system settings.';
+
+  @override
+  String get companionWidgetWaiting => 'Waiting for you in the room';
+
+  @override
+  String get companionVoiceOn => 'Let her speak';
+
+  @override
+  String get companionVoiceOffHint => 'When you turn it on, she says hello in the chosen voice first.';
+
+  @override
+  String get companionVoiceOff => 'Off';
+
+  @override
+  String get companionVoiceSource => 'Voice';
+
+  @override
+  String get companionVoiceSystem => 'The phone\'s own';
+
+  @override
+  String get companionVoiceSystemHint => 'System text-to-speech, works offline';
+
+  @override
+  String get companionVoiceOpenai => 'OpenAI-compatible API';
+
+  @override
+  String get companionVoiceOpenaiHint =>
+      'Works with OpenAI, SiliconFlow, and self-hosted GPT-SoVITS, CosyVoice, or edge-tts';
+
+  @override
+  String get companionVoiceCustom => 'Custom HTTP';
+
+  @override
+  String get companionVoiceCustomHint => 'Anything else: describe the request and the reply';
+
+  @override
+  String get companionVoiceApi => 'API';
+
+  @override
+  String get companionVoiceBase => 'Address';
+
+  @override
+  String get companionVoiceBaseHelper => 'Up to /v1; the app adds /audio/speech';
+
+  @override
+  String get companionVoiceKeyHelper => 'Kept in this phone\'s secure storage';
+
+  @override
+  String get companionVoiceModel => 'Model';
+
+  @override
+  String get companionVoiceVoice => 'Voice';
+
+  @override
+  String get companionVoiceVoiceHelper => 'The service\'s voice name, like alloy, or a speaker on your own server';
+
+  @override
+  String get companionVoiceRequest => 'Request';
+
+  @override
+  String get companionVoiceUrl => 'Request URL';
+
+  @override
+  String get companionVoiceUrlHelper => '{text} works in the URL too';
+
+  @override
+  String get companionVoiceMethod => 'Method';
+
+  @override
+  String get companionVoiceHeaders => 'Headers';
+
+  @override
+  String get companionVoiceHeadersHelper => 'One per line; kept in secure storage';
+
+  @override
+  String get companionVoiceBody => 'Body';
+
+  @override
+  String get companionVoiceBodyHelper => '{text} becomes what she says';
+
+  @override
+  String get companionVoiceField => 'Audio field';
+
+  @override
+  String get companionVoiceFieldHelper =>
+      'For JSON replies, enter the audio field path (e.g. data.audio, base64 or URL); leave blank for raw audio';
+
+  @override
+  String get companionVoicePrivacy => 'What she says is sent to the service you enter.';
+
+  @override
+  String get companionVoicePreview => 'Preview';
+
+  @override
+  String get companionVoicePreviewing => 'Requesting…';
+
+  @override
+  String get companionVoicePreviewOk => 'It works. Did you hear her?';
+
+  @override
+  String companionVoicePreviewFailed(String reason) {
+    return 'Didn\'t work: $reason';
+  }
+
+  @override
+  String get companionVoiceNotSetUp => 'Fill in the address above first.';
+
+  @override
+  String get companionVoiceFallback => 'Couldn\'t reach her voice service, so the phone\'s own voice stood in';
+
+  @override
+  String get companionGreetFirstNameless => 'Hi, I live here now. Nice to meet you.';
+
+  @override
+  String companionRenamed(String name) {
+    return '\"$name\"... okay, that\'s my name from now on.';
+  }
+
+  @override
+  String get companionVoicePreset => 'Popular services';
+
+  @override
+  String get companionVoicePresetHint => 'Xiaomi MiMo, OpenAI, SiliconFlow, Alibaba Model Studio: just add a key';
+
+  @override
+  String get companionVoiceService => 'Service';
+
+  @override
+  String companionVoiceKeyWhere(String site) {
+    return 'Get one at $site; kept in this phone\'s secure storage';
+  }
+
+  @override
+  String get companionVoiceVoiceCustomHelper => 'Pick one, or type a voice ID the service gave you';
+
+  @override
+  String get companionVoiceStyle => 'Speaking style';
+
+  @override
+  String get companionVoiceStyleHelper =>
+      'Describe her tone and the service reads in it; leave empty for the default gentle girl\'s voice';
+
+  @override
+  String get companionVoiceFemale => 'female';
+
+  @override
+  String get companionVoiceMale => 'male';
+
+  @override
+  String get companionClonePreset => 'Preset voices';
+
+  @override
+  String get companionCloneMine => 'Clone a voice';
+
+  @override
+  String get companionVoicePresetVoice => 'Preset voice';
+
+  @override
+  String get companionCloneRecording => 'Recording';
+
+  @override
+  String get companionCloneHelper =>
+      'Pick a 5–30s clean single-speaker mp3/wav (≤7 MB) of yourself or someone who consented. Sent to Xiaomi on every spoken line.';
+
+  @override
+  String get companionCloneNone => 'No recording yet';
+
+  @override
+  String companionCloneReady(String detail) {
+    return 'Uploaded · $detail';
+  }
+
+  @override
+  String companionCloneSeconds(int n) {
+    return '$n s';
+  }
+
+  @override
+  String get companionClonePick => 'Choose a recording';
+
+  @override
+  String get companionCloneReplace => 'Replace';
+
+  @override
+  String get companionCloneTooLarge => 'The recording is too large (7 MB at most). Trim it and try again.';
+
+  @override
+  String get companionCloneNotAudio => 'Only mp3 or wav recordings work.';
+
+  @override
+  String get companionCloneFailed => 'Couldn\'t read that recording.';
+
+  @override
+  String get companionMenuPersona => 'About her';
+
+  @override
+  String get companionPersonaName => 'Name';
+
+  @override
+  String get companionPersonaNameHelper => 'Leave empty for the pack\'s name';
+
+  @override
+  String get companionPersonaCallMe => 'What she calls you';
+
+  @override
+  String get companionPersonaCallMeHint => 'e.g. Sam';
+
+  @override
+  String get companionPersonaCallMeHelper => 'Leave empty for nothing in particular';
+
+  @override
+  String get companionPersonaText => 'Persona';
+
+  @override
+  String get companionPersonaTextLabel => 'Who she is and how she talks';
+
+  @override
+  String get companionPersonaTextHelper =>
+      'Write her personality, backstory, voice, and boundaries freely; the app only adds expression tags.';
+
+  @override
+  String get companionPersonaReset => 'Reset';
+
+  @override
+  String get companionPersonaFooter => 'Active next reply in Light mode, or on your next message in Full mode.';
+
+  @override
+  String get companionMenuMoves => 'Moves and faces';
+
+  @override
+  String get companionMovesHint =>
+      'Model expressions & motions: enabled ones are available to the AI (up to 24 each, in order). Tap a name to rename, ▶ to preview.';
+
+  @override
+  String get companionMovesNone =>
+      'This model brings no expressions or motions of its own; she uses her built-in ones.';
+
+  @override
+  String get companionMovesRename => 'Rename';
+
+  @override
+  String get companionMovesTry => 'Try it';
+
+  @override
+  String get companionPackLegacyModel =>
+      'Old Cubism 2 model (.moc)—this phone only reads Cubism 3+ (.moc3). Re-export as moc3 in Cubism Editor and retry.';
+
+  @override
+  String companionFailedMocVersion(String version, String latest) {
+    return 'Model is too new (moc v$version; supported up to v$latest). Re-export for an older version in Cubism Editor.';
+  }
+
+  @override
+  String get companionMenuAdapt => 'Fit this model';
+
+  @override
+  String get companionAdaptHint =>
+      'Uses your model (billed per call) to map her head, eyes, expressions, and touch zones.\n\nSends only names, parameter lists, your note, and the current map—never model files or textures.';
+
+  @override
+  String get companionAdaptOffer =>
+      'This model needs a quick one-time AI fitting (billed to your key; sends parameter names only, never model files). Future imports auto-fit unless turned off in the menu.';
+
+  @override
+  String get companionAdaptOfferYes => 'Fit it';
+
+  @override
+  String get companionAdaptOfferNo => 'Not now';
+
+  @override
+  String get companionAdaptNote => 'What\'s off? (optional)';
+
+  @override
+  String get companionAdaptNoteHint =>
+      'For example: patting her head does nothing, her face goes dark when she\'s happy';
+
+  @override
+  String get companionAdaptRun => 'Let the AI fit it';
+
+  @override
+  String get companionAdaptUndo => 'Undo the fitting';
+
+  @override
+  String get companionAdaptAuto => 'Fit new models when they\'re imported';
+
+  @override
+  String get companionAdaptStart => 'Let me get used to this new body…';
+
+  @override
+  String get companionAdaptDone => 'There, I\'ve got the hang of this body.';
+
+  @override
+  String companionAdaptDoneNote(String note) {
+    return 'There, I\'ve got the hang of this body. $note';
+  }
+
+  @override
+  String get companionAdaptUndone => 'OK, back to how I was.';
+
+  @override
+  String get companionAdaptNoKey => 'To fit me with your model, add an API key in Settings first.';
+
+  @override
+  String companionAdaptFailed(String reason) {
+    return 'That didn\'t work ($reason). You can try again from Fit this model in the menu.';
+  }
+
+  @override
+  String get companionAdaptUnreadable => 'the model\'s answer made no sense';
+
+  @override
+  String get companionAdaptEmpty => 'the model found nothing to match';
+
+  @override
+  String get companionAdaptNetwork => 'no connection';
+
+  @override
+  String get companionMemoryMigrationPending =>
+      'Some older memories have not moved yet. The originals are still kept. You can try again later.';
+
+  @override
+  String get companionMemoryWaiting => 'Memory extraction is waiting. Your original words are saved on this phone.';
+
+  @override
+  String get companionMemoryWidgetPending => 'The old line on the widget will clear shortly.';
+
+  @override
+  String get companionMemoryConfiguration =>
+      'This channel is not ready to save new memories automatically. Your words are kept; you can still edit memories.';
+
+  @override
+  String get companionMemoryWording => 'Edit wording only';
+
+  @override
+  String get companionMemoryPin => 'Pin';
+
+  @override
+  String get companionMemoryUnpin => 'Unpin';
+
+  @override
+  String get companionMemoryConfirmReality => 'This is true of my real life';
+
+  @override
+  String get companionMemorySources => 'My original words';
+
+  @override
+  String get companionMemoryEditSource => 'Edit these words';
+
+  @override
+  String get companionMemoryDeleteSource => 'Delete the phone copy';
+
+  @override
+  String get companionMemoryDeleteSourceHint =>
+      'Deletes this phone copy and memories relying solely on it; host chats and other copies stay safe.';
+
+  @override
+  String get companionMemoryNoSource => 'This was written by hand, or its original source is no longer available.';
+
+  @override
+  String get companionMemoryCleanupUnknown =>
+      'I can\'t confirm all the original messages that should be deleted. Nothing was deleted.';
+
+  @override
+  String get companionMemoryTooLong => 'Too long to extract automatically from this version';
+
+  @override
+  String get companionMemoryNotExtracted => 'This batch was not saved as memories';
+
+  @override
+  String get companionMemoryPending => 'Not processed yet';
+
+  @override
+  String get companionMemorySourceKept => 'Original words kept';
+
+  @override
+  String get companionMemoryDisplayOnly => 'Old record, kept for viewing';
+
+  @override
+  String get companionMemoryCancelled => 'Plan cancelled';
+
+  @override
+  String get companionMemoryLess => 'Bring this up less';
+
+  @override
+  String get companionMemoryNever => 'Do not bring this up';
+
+  @override
+  String get companionMemoryNormal => 'Okay to bring up again';
+
+  @override
+  String get companionMemoryCancelPlan => 'Cancel this plan';
+
+  @override
+  String get companionMemoryActions => 'Options for this memory';
+
+  @override
+  String get companionMemoryWhich => 'Which one do you mean?';
+
+  @override
+  String get companionMemoryForgotten => 'Okay, it\'s forgotten.';
+
+  @override
+  String get companionMemoryNeverDone => 'Okay, I won\'t bring it up.';
+
+  @override
+  String get companionMemoryLessDone => 'Okay, I\'ll mention it less.';
+
+  @override
+  String get companionMemoryNormalDone => 'Sure, we can talk about it whenever you like.';
+
+  @override
+  String get companionMemoryCancelledDone => 'Okay, I won\'t wait to ask you about it.';
+
+  @override
+  String get companionMemoryCorrected => 'Oh, I had that mixed up.';
+
+  @override
+  String get companionMemoryHostSourceRemaining =>
+      'Phone copy deleted. The host chat remains—delete it from your chat list if needed.';
+
+  @override
+  String get companionMemoryHostRestarted =>
+      'The host has restarted. Your message is saved; tap Send again to continue.';
+
+  @override
+  String get companionMemoryUsage => 'Model usage';
+
+  @override
+  String get companionMemoryUsageHint =>
+      'Recent captured companion calls. “Unknown” isn’t free; costs are estimates, not provider bills.';
+
+  @override
+  String get companionMemoryUsageUnknown => 'Unknown';
+
+  @override
+  String get companionMemoryUsageExtract => 'Memory extraction';
+
+  @override
+  String get companionMemoryUsageOrganize => 'Memory consolidation';
+
+  @override
+  String get companionMemoryUsageChat => 'Chat';
+
+  @override
+  String get companionMemoryUsageWaiting => 'Waiting for usage records';
+
+  @override
+  String get companionMemoryUsageIncomplete => 'Usage coverage is incomplete; known records are kept';
+
+  @override
+  String get companionMemoryUsageInput => 'Uncached input';
+
+  @override
+  String get companionMemoryUsageCacheRead => 'Cache read';
+
+  @override
+  String get companionMemoryUsageCacheWrite => 'Cache write';
+
+  @override
+  String get companionMemoryUsageOutput => 'Output';
+
+  @override
+  String get companionMemoryUsageCost => 'Estimated cost';
+
+  @override
+  String get companionMemoryUsageNotSent => 'Not sent locally';
+
+  @override
+  String get companionMemoryUsageEmpty => 'No usage recorded yet';
+
+  @override
+  String get companionMemoryHostUnsupported => 'This host is too old for her memories—update the host to enable them.';
+
+  @override
+  String get companionMemoryPostponedDone => 'Okay, let\'s pick it up once you have a new time.';
+
+  @override
+  String get companionTasksTitle => 'Errands';
+
+  @override
+  String get companionTasksEmpty => 'You haven\'t asked me to do anything yet.';
+
+  @override
+  String get companionTasksEarlier => 'Earlier errands';
+
+  @override
+  String get companionTaskMissing => 'I can\'t find this one anymore.';
+
+  @override
+  String get companionTaskChanged => 'This was changed later. I\'m going with the latest.';
+
+  @override
+  String get companionReminderEdit => 'Change reminder';
+
+  @override
+  String get companionReminderCancel => 'Don\'t remind me';
+
+  @override
+  String get companionReminderText => 'Remind you about';
+
+  @override
+  String get companionReminderWhen => 'Date and time';
+
+  @override
+  String get companionReminderWhenHint => 'Like 2026-11-21 08:00';
+
+  @override
+  String get companionReminderZone => 'Time zone';
+
+  @override
+  String get companionReminderZoneHint => 'Like Asia/Shanghai or +08:00';
+
+  @override
+  String get companionReminderQueued => 'Okay, I\'ve saved the reminder request. I haven\'t confirmed it\'s set.';
+
+  @override
+  String get companionReminderDone => 'All set. I\'ll ping you on time.';
+
+  @override
+  String get companionReminderUnknown => 'I\'m not sure this one got set. Mind checking your system alarms?';
+
+  @override
+  String get companionReminderFailed => 'Sorry, I couldn\'t set this one.';
+
+  @override
+  String get companionReminderCancelled => 'Okay, I won\'t remind you about this.';
+
+  @override
+  String get companionReminderTextMissing => 'What should I remind you about?';
+
+  @override
+  String get companionReminderDateMissing => 'Which day should I remind you?';
+
+  @override
+  String get companionReminderTimeMissing => 'What time that day?';
+
+  @override
+  String get companionReminderZoneMissing => 'Which time zone should I use?';
+
+  @override
+  String get companionReminderGap => 'That time gets skipped that day (daylight saving). Pick another time?';
+
+  @override
+  String get companionReminderOverlap => 'That time happens twice that day. Which one?';
+
+  @override
+  String get companionReminderFirst => 'The first one';
+
+  @override
+  String get companionReminderSecond => 'The second one';
+
+  @override
+  String get companionReminderNotificationsMissing =>
+      'Set! Turn on notifications in system settings so I can actually reach you.';
+
+  @override
+  String get companionReminderChannelMissing =>
+      'Set! Enable the Reminders notification channel in system settings so it can ring.';
+
+  @override
+  String get companionReminderGroupMissing =>
+      'Set! Enable the reminder notification group in system settings so it can ring.';
+
+  @override
+  String get companionReminderTimePassed => 'That time has already passed, so I didn\'t ring late.';
+
+  @override
+  String get companionReminderInvalidTime =>
+      'I didn\'t quite get that time. Tell me the date, time and time zone again?';
+
+  @override
+  String get companionReminderCancelUnknown =>
+      'Your request to cancel is saved. I haven\'t confirmed that this reminder has been removed.';
+
+  @override
+  String get companionReminderWhich => 'Which one do you mean? Tap it in Errands.';
+
+  @override
+  String get companionReminderSyntax => 'Tell me when, like “Remind me tomorrow at 08:00 to bring my ID”.';
+
+  @override
+  String get companionReminderSaveFailed => 'That didn\'t save. What you wrote is still here. Try again?';
+
+  @override
+  String get companionReminderSettings => 'Open system settings';
+
+  @override
+  String get companionReminderCheck => 'Refresh';
+
+  @override
+  String get companionReminderUnknownNotification => 'This reminder may have gone off already. I\'m not sure.';
+
+  @override
+  String companionReminderUnhandled(String text) {
+    return 'I can\'t help with this part yet: $text';
+  }
+
+  @override
+  String companionReminderCancelSource(String text) {
+    return 'Cancel the reminder to $text';
+  }
+
+  @override
+  String get companionReminderNotHere => 'This one wasn\'t set on this phone, so I can\'t change or cancel it here.';
+
+  @override
+  String get companionReminderPlatformUnavailable =>
+      'I can\'t see your phone\'s reminders right now. Check back in a bit?';
+
+  @override
+  String get companionReminderPastRegistration => 'It was set up before.';
+
+  @override
+  String get companionLookupAccepted => 'Okay, I\'ll look it up and leave what I find in Errands.';
+
+  @override
+  String get companionLookupSyntax => 'Which museum or library, and which day? Tell me its full name and the date.';
+
+  @override
+  String get companionLookupDateMissing => 'Which day should I check? Give me a specific date.';
+
+  @override
+  String get companionLookupZoneMissing => 'What time zone is it in? Tell me the date and time zone together.';
+
+  @override
+  String get companionLookupWhich => 'Which lookup should I drop? Tap it in Errands.';
+
+  @override
+  String get companionLookupQueued => 'I\'m looking it up. One moment.';
+
+  @override
+  String get companionLookupDone => 'Found it. Where I read it is below.';
+
+  @override
+  String get companionLookupPartial => 'I found some of it, but I still can\'t say for sure about that day.';
+
+  @override
+  String get companionLookupFailed => 'I couldn\'t find anything solid this time, so I can\'t say.';
+
+  @override
+  String get companionLookupUnknown => 'I didn\'t get a clear answer this time. I won\'t look it up again for now.';
+
+  @override
+  String get companionLookupCancelled => 'Okay, I won\'t look it up.';
+
+  @override
+  String get companionLookupCancelUnknown =>
+      'Your request to stop is saved. I haven\'t confirmed that the original lookup has stopped.';
+
+  @override
+  String get companionLookupUnavailable => 'I can\'t reach anywhere to look this up right now, so no answer yet.';
+
+  @override
+  String get companionLookupDeadline => 'The time we agreed on has passed, so I stopped here.';
+
+  @override
+  String get companionLookupInputLimit => 'There\'s too much to read at once, so here\'s where I looked.';
+
+  @override
+  String get companionLookupQueryLong => 'That name is a bit long. Is there a shorter name I won\'t mix up?';
+
+  @override
+  String get companionLookupAnswerIncomplete =>
+      'I found the pages but haven\'t pieced it together yet. Here\'s where I looked.';
+
+  @override
+  String get companionLookupNotHere => 'This wasn\'t looked up on this phone, so I can only show you what I found.';
+
+  @override
+  String get companionLookupSources => 'Where I looked';
+
+  @override
+  String get companionLookupSearchOnly => 'Only saw the search snippet; didn\'t open the page';
+
+  @override
+  String get companionLookupNoTitle => 'No title';
+
+  @override
+  String get companionLookupCancel => 'Don\'t look it up';
+
+  @override
+  String get companionLookupSaveFailed => 'That didn\'t go through. Try again in a bit?';
+
+  @override
+  String companionLookupCancelSource(String name) {
+    return 'Cancel the lookup for $name';
+  }
+
+  @override
+  String companionLookupObservedAt(String time) {
+    return 'Read at $time';
+  }
+
+  @override
+  String companionLookupViewSources(String name) {
+    return 'See where I looked · $name';
+  }
+
+  @override
+  String get companionNotesTitle => 'Turn notes into a to-do list';
+
+  @override
+  String get companionNotesView => 'Take a look';
+
+  @override
+  String get companionNotesSyntax =>
+      'Which day’s notes should I tidy, and keep going if you leave? Pick the folder next.';
+
+  @override
+  String get companionNotesDateMissing => 'The date, time zone or deadline isn\'t clear yet. Tell me again?';
+
+  @override
+  String get companionNotesConnect => 'Connect the computer with your notes first, then pick the folder.';
+
+  @override
+  String get companionNotesOriginalHost =>
+      'This lives on the computer you used before. Connect to it and I\'ll pick it back up.';
+
+  @override
+  String get companionNotesUnavailable => 'This computer can\'t take this on right now.';
+
+  @override
+  String get companionNotesNoDirectory => 'No folder picked yet, so I haven\'t started.';
+
+  @override
+  String get companionNotesChooseDirectory => 'Pick the notes folder';
+
+  @override
+  String get companionNotesChooseOutput => 'Pick where to save it';
+
+  @override
+  String get companionNotesKeepDirectory => 'Same notes folder';
+
+  @override
+  String get companionNotesKeepOutput => 'Same save folder';
+
+  @override
+  String get companionNotesWhich => 'Which one should I drop? Tap it in Errands.';
+
+  @override
+  String get companionNotesQueued => 'Got it. Waiting for the computer to pick it up.';
+
+  @override
+  String get companionNotesRunning => 'The computer has accepted this task. The result isn\'t ready yet.';
+
+  @override
+  String get companionNotesDone => 'Done. The to-do list is saved as a new file. Tap to read it.';
+
+  @override
+  String get companionNotesPartial => 'It stopped partway. You can look at what’s there so far.';
+
+  @override
+  String get companionNotesFailed => 'This one didn\'t work out.';
+
+  @override
+  String get companionNotesWaiting => 'This can\'t continue yet. The request is still here.';
+
+  @override
+  String get companionNotesUnknown => 'I\'m not sure what\'s happening on the computer right now.';
+
+  @override
+  String get companionNotesCancelUnknown =>
+      'Your request to stop is saved, but I haven\'t confirmed that the computer has stopped. Files it already wrote will stay.';
+
+  @override
+  String get companionNotesCancelled => 'Okay, I\'ve stopped. Files already written are still there.';
+
+  @override
+  String get companionNotesPauseUnavailable =>
+      'I paused because I can’t tell if you’ve left yet. Want me to keep going in the background instead?';
+
+  @override
+  String get companionNotesOpportunityLost =>
+      'Missed the computer while it was offline, and you asked not to wait. Say the word if you still want it.';
+
+  @override
+  String get companionNotesDeadline => 'The deadline we agreed on has passed, so I won\'t keep going.';
+
+  @override
+  String get companionNotesOriginalPending => 'The computer got your change. Give it a moment to catch up.';
+
+  @override
+  String get companionNotesSaveFailed => 'That didn\'t go through. It\'s still here. Try again in a bit?';
+
+  @override
+  String get companionNotesModifiedDay =>
+      'I’ll turn that day’s edited Markdown/text notes into a to-do page without touching the originals.';
+
+  @override
+  String get companionNotesNoInputs => 'No notes in this folder changed that day, so there\'s no to-do list.';
+
+  @override
+  String get companionNotesOutputExists => 'A file with that name already exists, so I left it alone. Pick a new name.';
+
+  @override
+  String get companionNotesFileCountLimit =>
+      'More than 20 notes match. That’s a lot. Try a smaller folder, or split it up?';
+
+  @override
+  String get companionNotesFileSizeLimit =>
+      'One note is over 64 KiB, too long for me. Narrow it down; I\'d rather not read just half.';
+
+  @override
+  String get companionNotesTotalSizeLimit => 'These notes add up to more than 256 KiB. Narrow it down, or split it up?';
+
+  @override
+  String get companionNotesModelLimit =>
+      'That\'s more than I can read at once. Narrow it down; I\'d rather not read just half.';
+
+  @override
+  String get companionNotesPause => 'Stop when I leave';
+
+  @override
+  String get companionNotesForegroundStart => 'Continue here';
+
+  @override
+  String get companionNotesForegroundReady =>
+      'The computer works while you’re here and pauses when you leave; we’ll check in when you’re back.';
+
+  @override
+  String get companionNotesForegroundUnknown => 'I haven\'t confirmed the computer\'s progress yet. Refresh to check.';
+
+  @override
+  String get companionNotesContinue => 'Keep going after I leave';
+
+  @override
+  String get companionNotesAllowQueue => 'If the computer is offline, wait for it';
+
+  @override
+  String get companionNotesNoQueue => 'If the computer is offline, don\'t wait';
+
+  @override
+  String get companionNotesApproval => 'The computer needs your okay to keep going.';
+
+  @override
+  String get companionNotesOpenFile => 'Read the to-do list';
+
+  @override
+  String get companionNotesFileMissing => 'I can\'t find this file anymore, and I didn\'t remake it.';
+
+  @override
+  String get companionNotesFileChanged => 'This file was changed later; it\'s not what I wrote anymore.';
+
+  @override
+  String get companionNotesFileUnknown => 'I can\'t open this file right now.';
+
+  @override
+  String get companionNotesCancel => 'Don\'t do it';
+
+  @override
+  String get companionNotesEdit => 'Change it';
+
+  @override
+  String get companionNotesDate => 'Which day’s notes';
+
+  @override
+  String get companionNotesFilename => 'New file name (.md or .txt)';
+
+  @override
+  String get companionNotesDeadlineField => 'New deadline (leave blank to keep it)';
+
+  @override
+  String get companionNotesClearDeadline => 'No deadline';
+
+  @override
+  String get companionNotesKeepDeadline => 'Same deadline';
+
+  @override
+  String companionNotesSourceDirectory(String path) {
+    return 'Notes in: $path';
+  }
+
+  @override
+  String companionNotesOutputDirectory(String path) {
+    return 'Saved to: $path';
+  }
+
+  @override
+  String companionNotesDue(String time) {
+    return 'Done by $time';
+  }
+
+  @override
+  String companionNotesCancelSource(String name) {
+    return 'Cancel the notes task for “$name”';
+  }
+
+  @override
+  String companionNotesAmendSource(
+    String date,
+    String name,
+    String deadline,
+    String afterExit,
+    String queue,
+    String source,
+    String output,
+  ) {
+    return 'Change the notes task: notes from $date, save as “$name”, deadline: $deadline; $afterExit; $queue; $source; $output.';
+  }
+
+  @override
+  String get companionNotesRetry => 'Let the computer keep going';
+
+  @override
+  String get companionNotesSubmitSaved => 'Hand it to the computer now';
+
+  @override
+  String get companionNotesResendOriginal => 'Hand it to the computer again';
+
+  @override
+  String get companionNotesResendCancel => 'Tell the computer to stop again';
+
+  @override
+  String get companionNotesResendAmend => 'Send the change to the computer again';
+
+  @override
+  String get companionMapChoose => 'Which map app would you like to use?';
+
+  @override
+  String get companionMapSystemChoice => 'Let me choose in the system';
+
+  @override
+  String get companionMapDone => 'The address was handed to the map app.';
+
+  @override
+  String get companionMapUnknown => 'Not sure if the map opened—won’t launch it again automatically.';
+
+  @override
+  String get companionMapCancelled => 'Cancelled (if the map already opened, it stays open).';
+
+  @override
+  String get companionMapUnavailable => 'Maps are unavailable right now. You can still copy the address.';
+
+  @override
+  String get companionMapNotHere => 'Earlier record—copy the address or open it again anytime.';
+
+  @override
+  String get companionMapFailed => 'The map did not open. The address is here to copy.';
+
+  @override
+  String get companionMapChoiceWaiting => 'The app chooser opened; not sure which map got the address yet.';
+
+  @override
+  String get companionMapWaiting => 'The map has not opened this time. The address is saved.';
+
+  @override
+  String get companionMapQueued => 'The address is saved. The map has not opened yet.';
+
+  @override
+  String get companionMapSyntax => 'Give one full address, e.g. 在地图打开「文华路 18 号东门」 (pick one if there are several).';
+
+  @override
+  String get companionMapWhich => 'Which address? Pick it in Errands.';
+
+  @override
+  String get companionMapNoTarget => 'No map was selected, so nothing has opened.';
+
+  @override
+  String get companionMapSaveFailed => 'I could not confirm whether the map opened. I will not retry automatically.';
+
+  @override
+  String companionMapTarget(String label) {
+    return 'Selected map: $label';
+  }
+
+  @override
+  String get companionMapCopy => 'Copy original address';
+
+  @override
+  String get companionMapView => 'View address';
+
+  @override
+  String get companionMapReopen => 'Open again';
+
+  @override
+  String get companionMapCancel => 'Cancel this opening';
+
+  @override
+  String get companionMapReopenSource => 'Open this address in a map again';
+
+  @override
+  String get companionMapCancelSource => 'Cancel opening this address in a map';
+
+  @override
+  String get companionFindTitle => 'Find drafts';
+
+  @override
+  String get companionFindSyntax =>
+      'Tell me which folder (top level only), the edit date, whether to run after you leave, and any deadline.';
+
+  @override
+  String get companionFindWhich => 'Which search would you like to stop? You can select it in your tasks.';
+
+  @override
+  String get companionFindConnect =>
+      'No folder has been selected on this computer yet. Connect to it and choose one first.';
+
+  @override
+  String get companionFindSavedDirectory => 'Choose a folder you used before';
+
+  @override
+  String get companionFindSeven => 'Did you mean seven in the morning or evening?';
+
+  @override
+  String get companionFindMorningSeven => '07:00 in the morning';
+
+  @override
+  String get companionFindEveningSeven => '19:00 in the evening';
+
+  @override
+  String get companionFindDeadlineMissing => 'The deadline is not settled yet, so this search has not started.';
+
+  @override
+  String companionFindChooseDirectory(String name) {
+    return 'Choose the “$name” folder';
+  }
+
+  @override
+  String get companionFindChooseAgain => 'Choose another folder';
+
+  @override
+  String get companionFindKeepDirectory => 'Keep the same folder';
+
+  @override
+  String get companionFindUnavailable => 'This computer cannot find and open your drafts yet.';
+
+  @override
+  String get companionFindNoDirectory => 'No folder has been selected, so this search has not started.';
+
+  @override
+  String get companionFindDone => 'The search is finished. The results are below.';
+
+  @override
+  String get companionFindPartial =>
+      'I could not finish the whole search. Found drafts and unfinished areas are listed below.';
+
+  @override
+  String get companionFindFailed => 'This search could not finish. The earlier record is still here.';
+
+  @override
+  String get companionFindWaiting => 'The search cannot continue yet. You can check again later.';
+
+  @override
+  String get companionFindCancelled => 'The search has stopped. The earlier results are still here.';
+
+  @override
+  String get companionFindCancelUnknown =>
+      'Your request to stop is saved, but I have not confirmed that the computer stopped. Earlier results remain.';
+
+  @override
+  String get companionFindCancel => 'Stop searching';
+
+  @override
+  String get companionFindCancelSource => 'Cancel this draft search';
+
+  @override
+  String companionFindAmendSource(
+    String date,
+    String formats,
+    String deadline,
+    String afterExit,
+    String queue,
+    String source,
+  ) {
+    return 'Change this search: only $formats files modified on $date at this level. Deadline: $deadline; $afterExit; $queue; $source.';
+  }
+
+  @override
+  String get companionFindDate => 'Draft modification date';
+
+  @override
+  String companionFindScope(String formats) {
+    return 'Only $formats files modified on this day at this level. Originals stay unchanged.';
+  }
+
+  @override
+  String companionFindSourceDirectory(String path) {
+    return 'Search folder: $path';
+  }
+
+  @override
+  String get companionFindReport => 'Drafts found this time';
+
+  @override
+  String get companionFindPreviousReport => 'Earlier search results';
+
+  @override
+  String companionFindCoverage(String entries, String supported, String matches) {
+    return 'Checked $entries entries, including $supported in the selected formats, and found $matches drafts matching the date.';
+  }
+
+  @override
+  String get companionFindEnumerationComplete =>
+      'Finished scanning file names at this level (files added mid-search may not appear).';
+
+  @override
+  String get companionFindEnumerationPartial => 'Some areas have not been searched completely.';
+
+  @override
+  String get companionFindEntryLimit =>
+      'This search checks up to 200 entries. The remaining entries have not been checked.';
+
+  @override
+  String get companionFindCandidateLimit => 'More than 20 drafts match the date. The first 20 are listed here.';
+
+  @override
+  String get companionFindEmpty => 'No draft in the selected formats and date was found in the area searched.';
+
+  @override
+  String companionFindGap(String name) {
+    return 'This item still needs checking: $name';
+  }
+
+  @override
+  String companionFindModified(String time) {
+    return 'Modified: $time';
+  }
+
+  @override
+  String get companionFindWasOpenable =>
+      'This draft opened at the time. Opening it now will check whether it has changed.';
+
+  @override
+  String get companionFindWasUnreadable => 'This draft could not be read at the time.';
+
+  @override
+  String get companionFindOpenSource => 'Open this original';
+
+  @override
+  String get companionFindSourceOffline => 'The list is still here. Connect to the original computer to open a draft.';
+
+  @override
+  String get companionFindSourceMissing => 'This draft can no longer be found. The earlier search list is still here.';
+
+  @override
+  String get companionFindSourceChanged =>
+      'This draft has been replaced or modified. I cannot confirm it is still the same draft.';
+
+  @override
+  String get companionFindSourceUnreadable =>
+      'This draft could not be opened in full. It has not been replaced with a different file.';
+
+  @override
+  String get companionFindSourceUnknown =>
+      'This draft cannot be opened right now. Connect to the original computer and try again.';
+
+  @override
+  String get companionFindDeadline => 'Deadline passed—no new search will start, and existing results stay.';
+
+  @override
+  String get companionFindOriginalPending =>
+      'The computer received the changes and still needs to confirm the original search.';
+
+  @override
+  String get companionFindUnknown =>
+      'I have not confirmed whether the computer received this search or how far it got.';
+
+  @override
+  String get companionCompareTitle => 'Compare two drafts';
+
+  @override
+  String get companionCompareA => 'A · earlier draft';
+
+  @override
+  String get companionCompareB => 'B · later draft';
+
+  @override
+  String get companionCompareSyntax =>
+      'Pick A (older) and B (newer), plus whether to wait for the computer, continue after leaving, and any deadline.';
+
+  @override
+  String get companionCompareWhich => 'Which comparison should stop? Open that task and choose Stop.';
+
+  @override
+  String get companionCompareDeadlineMissing =>
+      'The deadline is not clear yet. Please specify the date, time, and time zone.';
+
+  @override
+  String get companionCompareUnavailable => 'This computer cannot compare two drafts yet.';
+
+  @override
+  String get companionCompareConnect =>
+      'Connect the original computer to pick A and B first (no cached picks offline yet).';
+
+  @override
+  String get companionCompareAmbiguousFile =>
+      'More than one selected draft has this name. Connect to the original computer to choose it again.';
+
+  @override
+  String get companionCompareNoInputs =>
+      'Both original drafts have not been selected, so this comparison has not started.';
+
+  @override
+  String get companionCompareOriginalHost =>
+      'The agreement and any existing result are kept. Connect the original computer to check again.';
+
+  @override
+  String get companionCompareSaveFailed =>
+      'The comparison could not be confirmed yet. Please check this task again later.';
+
+  @override
+  String companionCompareSaved(String side) {
+    return 'Choose a previously selected $side';
+  }
+
+  @override
+  String companionCompareChooseDirectory(String side) {
+    return 'Choose the folder containing $side';
+  }
+
+  @override
+  String companionCompareFilename(String side) {
+    return 'Enter the file name for $side';
+  }
+
+  @override
+  String get companionCompareFileLimit =>
+      'Enter the exact filename in that folder (Markdown/txt, ≤64 KiB each). Originals are never edited.';
+
+  @override
+  String get companionCompareFilenameMissing => 'Enter a file name.';
+
+  @override
+  String get companionCompareQueued => 'Both drafts are saved, waiting for the computer.';
+
+  @override
+  String get companionCompareRunning => 'The computer has accepted this task. The comparison isn\'t ready yet.';
+
+  @override
+  String get companionCompareDone => 'The comparison of the two drafts is ready.';
+
+  @override
+  String get companionComparePartial =>
+      'This comparison is only partly complete. Verified changes and remaining gaps are shown below.';
+
+  @override
+  String get companionCompareCancelled => 'Further comparison has stopped. Any previous comparison is kept.';
+
+  @override
+  String get companionCompareCancelUnknown =>
+      'The stop request is saved, but the computer has not confirmed it yet. Existing results are kept.';
+
+  @override
+  String get companionCompareWaiting =>
+      'This comparison cannot continue yet. The original selections and agreement are kept.';
+
+  @override
+  String get companionCompareUnknown =>
+      'The computer’s progress is not clear yet. The comparison will not automatically restart.';
+
+  @override
+  String get companionCompareFailed =>
+      'The comparison could not be completed. This task did not edit the original files.';
+
+  @override
+  String get companionCompareDeadline =>
+      'The original deadline has passed. This comparison will not be moved to a later time.';
+
+  @override
+  String get companionCompareOriginalPending =>
+      'The change is saved, but the original comparison agreement still needs to be delivered.';
+
+  @override
+  String get companionCompareReport => 'This comparison';
+
+  @override
+  String get companionCompareUnfinishedReport => 'An unfinished comparison';
+
+  @override
+  String get companionComparePreviousReport => 'Previous comparison';
+
+  @override
+  String get companionCompareUnread => 'This draft has not been read completely.';
+
+  @override
+  String get companionCompareChanged =>
+      'This draft was read, but its original version could not be confirmed when the result was prepared.';
+
+  @override
+  String get companionCompareIncomplete => 'Some parts are still unfinished. The verified text changes are kept.';
+
+  @override
+  String get companionCompareIdentical => 'The two drafts read for this comparison contain no text changes.';
+
+  @override
+  String companionCompareCoverage(String total, String shown) {
+    return 'This comparison found $total groups of text changes and shows $shown of them.';
+  }
+
+  @override
+  String get companionCompareSourceOrder => 'Verified changes in document order (rehearsal priorities not ranked yet).';
+
+  @override
+  String companionCompareDifference(String number) {
+    return 'Text change $number';
+  }
+
+  @override
+  String get companionCompareNoExcerpt => 'There is no short source excerpt to show on this side.';
+
+  @override
+  String get companionCompareSuggestions => 'Rehearsal suggestions';
+
+  @override
+  String companionComparePractice(String number, String practice) {
+    return 'Change $number: $practice';
+  }
+
+  @override
+  String get companionCompareSuggestionsUnknown =>
+      'Rehearsal suggestions are still unconfirmed. Verified text changes are kept.';
+
+  @override
+  String get companionCompareSuggestionsMissing =>
+      'Rehearsal suggestions are not ready. Verified text changes are kept.';
+
+  @override
+  String companionCompareParagraph(String range) {
+    return 'Paragraph $range';
+  }
+
+  @override
+  String companionCompareBetween(String before, String after) {
+    return 'Between paragraphs $before and $after';
+  }
+
+  @override
+  String companionCompareAfter(String number) {
+    return 'After paragraph $number';
+  }
+
+  @override
+  String companionCompareBefore(String number) {
+    return 'Before paragraph $number';
+  }
+
+  @override
+  String companionCompareLines(String range) {
+    return 'Near line $range';
+  }
+
+  @override
+  String get companionCompareCancel => 'Stop comparing';
+
+  @override
+  String get companionCompareCancelSource => 'Cancel this comparison and keep any result already returned.';
+
+  @override
+  String companionCompareAmendSource(String deadline, String exit, String queue, String inputs) {
+    return 'Change this comparison: $deadline; $exit; $queue; $inputs. Leave both original files unchanged.';
+  }
+
+  @override
+  String get companionCompareChooseAgain => 'Choose A and B again';
+
+  @override
+  String get companionCompareKeepInputs => 'Keep the originally selected A and B';
+
+  @override
+  String get companionCompareNewDeadline => 'Uses your current local time zone; leave blank to keep the old deadline.';
+
+  @override
+  String get companionReceiptTitle => 'Receipt table';
+
+  @override
+  String get companionReceiptSyntax =>
+      'Tell me the four receipts, new workbook name, and whether to continue after you leave. I never overwrite existing files.';
+
+  @override
+  String get companionReceiptUnavailable => 'This computer cannot prepare this receipt table yet.';
+
+  @override
+  String get companionReceiptConnect =>
+      'Reconnect the original computer to pick all four receipts and the output folder—I won’t guess them.';
+
+  @override
+  String get companionReceiptWhich => 'Which table should stop? Open that task and cancel it there.';
+
+  @override
+  String get companionReceiptSaveFailed =>
+      'This request has not been handed over successfully. Your words are kept for another try.';
+
+  @override
+  String get companionReceiptOriginalHost => 'Reconnect the original computer to continue or check the result.';
+
+  @override
+  String get companionReceiptNoInputs =>
+      'The four receipts and output folder have not all been chosen. Nothing will be handed over yet.';
+
+  @override
+  String companionReceiptInput(String index) {
+    return 'Receipt $index';
+  }
+
+  @override
+  String companionReceiptSavedInput(String index) {
+    return 'Choose a previously selected receipt for position $index';
+  }
+
+  @override
+  String companionReceiptChooseDirectory(String index) {
+    return 'Which folder contains receipt $index?';
+  }
+
+  @override
+  String companionReceiptFilename(String index) {
+    return 'Filename of receipt $index';
+  }
+
+  @override
+  String companionReceiptFormats(String formats) {
+    return 'Reads $formats up to 4 MiB each. Enter a filename inside the chosen folder.';
+  }
+
+  @override
+  String get companionReceiptSavedOutput => 'Which previously selected folder should hold the new workbook?';
+
+  @override
+  String get companionReceiptQueued => 'Saved on the phone; not yet handed to the computer.';
+
+  @override
+  String get companionReceiptRunning => 'The computer accepted the request; no workbook is ready yet.';
+
+  @override
+  String get companionReceiptDone => 'The new workbook is ready and the requested fields are verified.';
+
+  @override
+  String get companionReceiptPartial => 'The new workbook is ready, with the unverified fields noted in it.';
+
+  @override
+  String get companionReceiptCancelled => 'No further work will be done. Any workbook already written remains.';
+
+  @override
+  String get companionReceiptFailed =>
+      'No new workbook could be delivered. The observations already made are kept below.';
+
+  @override
+  String get companionReceiptWaiting => 'This task is waiting for what it needs; the workbook is not ready.';
+
+  @override
+  String get companionReceiptUnknown =>
+      'It is not yet clear whether the workbook was written. Check the original task before making another.';
+
+  @override
+  String get companionReceiptCancelUnknown =>
+      'Stop request saved; still checking with the computer whether a workbook was already written.';
+
+  @override
+  String get companionReceiptNoFields =>
+      'No verified fields found across the four receipts, so no empty workbook was created.';
+
+  @override
+  String get companionReceiptOutputExists => 'That filename already exists—didn’t overwrite it. Give me a new name.';
+
+  @override
+  String get companionReceiptDeadline => 'Deadline passed—no new work will start, and earlier results stay visible.';
+
+  @override
+  String get companionReceiptOriginalPending =>
+      'The computer has not received the complete original request and will not start the workbook yet.';
+
+  @override
+  String get companionReceiptReport => 'Receipt fields observed';
+
+  @override
+  String get companionReceiptPreviousReport => 'Earlier receipt observations';
+
+  @override
+  String companionReceiptCoverage(String count) {
+    return 'In this result, $count of the four receipts have verified fields.';
+  }
+
+  @override
+  String get companionReceiptImageScope =>
+      'Read the PDF text layer only; dates or fields inside images remain unverified.';
+
+  @override
+  String get companionReceiptUnread => 'This original has not been read completely.';
+
+  @override
+  String get companionReceiptParseFailed => 'Text could not be fully extracted from this original.';
+
+  @override
+  String get companionReceiptChanged => 'Couldn’t verify it’s still the original file, so this row stays unverified.';
+
+  @override
+  String get companionReceiptDate => 'Date';
+
+  @override
+  String get companionReceiptItem => 'Item';
+
+  @override
+  String get companionReceiptAmount => 'Amount';
+
+  @override
+  String companionReceiptUnverified(String reason) {
+    return 'Unverified: $reason';
+  }
+
+  @override
+  String get companionReceiptFieldUnknown => 'the original text does not establish this field';
+
+  @override
+  String companionReceiptSourcePosition(String from, String to) {
+    return 'Lines $from–$to';
+  }
+
+  @override
+  String companionReceiptPdfPosition(String page, String from, String to) {
+    return 'Page $page, extracted text lines $from–$to';
+  }
+
+  @override
+  String companionReceiptOpenWorkbook(String name) {
+    return 'Open $name';
+  }
+
+  @override
+  String get companionReceiptOpenFailed =>
+      'Can’t open that workbook right now. Its record is kept and it won’t be recreated automatically.';
+
+  @override
+  String get companionReceiptChooseAgain => 'Choose the four receipts again';
+
+  @override
+  String get companionReceiptKeepInputs => 'Keep the same four receipts';
+
+  @override
+  String get companionReceiptOutputName => 'New workbook filename (.xlsx)';
+
+  @override
+  String get companionReceiptCancelSource =>
+      'Cancel this receipt task; stop unfinished work and keep any workbook already written.';
+
+  @override
+  String companionReceiptAmendSource(
+    String name,
+    String deadline,
+    String afterExit,
+    String queue,
+    String inputs,
+    String output,
+  ) {
+    return 'Amend this receipt task to create $name; deadline: $deadline; after leaving: $afterExit; wait for computer: $queue; originals: $inputs; output folder: $output.';
+  }
+
+  @override
+  String get companionReceiptNoText => 'No usable text layer was read. Fields in images remain unverified.';
+
+  @override
+  String get companionReceiptPassword => 'The original requires a password and could not be read.';
+
+  @override
+  String get companionReceiptPdfUnavailable => 'This computer cannot extract PDF text yet.';
+
+  @override
+  String get companionReceiptLimit => 'The file exceeds this task’s size, page, or text limit.';
+
+  @override
+  String get companionReceiptDateUnknown => 'A complete date could not be verified, or the date is ambiguous.';
+
+  @override
+  String get companionReceiptItemUnknown => 'A clear item description could not be verified.';
+
+  @override
+  String get companionReceiptAmountUnknown => 'The amount or currency could not be confirmed.';
+
+  @override
+  String get companionReceiptKeepOutput => 'Keep the original output folder';
+
+  @override
+  String get companionReceiptPriorResult =>
+      'The workbook from the earlier agreement was found; the new agreement has not been completed.';
+
+  @override
+  String get companionLegacyConversation => 'Earlier conversation (character not recorded)';
+
+  @override
+  String get companionScreen => 'Watch the screen with me';
+
+  @override
+  String get companionScreenHint =>
+      'She watches along and chimes in when something catches her eye. Screenshots and screen text aren’t saved.';
+
+  @override
+  String get companionScreenSwitch => 'Let her watch with you';
+
+  @override
+  String get companionScreenNeedsAccess =>
+      'Turn on phone control\'s accessibility service first, or let her record the screen';
+
+  @override
+  String get companionScreenAllowProjection => 'Allow screen recording';
+
+  @override
+  String get companionScreenOpenAccessibility => 'Turn on accessibility (recommended)';
+
+  @override
+  String get companionScreenOpenAccessibilityHint => 'Reads the screen better and can see pictures';
+
+  @override
+  String companionScreenMuted(String time) {
+    return 'Quiet until $time';
+  }
+
+  @override
+  String get companionScreenUnmute => 'Resume now';
+
+  @override
+  String get companionScreenStatusOff => 'Off';
+
+  @override
+  String companionScreenStatusWatching(String frequency) {
+    return 'Watching · $frequency';
+  }
+
+  @override
+  String get companionScreenStatusBlind => 'Can’t see the screen — tap to allow';
+
+  @override
+  String get companionScreenStatusAway => 'Turn on “Stay with me” first';
+
+  @override
+  String get companionScreenVision => 'Look at pictures too';
+
+  @override
+  String get companionScreenVisionHint =>
+      'Sends the picture, not just the text, to a model that can see images, with your last few messages so she can follow along. Checked for private content on the phone first; never saved.';
+
+  @override
+  String get companionScreenVisionTextOnly =>
+      'Text-only with this capture mode; images need accessibility capture plus on-device OCR.';
+
+  @override
+  String get companionScreenVisionModel => 'Model for screen images';
+
+  @override
+  String get companionScreenMemory => 'Remember what you watch together';
+
+  @override
+  String get companionScreenMemoryHint =>
+      'What you saw together, what she said and how you answered become shared memories and her diary';
+
+  @override
+  String get companionScreenMemoryNotSaved => 'This choice was not saved and may go back after a restart';
+
+  @override
+  String get companionScreenVisionChoose => 'Choose a model that accepts images';
+
+  @override
+  String get companionScreenVisionAvailable =>
+      'This model supports images—sent only when on-device OCR is on, never saved.';
+
+  @override
+  String get companionScreenVisionChecking => 'Checking the selected model; text only for now';
+
+  @override
+  String get companionScreenVisionUnavailable =>
+      'This connection or model can\'t take images, so screen watching uses text';
+
+  @override
+  String get companionScreenFrequency => 'How often she speaks';
+
+  @override
+  String get companionScreenQuiet => 'Quiet';
+
+  @override
+  String get companionScreenQuietHint => 'Rarely, only when it matters';
+
+  @override
+  String get companionScreenNormal => 'Normal';
+
+  @override
+  String get companionScreenNormalHint => 'A word when something catches her eye';
+
+  @override
+  String get companionScreenChatty => 'Chatty';
+
+  @override
+  String get companionScreenChattyHint => 'Talks with you more often';
+
+  @override
+  String get companionScreenLive => 'Live';
+
+  @override
+  String get companionScreenLiveHint => 'Keeps watching and can speak several times a minute; costs the most';
+
+  @override
+  String get companionScreenPerHour => 'Most lines an hour';
+
+  @override
+  String get companionScreenPerHourNone => 'No limit';
+
+  @override
+  String companionScreenPerHourCount(int count) {
+    return '$count';
+  }
+
+  @override
+  String get companionScreenUsageAccess => 'Let her know which app you\'re using';
+
+  @override
+  String get companionScreenUsageAccessHint => 'Screen recording needs this to tell which app you’re in';
+
+  @override
+  String companionScreenCost(String amount) {
+    return 'About ¥$amount today';
+  }
+
+  @override
+  String companionScreenCostAtLeast(String amount) {
+    return 'At least ¥$amount today';
+  }
+
+  @override
+  String get companionNotices => 'She keeps an eye on your notifications';
+
+  @override
+  String get companionNoticesHint =>
+      'When an app you pick gets a notification, she takes a look and only speaks up if it matters';
+
+  @override
+  String get companionNoticesNeedsAccess => 'One more step: let DSH Go read notifications';
+
+  @override
+  String get companionNoticesAllow => 'Allow';
+
+  @override
+  String get companionNoticesApps => 'Apps she looks at';
+
+  @override
+  String get companionNoticesAppsEmpty => 'Once this is on, apps that send you notifications show up here';
+
+  @override
+  String companionNoticesAppCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count in the last 7 days',
+      one: '1 in the last 7 days',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get companionNoticesQuiet => 'No notifications lately';
+
+  @override
+  String companionNoticesToday(int received, int said) {
+    String _temp0 = intl.Intl.pluralLogic(said, locale: localeName, other: '$said times', one: 'once');
+    return '$received came in today · she spoke up $_temp0';
+  }
+
+  @override
+  String get companionNoticesFooter =>
+      'Sends notifications from selected apps only to her model. Raw text isn’t saved—only her brief notes (deletable in Memories), plus local counts, usage, and dedup markers. Paused while locked.';
+
+  @override
+  String get companionNoticesFailed => 'That didn\'t go through; try again';
+
+  @override
+  String get companionNoticeLevelOff => 'Off';
+
+  @override
+  String get companionNoticeLevelOffHint => 'She doesn\'t read this app\'s notifications';
+
+  @override
+  String get companionNoticeLevelGlance => 'Glance';
+
+  @override
+  String get companionNoticeLevelGlanceHint => 'Only to decide whether to tell you; forgotten right after';
+
+  @override
+  String get companionNoticeLevelRemember => 'Remember';
+
+  @override
+  String get companionNoticeLevelRememberHint => 'News worth keeping, she notes down';
+
+  @override
+  String get companionMemoryAll => 'All';
+
+  @override
+  String get companionMemoryFromNotices => 'From notifications';
+
+  @override
+  String get companionMemoryNoticesClear => 'Clear all';
+
+  @override
+  String get companionMemoryNoticesClearTitle => 'Forget what she saw in notifications?';
+
+  @override
+  String get companionMemoryNoticesClearBody =>
+      'Every note she made from notifications is deleted, and the same things won\'t be noted again.';
+
+  @override
+  String get companionPanelCompany => 'Company';
+
+  @override
+  String get companionPanelHer => 'Her';
+
+  @override
+  String get companionPanelTalk => 'Conversation';
+
+  @override
+  String get companionPanelMore => 'More';
+
+  @override
+  String get companionDrawerHere => 'Always here';
+
+  @override
+  String get companionDrawerRoom => 'Companion room';
+
+  @override
+  String get companionTabRoom => 'Room';
+
+  @override
+  String get companionTabMemory => 'Memories';
+
+  @override
+  String get companionTabTasks => 'Errands';
+
+  @override
+  String get companionTabHer => 'Her';
+
+  @override
+  String companionDrawerReminderToday(String time) {
+    return 'Reminder at $time';
+  }
+
+  @override
+  String companionDrawerReminderTomorrow(String time) {
+    return 'Tomorrow $time';
+  }
+
+  @override
+  String companionDrawerReminderLater(String date) {
+    return 'Reminder $date';
+  }
+
+  @override
+  String companionRawEraseAsk(String quote) {
+    return 'Erase the original words too — “$quote”? It can\'t be undone.';
+  }
+
+  @override
+  String companionRawEraseAskMany(String quote, int count) {
+    return 'Erase the original words too — “$quote” and $count lines in all? It can\'t be undone.';
+  }
+
+  @override
+  String get companionRawEraseYes => 'Erase';
+
+  @override
+  String get companionRawEraseNo => 'Keep';
+
+  @override
+  String get companionRawErased => 'Done, the original words are gone too.';
+
+  @override
+  String get companionRawKept => 'Okay, the original words stay.';
+
+  @override
+  String get companionRawEraseGone => 'Too late this time; the original words are still here.';
+
+  @override
+  String get companionSetupWorkshop => 'Find one in the Workshop';
+
+  @override
+  String get companionRosterTitle => 'Companions';
+
+  @override
+  String get companionRosterHere => 'In the room';
+
+  @override
+  String get companionRosterAdd => 'Add a companion';
+
+  @override
+  String get companionRosterBring => 'Bring her into the room';
+
+  @override
+  String get companionRosterRemove => 'Remove from this phone';
+
+  @override
+  String companionRosterRemoveConfirm(String name) {
+    return 'Remove “$name” from this phone? Her files are deleted; memories and reminders stay.';
+  }
+
+  @override
+  String get companionMemoryPaused => 'She can’t save new memories on her own right now';
+
+  @override
+  String get companionMemoryPausedKey => 'Light mode needs a model key on this phone first';
+
+  @override
+  String get companionMemoryPausedModel => 'Her conversation has no model yet';
+
+  @override
+  String get companionMemoryPausedTools => 'This model can’t use memory tools—try another';
+
+  @override
+  String get companionMemoryPausedHost =>
+      'Can’t reach the host; once it’s back, she’ll catch up the next time you talk';
+
+  @override
+  String get companionFloatSetup => 'Open her room to finish setting her up.';
+
+  @override
+  String get companionFloatNotReady => 'She isn’t ready yet—open her room.';
+
+  @override
+  String get companionFloatCheckTurn => 'That didn’t go through—open her room to see this turn.';
+
+  @override
+  String get companionFloatFailed => 'This turn didn’t finish. Open her room to see where it stopped.';
+
+  @override
+  String get companionScreenVisionFailed =>
+      'Pictures failed a few times: a failed glance falls back to text, and pictures are tried again next time';
+
+  @override
+  String get companionAppearanceTitle => 'Room appearance';
+
+  @override
+  String get companionAppearanceSubtitle => 'Accent color, brightness, and backdrop';
+
+  @override
+  String get companionAppearanceTheme => 'Accent color';
+
+  @override
+  String get companionAppearanceFollowApp => 'Match app';
+
+  @override
+  String get companionAppearanceBrightness => 'Brightness';
+
+  @override
+  String get companionAppearanceBackdrop => 'Room backdrop';
+
+  @override
+  String get companionBackdropTheme => 'Ambient glow';
+
+  @override
+  String get companionBackdropWater => 'Ocean scene';
+
+  @override
+  String get companionBackdropScene => 'Curated scenes';
+
+  @override
+  String get companionBackdropImage => 'Custom image';
+
+  @override
+  String get companionSceneAurora => 'Aurora night';
+
+  @override
+  String get companionSceneSunset => 'Warm dusk';
+
+  @override
+  String get companionSceneForest => 'Misty pines';
+
+  @override
+  String get companionSceneSakura => 'Sakura moon';
+
+  @override
+  String get companionBackdropPickImage => 'Choose image';
+
+  @override
+  String get companionBackdropChangeImage => 'Change image';
+
+  @override
+  String get companionBackdropClearImage => 'Remove image';
+
+  @override
+  String get companionBackdropBlur => 'Backdrop blur';
+
+  @override
+  String get companionBackdropDim => 'Backdrop scrim';
+
+  @override
+  String get companionBackdropImageFailed => 'Couldn’t load that image. Try another file.';
+
+  @override
+  String get companionAppearanceReset => 'Reset defaults';
+
+  @override
+  String get companionSpeechPullHint => 'Pull down for history';
+
+  @override
+  String get companionBindSessionTitle => 'Bind existing chat';
+
+  @override
+  String get companionBindSessionHint => 'Switch back to an earlier companion chat on this host';
+
+  @override
+  String get companionBindSessionSheetHint => 'Shows earlier companion chats on this host, including archived ones.';
+
+  @override
+  String get companionBindSessionDisconnected => 'Not connected to a host right now. Connect first to pick a chat.';
+
+  @override
+  String get companionBindSessionLoading => 'Looking for companion chats…';
+
+  @override
+  String get companionBindSessionEmpty => 'No other companion chats are available to bind on this host.';
+
+  @override
+  String get companionBindSessionLoadFailed => 'Couldn’t load the host’s chats right now. Try again later.';
+
+  @override
+  String get companionBindSessionCurrent => 'Current';
+
+  @override
+  String get companionBindSessionArchived => 'Archived';
+
+  @override
+  String get companionBindSessionConfirmTitle => 'Bind this chat?';
+
+  @override
+  String companionBindSessionConfirmBody(String title) {
+    return 'Her room will switch to “$title” and archive the current room chat on the host. If you asked her to forget something earlier, anything already written in the older chat stays there.';
+  }
+
+  @override
+  String get companionBindSessionConfirmAction => 'Bind';
+
+  @override
+  String get companionBindSessionDone => 'Switched back to that chat.';
+
+  @override
+  String get companionBindSessionUnsupported =>
+      'This host engine is too old to rebind an existing chat. Update the host first.';
+
+  @override
+  String get companionBindSessionInUse => 'That chat is already bound to another companion.';
+
+  @override
+  String get companionBindSessionFailed => 'Couldn’t bind that chat. Try again later.';
+
+  @override
+  String companionHiveLineDecide(String room, String question) {
+    return '“$room” needs you to decide: $question';
+  }
+
+  @override
+  String companionHiveLineChoose(String room, String question, String options) {
+    return '“$room” needs you to decide: $question ($options)';
+  }
+
+  @override
+  String companionHiveLineAllow(String room, String agent) {
+    return '$agent is waiting in “$room” for you to allow something. Have a look?';
+  }
+
+  @override
+  String companionHiveLineTrouble(String room, String agent, String reason) {
+    return '$agent can’t go on in “$room”: $reason';
+  }
+
+  @override
+  String companionHiveLineStuck(String room, String task) {
+    return '“$room” has stopped at “$task”. Shall I give them a nudge?';
+  }
+
+  @override
+  String companionHiveLinePaused(String room) {
+    return 'They went back and forth a lot in “$room” and stopped. Go on?';
+  }
+
+  @override
+  String companionHiveLineDone(String room, String result) {
+    return '“$room” is done: $result';
+  }
+
+  @override
+  String companionHiveLineDonePlain(String room) {
+    return '“$room” is done. Have a look?';
+  }
+
+  @override
+  String companionHiveAway(String device) {
+    return '$device isn’t connected';
+  }
+
+  @override
+  String companionHiveCard(String room, String status) {
+    return 'Room “$room”, $status';
+  }
+
+  @override
+  String get companionHiveHelpers => 'Who she asks for help';
+
+  @override
+  String get companionHiveHelpersAbout => 'When you have her put agents to work and name nobody, she asks these.';
+
+  @override
+  String get companionHiveHelpersAll => 'Everyone signed in';
+
+  @override
+  String get companionHiveHelpersAllAbout => 'On the device in use';
+
+  @override
+  String companionHiveHelpersCount(int count) {
+    return '$count picked';
+  }
+
+  @override
+  String get companionHiveHelpersNotHere => 'Not on this device';
+
+  @override
+  String get companionHiveHelpersNobody => 'Connect a device that has agents to pick from them here.';
+
+  @override
+  String get companionToolHiveLook => 'Check Hive';
+
+  @override
+  String get companionToolHiveStart => 'Start Hive room';
+
+  @override
+  String get companionToolHiveSay => 'Message room';
+
+  @override
+  String get companionToolHiveAnswer => 'Deliver decision';
+
+  @override
+  String get companionToolHiveStop => 'Stop room';
+
+  @override
+  String get companionToolHiveInvite => 'Invite to room';
+
+  @override
+  String get companionToolHiveKick => 'Remove member';
+
+  @override
+  String get companionToolHiveConfig => 'Configure member';
+
+  @override
+  String get companionToolHiveTask => 'Manage room task';
+
+  @override
+  String get companionToolHiveDelete => 'Delete room';
+
+  @override
+  String get companionToolRemember => 'Remember';
+
+  @override
+  String get companionToolRecall => 'Recall memory';
+
+  @override
+  String get companionToolForget => 'Forget memory';
+
+  @override
+  String get companionToolReminder => 'Set reminder';
+
+  @override
+  String get companionToolPhotos => 'View photos';
+
+  @override
+  String get companionToolMapOpen => 'Open map';
+
+  @override
+  String companionToolHiveLookCounts(int devices, int rooms) {
+    return '$devices devices · $rooms rooms';
+  }
+
+  @override
+  String companionToolHiveLookFullCounts(int devices, int agents, int rooms) {
+    return '$devices devices · $agents agents · $rooms rooms';
+  }
+
+  @override
+  String get companionToolBadgeJoined => '+ Joined';
+
+  @override
+  String get companionToolBadgeRemoved => '- Removed';
+
+  @override
+  String get companionToolBadgeResetSession => 'Fresh session';
+
+  @override
+  String get companionToolBadgeTaskCreated => 'New task';
+
+  @override
+  String get companionToolBadgeTaskAssigned => 'Assigned';
+
+  @override
+  String get companionToolBadgeWatching => 'Watching';
+
+  @override
+  String get companionToolBadgeUnwatched => 'Unwatched';
+
+  @override
+  String get companionToolBadgeDefault => 'Default';
+
+  @override
+  String get companionToolBadgeStopped => 'All members stopped';
+
+  @override
+  String get companionToolBadgeDeleted => 'Room deleted';
+
+  @override
+  String get companionToolOpenRoom => 'Open room';
+
+  @override
+  String companionToolCatHive(int count) {
+    return '$count Hive';
+  }
+
+  @override
+  String companionToolCatMemory(int count) {
+    return '$count memory';
+  }
+
+  @override
+  String companionToolCatDevice(int count) {
+    return '$count device';
+  }
+
+  @override
+  String companionToolCatHost(int count) {
+    return '$count host';
+  }
+
+  @override
+  String companionToolFailedCount(int count) {
+    return '$count failed';
+  }
+
+  @override
+  String get companionToolNeedsApproval => 'Needs your approval';
+
+  @override
+  String get companionToolFieldRoom => 'Room';
+
+  @override
+  String get companionToolFieldMember => 'Member';
+
+  @override
+  String get companionToolFieldMembers => 'Members';
+
+  @override
+  String get companionToolFieldDevice => 'Device';
+
+  @override
+  String get companionToolFieldModel => 'Model';
+
+  @override
+  String get companionToolFieldEffort => 'Reasoning';
+
+  @override
+  String get companionToolFieldCwd => 'Workspace';
+
+  @override
+  String get companionToolFieldMode => 'Permission';
+
+  @override
+  String get companionToolFieldTask => 'Task';
+
+  @override
+  String get companionToolFieldMessage => 'Message';
+
+  @override
+  String get companionToolFieldReset => 'Session';
+
+  @override
+  String get companionToolFieldCandidates => 'Matches';
+
+  @override
+  String get companionHiveModeSplit => 'Split';
+
+  @override
+  String get companionHiveModeEach => 'Each';
+
+  @override
+  String get companionHiveStateWorking => 'Working';
+
+  @override
+  String get companionHiveStateDecide => 'Decision';
+
+  @override
+  String get companionHiveStateApprove => 'Approval';
+
+  @override
+  String get companionHiveStatePaused => 'Paused';
+
+  @override
+  String get companionHiveStateDone => 'Done';
+
+  @override
+  String get companionHiveStateIdle => 'Idle';
+
+  @override
+  String get companionHiveActionEnter => 'Open';
+
+  @override
+  String get companionHiveActionStop => 'Stop';
+
+  @override
+  String get companionHiveActionResume => 'Resume';
+
+  @override
+  String get companionHiveResumePrompt => 'Please continue where you left off.';
+
+  @override
+  String get companionHiveWatchOn => 'Watching';
+
+  @override
+  String get companionHiveWatchOff => 'Watch';
+
+  @override
+  String get companionHiveActionReport => 'Ask update';
+
+  @override
+  String companionHiveAskStatusPrompt(String room) {
+    return 'Give me an update on “$room”.';
+  }
+
+  @override
+  String companionHiveMoreRooms(int count) {
+    return '+$count more';
+  }
+
+  @override
+  String get companionHiveAddMember => 'Add';
+
+  @override
+  String get companionHiveHubTitle => 'Hive Command Center';
+
+  @override
+  String get companionHiveAutoApprove => 'Auto-approve';
+
+  @override
+  String get companionHiveAutoApproveOnHint =>
+      'On: Companion can add/remove members, elevate permissions, and delete rooms directly.';
+
+  @override
+  String get companionHiveAutoApproveOffHint =>
+      'High-impact actions (kick, delete, full-access) ask for your confirmation first.';
+
+  @override
+  String get companionHiveHubDevices => 'Devices & Agent Load';
+
+  @override
+  String get companionHiveHubNewRoom => 'New room';
+
+  @override
+  String get companionHiveHubRooms => 'Active & Watched Rooms';
+
+  @override
+  String get companionHiveHubEmpty => 'No active Hive rooms yet';
+
+  @override
+  String get companionHiveHubEmptySub =>
+      'Start a room for agents to work together, or just tell Companion what you need.';
+
+  @override
+  String companionHiveHubDeviceLoad(int agents, int busy) {
+    return '$agents online · $busy busy';
+  }
+
+  @override
+  String companionHiveHubDeviceIdle(int agents) {
+    return '$agents online · idle';
+  }
+
+  @override
+  String get companionHiveHubDeviceOffline => 'Offline';
+
+  @override
+  String get companionHiveHubOpenMap => 'Open full Hive map';
+
+  @override
+  String companionHiveBadgeLabel(int rooms) {
+    return 'Hive, $rooms active rooms';
+  }
+
+  @override
+  String companionHiveBadgeAttention(int count) {
+    return 'Hive, $count awaiting you';
+  }
+
+  @override
+  String get companionProcessShowTitle => 'Show thinking & tool process';
+
+  @override
+  String get companionProcessShowHint => 'Show her thinking steps and tool calls in the log and on stage';
+
+  @override
+  String get companionProcessToggleShow => 'Show thinking & tool process';
+
+  @override
+  String get companionProcessToggleHide => 'Hide thinking & tool process';
+
+  @override
+  String get companionProcessThinkingHeader => 'Thinking';
+
+  @override
+  String companionProcessThinkingSpan(String span) {
+    return 'Thought for $span';
+  }
+
+  @override
+  String get companionProcessThinkingActive => 'Thinking…';
+
+  @override
+  String companionProcessToolsHeader(int count) {
+    return 'Tool steps · $count';
+  }
+
+  @override
+  String get computerThisComputer => 'This computer';
+
+  @override
+  String computerErrUnknown(String name) {
+    return '$name no longer knows this device; it may have been removed there. Scan its code again to pair.';
+  }
+
+  @override
+  String computerErrVersion(String name) {
+    return '$name runs a version this app cannot talk to. Update both.';
+  }
+
+  @override
+  String computerErrUnreachable(String name) {
+    return 'Cannot reach $name. Make sure it is on and on the same network as this device.';
+  }
+
+  @override
+  String get computerNoDshTitle =>
+      'This computer has no DSH. Its other agents and the hive work as usual; conversations and files need DSH.';
+
+  @override
+  String get computerDshIdleTitle =>
+      'DSH is not running. Other agents and the hive work as usual; chats and files need it started.';
+
+  @override
+  String get computerNoChatsYet => 'Chats appear here once DSH runs';
+
+  @override
+  String get computerStartDsh => 'Start DSH';
+
+  @override
+  String get computerInstallDsh => 'Install DSH';
+
+  @override
+  String computerDshFailed(String error) {
+    return 'DSH did not start: $error';
+  }
+
+  @override
+  String get computerSectionTitle => 'Computers';
+
+  @override
+  String get computerSectionFooter =>
+      'Computers with DSH Go for desktop: scan the pairing code it shows. No account or SSH needed.';
+
+  @override
+  String get computerPairEntry => 'Scan QR to connect computer';
+
+  @override
+  String get computerPairSubtitle => 'Scan the code DSH Go shows on the computer, or paste its pairing link';
+
+  @override
+  String get computerPairAddress => 'Address';
+
+  @override
+  String get computerPairHint => 'Pair only your own computer: this link gives this device all of its agents.';
+
+  @override
+  String get computerPairErrNotLink => 'That is not a computer\'s pairing link.';
+
+  @override
+  String get computerPairErrExpired => 'The code has expired or was used already. Make a new one on the computer.';
+
+  @override
+  String get computerPairErrUnreachable =>
+      'Cannot reach this computer. Make sure it is on and on the same network as this device.';
+
+  @override
+  String get computerPairErrRefused =>
+      'The computer refused to pair (incompatible version, or it does not know this code).';
+
+  @override
+  String computerRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get computerRemoveBody =>
+      'This device will no longer connect to it; pair again to reconnect. The record on the computer is not deleted for you.';
+
+  @override
+  String get computerRemove => 'Remove';
+
+  @override
+  String get computerRename => 'Name';
+
+  @override
+  String get computerScanConnectSubtitle => 'Automatically detects DSH Go desktop & DSH Remote QR codes';
+
+  @override
+  String computerErrRelayAuth(String name) {
+    return 'The relay rejected the access token for $name. Check the token and pair again.';
+  }
+
+  @override
+  String computerErrRelayBusy(String name) {
+    return 'The relay for $name is busy. Try again shortly.';
+  }
+
+  @override
+  String get computerPairRelay => 'Relay';
+
+  @override
+  String get computerPairRelayTokenTitle => 'Relay access token required';
+
+  @override
+  String get computerPairRelayTokenBody =>
+      'This self-hosted relay requires an access token. Enter it to continue pairing; it is stored only in this device\'s secure storage.';
+
+  @override
+  String get computerPairRelayTokenHint => 'Enter relay access token';
+
+  @override
+  String get computerPairRelayTokenSubmit => 'Continue pairing';
+
+  @override
+  String get computerPairErrRelayAuthInvalid => 'Invalid relay access token. Check it and try again.';
+
+  @override
+  String get computerPairErrRelayBusy => 'The relay is currently busy. Please try again shortly.';
+
+  @override
+  String get computerPairErrRelayUnreachable =>
+      'Cannot reach this computer. Make sure it is online and the relay is reachable.';
+
+  @override
+  String get computerRelayUrlLabel => 'Self-hosted relay URL (optional)';
+
+  @override
+  String get computerRelayUrlHelp => 'Leave blank for LAN only — no sign-in, independent of DSH Remote';
+
+  @override
+  String get computerRelayTokenLabel => 'Relay access token (optional)';
+
+  @override
+  String get computerScopeLanOnly => 'LAN only';
+
+  @override
+  String get computerScopeCrossNetwork => 'Cross-network';
+
+  @override
+  String get computerScopeRelay => 'Self-hosted relay';
+
+  @override
+  String get computerPairScope => 'Scope';
+
+  @override
+  String get computerPairLanOnlyHint =>
+      'This QR code works on the same LAN only. For cellular or remote access, enable Self-hosted relay (no login) or sign in to DSH Remote under Devices on your computer.';
+
+  @override
+  String get computerPairRelayCrossNetHint =>
+      'Connects directly on the same LAN and switches automatically to your encrypted self-hosted relay away from home.';
+
+  @override
+  String get computerSectionLanOnlyFooter =>
+      'Computers marked LAN only need the same Wi-Fi as this phone. For remote access, enable Self-hosted relay (no login) or DSH Remote under Devices on your computer, or edit the relay URL on the right.';
+
+  @override
+  String computerPairedLanOnlyNotice(String name) {
+    return 'Connected to “$name” (LAN only) · Enable Self-hosted relay or DSH Remote on the computer for remote access';
+  }
+
+  @override
+  String get desktopChats => 'Chats';
+
+  @override
+  String get desktopDevices => 'Devices';
+
+  @override
+  String get desktopAgents => 'Agents';
+
+  @override
+  String get desktopFoldSidebar => 'Hide sidebar';
+
+  @override
+  String get desktopUnfoldSidebar => 'Show sidebar';
+
+  @override
+  String get desktopResizeSidebar => 'Drag to resize the sidebar';
+
+  @override
+  String get desktopMinimize => 'Minimize';
+
+  @override
+  String get desktopMaximize => 'Maximize';
+
+  @override
+  String get desktopRestore => 'Restore';
+
+  @override
+  String get desktopClose => 'Close';
+
+  @override
+  String get desktopRecent => 'Recent';
+
+  @override
+  String get desktopThisComputer => 'This computer';
+
+  @override
+  String get desktopStarting => 'Starting';
+
+  @override
+  String get desktopFailed => 'Not running';
+
+  @override
+  String get desktopFailedText => 'The host on this computer didn\'t start';
+
+  @override
+  String desktopDevicesOnline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count devices online',
+      one: '1 device online',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get desktopNoDeviceOnline => 'No device online';
+
+  @override
+  String get desktopShortcuts => 'Keyboard shortcuts';
+
+  @override
+  String get desktopKeySearch => 'Search chats';
+
+  @override
+  String get desktopKeyNewChat => 'New chat';
+
+  @override
+  String get desktopKeySections => 'Chats, Hive, Devices, Agents';
+
+  @override
+  String get desktopKeySidebar => 'Hide or show the sidebar';
+
+  @override
+  String get desktopKeySettings => 'Settings';
+
+  @override
+  String get desktopKeyBack => 'Back';
+
+  @override
+  String get desktopKeySend => 'Send';
+
+  @override
+  String get desktopKeyNewLine => 'New line';
+
+  @override
+  String get desktopKeyHelp => 'Shortcuts';
+
+  @override
+  String get desktopRenameComputer => 'Rename this computer';
+
+  @override
+  String get desktopComputerName => 'Computer name';
+
+  @override
+  String get desktopPairTitle => 'Connect a phone';
+
+  @override
+  String get desktopPairHint => 'Scan with DSH Go on your phone';
+
+  @override
+  String desktopPairExpires(String time) {
+    return 'Expires in $time';
+  }
+
+  @override
+  String get desktopPairExpired => 'Expired';
+
+  @override
+  String get desktopPairRenew => 'New code';
+
+  @override
+  String get desktopPairCopy => 'Copy link';
+
+  @override
+  String get desktopPaired => 'Connected';
+
+  @override
+  String get desktopPairAnother => 'Connect another';
+
+  @override
+  String get desktopDevicesKnown => 'Paired devices';
+
+  @override
+  String get desktopDevicesKnownHint => 'They can reach the agents on this computer';
+
+  @override
+  String get desktopDevicesNone => 'No devices yet';
+
+  @override
+  String get desktopDevicesNoneHint => 'Scan the code to connect a phone';
+
+  @override
+  String get desktopOnline => 'Online';
+
+  @override
+  String get desktopAway => 'Offline';
+
+  @override
+  String desktopAwaySince(String ago) {
+    return 'Offline · $ago';
+  }
+
+  @override
+  String get desktopPathLan => 'Local network';
+
+  @override
+  String get desktopPathP2p => 'Direct';
+
+  @override
+  String get desktopPathRelay => 'Relay';
+
+  @override
+  String get desktopRemove => 'Remove';
+
+  @override
+  String desktopRemoveAsk(String name) {
+    return 'Remove “$name”?';
+  }
+
+  @override
+  String get desktopRemoveText => 'It disconnects at once; scan again to reconnect';
+
+  @override
+  String get desktopJoin => 'Join another computer';
+
+  @override
+  String get desktopJoinHint => 'Paste that computer\'s pairing link';
+
+  @override
+  String get desktopJoinAction => 'Join';
+
+  @override
+  String get desktopJoinFailed => 'Couldn\'t join; the link may have expired';
+
+  @override
+  String get desktopHiveRooms => 'Rooms';
+
+  @override
+  String get desktopHiveActivity => 'Activity';
+
+  @override
+  String get desktopDshRunning => 'Running';
+
+  @override
+  String get desktopDshFound => 'Found';
+
+  @override
+  String get desktopNeedsPart => 'Needs one component';
+
+  @override
+  String get desktopWelcome => 'Welcome to DSH Go';
+
+  @override
+  String get desktopWelcomeText => 'First what this computer has, then your phone';
+
+  @override
+  String get desktopStepComputer => 'This computer';
+
+  @override
+  String get desktopStepPhone => 'Phone';
+
+  @override
+  String get desktopStepStart => 'Start';
+
+  @override
+  String get desktopScanTitle => 'Agents on this computer';
+
+  @override
+  String get desktopScanText => 'Each one found works here and with your phone';
+
+  @override
+  String get desktopScanLooking => 'Looking…';
+
+  @override
+  String get desktopCanInstall => 'Can be installed';
+
+  @override
+  String get desktopSignIn => 'Sign in';
+
+  @override
+  String get desktopNext => 'Next';
+
+  @override
+  String get desktopSkip => 'Skip';
+
+  @override
+  String get desktopStart => 'Start';
+
+  @override
+  String get desktopPhoneTitle => 'Connect your phone';
+
+  @override
+  String get desktopReadyTitle => 'All set';
+
+  @override
+  String get desktopReadyText => 'Connect a phone later in Devices';
+
+  @override
+  String desktopReadyAgents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count agents ready',
+      one: '1 agent ready',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String desktopReadyPhone(String name) {
+    return '$name connected';
+  }
+
+  @override
+  String get desktopTipSteer => 'While it works, right-click Send to steer, queue or interrupt';
+
+  @override
+  String get desktopTipReplyMenu => 'Right-click a reply to copy, quote or regenerate it';
+
+  @override
+  String get desktopTipEditResend => 'Right-click your message to edit and resend — the original stays';
+
+  @override
+  String get desktopTipDrawerMenu => 'Right-click a chat in the sidebar to pin, rename or archive it';
+
+  @override
+  String get desktopTipCopyPath => 'Right-click a file in a changes card to copy its path';
+
+  @override
+  String get desktopTipShortcuts => 'Enter sends, Shift+Enter adds a line — press Ctrl+/ for all shortcuts';
+
+  @override
+  String get desktopTipSearch => 'Press Ctrl+K to search chats, then use arrows and Enter to open';
+
+  @override
+  String get desktopAgentRunningHintBusy => 'Working · right-click send to interrupt';
+
+  @override
+  String get desktopActivityTipSpeed => 'Right-click pill for live speed';
+
+  @override
+  String get desktopActivityTipSendModes => 'Right-click Send to queue/stop';
+
+  @override
+  String get desktopActivityTipFork => 'Right-click reply to fork/retry';
+
+  @override
+  String get desktopActivityTipEditResend => 'Right-click message to edit';
+
+  @override
+  String get desktopActivityTipSearch => 'Press Ctrl+K to search chats';
+
+  @override
+  String get desktopActivityTipShortcuts => 'Press Ctrl+/ for all shortcuts';
+
+  @override
+  String get desktopFirewallMissingTitle => 'Allow local network access';
+
+  @override
+  String get desktopFirewallMissingBody =>
+      'For phones on the same Wi-Fi to find this computer, Windows needs to allow the DSH Go host on private networks (one-time confirmation).';
+
+  @override
+  String get desktopFirewallMissingAction => 'Allow in Firewall';
+
+  @override
+  String get desktopFirewallBlockedTitle => 'Blocked by Windows Firewall';
+
+  @override
+  String get desktopFirewallBlockedBody =>
+      'A Windows Firewall block rule is stopping phones on the same Wi-Fi from finding this computer. Confirm to replace it with a private-network allow rule.';
+
+  @override
+  String get desktopFirewallBlockedAction => 'Fix Firewall Rule';
+
+  @override
+  String get desktopFirewallAllowing => 'Waiting for confirmation…';
+
+  @override
+  String get desktopFirewallCancelled =>
+      'Confirmation cancelled. This computer works as usual, though phones on Wi-Fi can’t connect yet — you can try again anytime.';
+
+  @override
+  String get desktopFirewallFailed => 'Couldn’t add the firewall rule. Please try again.';
+
+  @override
+  String get desktopCloseToTray => 'Minimize to tray on close';
+
+  @override
+  String get desktopCloseToTrayHint => 'Keep the host running in the tray; turn off to quit when closing the window';
+
+  @override
+  String get desktopFeelSoundsHint =>
+      'Short sounds when you send, when a reply finishes or stops, for approvals, questions, errors and switches';
+
+  @override
+  String get desktopEnterSends => 'Send with Enter';
+
+  @override
+  String get desktopEnterSendsHint =>
+      'When on, Enter sends and Shift+Enter inserts a new line. When off, Ctrl/⌘+Enter sends.';
+
+  @override
+  String get desktopSoundsSection => 'Sounds';
+
+  @override
+  String get desktopKeyPasteAttachment => 'Paste image or file';
+
+  @override
+  String get desktopDropTitle => 'Drop to attach';
+
+  @override
+  String desktopDropTitleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Drop to attach $count files',
+      one: 'Drop to attach 1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get desktopDropHint => 'Images and files';
+
+  @override
+  String get desktopDropImagesOnlyHint => 'Images only here';
+
+  @override
+  String get desktopFoldersNotSupported => 'Folders can\'t be attached directly';
+
+  @override
+  String get desktopStepPrefs => 'Preferences';
+
+  @override
+  String get desktopBack => 'Back';
+
+  @override
+  String get desktopAutoStart => 'Start on sign-in';
+
+  @override
+  String get desktopAutoStartHint => 'Launch minimized to the system tray at sign-in so this host stays ready';
+
+  @override
+  String get desktopReopenWizard => 'Reopen setup wizard';
+
+  @override
+  String get desktopReopenWizardHint => 'Walk through local agents, preferences, and phone pairing again';
+
+  @override
+  String get desktopPrefsTitle => 'Tailor the desktop to your workflow';
+
+  @override
+  String get desktopPrefsText =>
+      'Preview the look and background habits live—you can adjust everything later in Settings.';
+
+  @override
+  String get desktopPrefsAutoUpdate => 'Check for desktop updates automatically';
+
+  @override
+  String get desktopPrefsAutoUpdateHint => 'Silently checks daily and supports one-click in-app updates';
+
+  @override
+  String desktopScanSummaryReady(int count) {
+    return '$count ready';
+  }
+
+  @override
+  String desktopScanSummaryInstallable(int count) {
+    return '$count installable';
+  }
+
+  @override
+  String desktopScanSummarySignIn(int count) {
+    return '$count need sign-in';
+  }
+
+  @override
+  String get desktopPhoneStepsTitle => 'Pair in three steps';
+
+  @override
+  String get desktopPhoneStep1 => 'Open DSH Go on your phone and go to Devices';
+
+  @override
+  String get desktopPhoneStep2 => 'Tap Scan and point the camera at the QR code';
+
+  @override
+  String get desktopPhoneStep3 =>
+      'Instant connection on the same LAN; enable Self-hosted relay or DSH Remote under Devices for remote access';
+
+  @override
+  String get desktopFirewallAllowed => 'LAN inbound rule is allowed';
+
+  @override
+  String get desktopReadyCardAgents => 'Local agents';
+
+  @override
+  String get desktopReadyCardAgentsNone => 'Install anytime from Agents';
+
+  @override
+  String get desktopReadyCardDesktop => 'Desktop habits';
+
+  @override
+  String get desktopReadyCardPhone => 'Phone pairing';
+
+  @override
+  String get desktopReadyCardPhoneLater => 'Scan anytime from Devices';
+
+  @override
+  String desktopUpdateAvailablePill(String version) {
+    return 'Update $version available';
+  }
+
+  @override
+  String desktopUpdateReadyPill(String version) {
+    return 'Update $version ready';
+  }
+
+  @override
+  String get desktopCrossNetworkSection => 'Cross-network';
+
+  @override
+  String get desktopRelayTitle => 'Self-hosted relay';
+
+  @override
+  String get desktopRelayNoLoginBadge => 'No sign-in';
+
+  @override
+  String get desktopRelayHint => 'No account needed — enter your relay URL for encrypted cross-network access';
+
+  @override
+  String get desktopRelayDeployNote =>
+      'Deploy standalone with Docker or Cloudflare Workers — independent of DSH Remote';
+
+  @override
+  String get desktopRelayStatusOff => 'Off';
+
+  @override
+  String get desktopRelayStatusStandby => 'Standby';
+
+  @override
+  String get desktopRelayStatusConnecting => 'Connecting…';
+
+  @override
+  String get desktopRelayStatusConnected => 'Connected';
+
+  @override
+  String get desktopRelayStatusError => 'Error';
+
+  @override
+  String get desktopRelayConfigure => 'Configure';
+
+  @override
+  String get desktopRelayUrlLabel => 'Relay URL';
+
+  @override
+  String get desktopRelayUrlHint => 'https://relay.example.com';
+
+  @override
+  String get desktopRelayInvalidUrl =>
+      'Enter a valid https:// relay URL (http:// is allowed only for local/private hosts)';
+
+  @override
+  String get desktopRelayTokenLabel => 'Access token (optional)';
+
+  @override
+  String get desktopRelayTokenHint => 'Only if the relay requires RELAY_TOKEN';
+
+  @override
+  String get desktopRelayTokenKeepHint => 'Configured — leave blank to keep';
+
+  @override
+  String get desktopRelayTokenConfigured => 'Token configured';
+
+  @override
+  String get desktopRelayTokenClear => 'Clear token';
+
+  @override
+  String get desktopRelayTokenWillClear => 'Token will be cleared on save';
+
+  @override
+  String get desktopRelaySaveFailed => 'Couldn\'t save relay settings. Please try again.';
+
+  @override
+  String get desktopJoinRelayTokenBody =>
+      'The relay in this link requires an access token. Enter it to continue joining.';
+
+  @override
+  String get desktopJoinRelayAuthFailed => 'Couldn\'t join; the relay access token was rejected';
+
+  @override
+  String get desktopRemoteAccountTitle => 'DSH Remote';
+
+  @override
+  String get desktopRemoteOptionalBadge => 'Optional';
+
+  @override
+  String get desktopRemoteAccountHint =>
+      'Connect multiple computers across networks with one account, or use a self-hosted server';
+
+  @override
+  String get desktopRemoteHostOnline => 'Host online';
+
+  @override
+  String get desktopRemoteHostOnlyBadge => 'Paired host mode';
+
+  @override
+  String get desktopRemoteHostOnlyHint =>
+      'Online via phone QR pairing; phones can connect remotely. Sign in with an account to join sibling hosts’ Hive.';
+
+  @override
+  String get desktopRemoteServerLabel => 'Server URL';
+
+  @override
+  String get desktopRemoteServerApply => 'Apply';
+
+  @override
+  String get desktopRemoteInvalidServer =>
+      'Enter a valid https:// server URL (http:// is allowed only for local/private hosts)';
+
+  @override
+  String get desktopRemoteOAuthWaiting => 'Finish signing in in your browser…';
+
+  @override
+  String get desktopRemotePairStart => 'Pair with phone QR';
+
+  @override
+  String get desktopRemotePairQrHint => 'Scan with DSH Go on your phone, then enter the 8-digit code shown there';
+
+  @override
+  String desktopRemotePairClaimedBy(String name) {
+    return 'Scanned by “$name”';
+  }
+
+  @override
+  String get desktopRemotePairCodeHint => 'Enter 8-digit code';
+
+  @override
+  String get desktopRemotePairConfirm => 'Confirm pairing';
+
+  @override
+  String get desktopRemotePasswordLogin => 'Email & password';
+
+  @override
+  String get desktopRemote2faHint => 'Enter your two-factor code';
+
+  @override
+  String get desktopRemote2faSubmit => 'Verify & sign in';
+
+  @override
+  String get desktopRemoteSiblingHosts => 'Other hosts on this account';
+
+  @override
+  String get desktopRemoteNoSiblingHosts => 'No other hosts yet — click refresh to check';
+
+  @override
+  String get desktopRemoteJoinHive => 'Join Hive';
+
+  @override
+  String get desktopRemoteDisconnectHive => 'Disconnect';
+
+  @override
+  String get desktopRemoteInHive => 'In Hive';
+
+  @override
+  String get desktopRemoteActionFailed => 'Action couldn’t be completed. Try again.';
+
+  @override
+  String get desktopRemoteCollapse => 'Hide';
+
+  @override
+  String get desktopSshTitle => 'SSH hosts';
+
+  @override
+  String get desktopSshHint => 'Connect directly to your own servers — no relay or DSH required';
+
+  @override
+  String get desktopSshLeaveHive => 'Leave Hive';
+
+  @override
+  String get desktopSshHiveEnabled => 'Hive enabled';
+
+  @override
+  String get desktopSshHiveUnverified => 'Fingerprint unverified';
+
+  @override
+  String get desktopPairScopeLanOnly =>
+      'LAN-only QR · Enable Self-hosted relay or DSH Remote on the right for remote access';
+
+  @override
+  String get desktopPairScopeRelay => 'Includes self-hosted relay · Cross-network ready';
+
+  @override
+  String get desktopPairScopeLanWithRemote => 'LAN QR · Cross-network active via DSH Remote';
+
+  @override
+  String get desktopWindowTrayHardwareRender => 'Restore hardware rendering & restart';
+
+  @override
+  String get desktopWindowTrayOpen => 'Open';
+
+  @override
+  String get desktopWindowTrayPair => 'Pair a phone';
+
+  @override
+  String get desktopWindowTrayQuit => 'Quit';
+
+  @override
+  String get desktopWindowTraySoftwareRender => 'Restart with software rendering';
+
+  @override
+  String get desktopWindowTrayTip => 'DSH Go';
+
+  @override
+  String get desktopWindowTrayCheckUpdate => 'Check for updates';
 
   @override
   String get automaticDiagnosticsRecover => 'Recover local records';
@@ -10794,6 +17201,12 @@ class L10nEn extends L10n {
   String get easterEggBadgeCabinTitle => 'Cabin Confidant';
 
   @override
+  String get easterEggBadgeCabinDesc => 'Someone lives in the Companion Cabin to share the secret';
+
+  @override
+  String get easterEggBadgeCabinHint => 'Clue: Invite someone into the Companion Cabin and hear what she says';
+
+  @override
   String get easterEggBadgeVoyagerTitle => 'Horizon Voyager';
 
   @override
@@ -10900,6 +17313,10 @@ class L10nEn extends L10n {
   String get stargazerForgedTitle => 'Your Gilded Star Medal is forged';
 
   @override
+  String get stargazerForgedBody =>
+      'Displayed permanently on About and in your Keepsake Box—and someone in the Companion Cabin has a thank-you waiting for you.';
+
+  @override
   String get stargazerEngravedAccount => 'Engraved for';
 
   @override
@@ -10907,6 +17324,167 @@ class L10nEn extends L10n {
 
   @override
   String get stargazerSwitchAccount => 'Switch GitHub account';
+
+  @override
+  String get whaleIslandTitle => 'Whale Island · 3D Cabin';
+
+  @override
+  String whaleIslandNumberedTitle(int serialNo) {
+    return 'Whale Island #$serialNo';
+  }
+
+  @override
+  String get whaleIslandCardLitPendingSubtitle => 'The warm lamp is lit · Sync your global island number';
+
+  @override
+  String get whaleIslandOneTapStarCta => 'Star on GitHub & claim your island';
+
+  @override
+  String whaleIslandVerifyNowSignedIn(String login) {
+    return 'Already starred? Verify @$login';
+  }
+
+  @override
+  String get whaleIslandVerifyNowConnect => 'Already starred? Connect GitHub to claim';
+
+  @override
+  String get whaleIslandReturnGuideSignedIn =>
+      'Return here after starring—we\'ll verify and engrave your number automatically';
+
+  @override
+  String get whaleIslandReturnGuideSignIn =>
+      'Once you\'ve starred, connect GitHub in one step to claim your unique number';
+
+  @override
+  String whaleIslandDaysTogether(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days together',
+      one: '1 day together',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whaleIslandMoodNight => 'Night';
+
+  @override
+  String get whaleIslandMoodSunset => 'Sunset';
+
+  @override
+  String get whaleIslandMoodMorning => 'Morning';
+
+  @override
+  String get whaleIslandCamOverview => 'Overview';
+
+  @override
+  String get whaleIslandCamWhale => 'Whale';
+
+  @override
+  String get whaleIslandCamPlaque => 'Plaque';
+
+  @override
+  String get whaleIslandSyncNumber => 'Sync island number';
+
+  @override
+  String get whaleIslandSyncingNumber => 'Claiming your global island number…';
+
+  @override
+  String get whaleIslandClaimSyncError =>
+      'Your Star is verified! Couldn\'t reach the island registry right now—tap Sync island number anytime to claim your sequential number.';
+
+  @override
+  String get whaleIslandClaimUnauthorized =>
+      'Your GitHub sign-in expired. Reconnect GitHub to sync your island number.';
+
+  @override
+  String get whaleIslandStageLoading => 'Lighting the 3D cabin lamp…';
+
+  @override
+  String get whaleIslandStageUnavailable => 'Couldn\'t load the 3D Whale Island scene right now. Please try again.';
+
+  @override
+  String get whaleIslandZeroScopeNote => 'Zero write scope · Checks public star status only';
+
+  @override
+  String whaleIslandUnlockCelebration(int serialNo) {
+    return 'Welcome home, keeper of Whale Island #$serialNo';
+  }
+
+  @override
+  String whaleIslandStatsScarcity(int claimed, String nextSerial) {
+    return '$claimed stargazers settled · Next NO. $nextSerial';
+  }
+
+  @override
+  String get whaleIslandSettingsEntryTitle => 'Whale Island · 3D Diorama';
+
+  @override
+  String get whaleIslandSettingsEntryUnlit => 'Star to claim your own number';
+
+  @override
+  String get whaleIslandEntryValueUnlit => 'Star to claim';
+
+  @override
+  String whaleIslandSettingsEntryLit(int serial) {
+    return 'Island #$serial · Enter 360° diorama';
+  }
+
+  @override
+  String get whaleIslandStarPromptCardTitle => 'Star to claim your unique numbered 3D diorama';
+
+  @override
+  String get whaleIslandStarPromptCardSub => '829,440 unique rooms · Embossed serial nameplate';
+
+  @override
+  String get whaleIslandStarPromptPreviewBtn => 'Preview 3D';
+
+  @override
+  String get whaleIslandPosterBtn => 'Card';
+
+  @override
+  String get whaleIslandPosterTitle => 'Whale Island card';
+
+  @override
+  String get whaleIslandPosterSave => 'Save to Photos';
+
+  @override
+  String get whaleIslandPosterShare => 'Share card';
+
+  @override
+  String get whaleIslandPosterSaved => 'Saved to Photos';
+
+  @override
+  String get whaleIslandPosterSaveFailed => 'Couldn\'t save—try system share instead';
+
+  @override
+  String get whaleIslandPosterUnlitHint => 'Star DSH Go to get your number';
+
+  @override
+  String get whaleIslandCardUnnumbered => 'Whale Island · unnumbered';
+
+  @override
+  String get whaleIslandCardPalette => 'Card colours';
+
+  @override
+  String get whaleIslandCardVerseCreamStudio => 'Afternoon light on the canvas.\nNothing is in a hurry.';
+
+  @override
+  String get whaleIslandCardVerseMidnightGalaxy => 'Deep in the night,\nthe stars and the lamp are still awake.';
+
+  @override
+  String get whaleIslandCardVerseForestLetter =>
+      'Halfway through a letter,\nthe trees outside turned a little greener.';
+
+  @override
+  String get whaleIslandCardVerseSunsetAmber => 'As the sun went down,\nthe little house lit up.';
+
+  @override
+  String get whaleIslandCardVerseDeepseaCabin => 'Outside, the deep sea.\nInside, a warm lamp.';
+
+  @override
+  String get whaleIslandCardVerseSakuraLoft => 'The tea half cold,\nthe blossoms still falling.';
 
   @override
   String get iosSaveToFiles => 'Save to Files';
@@ -11930,6 +18508,12 @@ class L10nEn extends L10n {
 
   @override
   String get localEnvChooseUseTitle => 'How will you use dsh-Go?';
+
+  @override
+  String get localEnvTavernTitle => 'Chat with characters';
+
+  @override
+  String get localEnvTavernDetail => 'Bring DeepSeek chats over here too · nothing to install';
 
   @override
   String get marketDisclaimerTitle => 'Plugin marketplace risks and disclaimer';
@@ -13241,6 +19825,12 @@ class L10nEn extends L10n {
 
   @override
   String get modeWorkSubtitle => 'Get things done with DSH';
+
+  @override
+  String get modeCompanionShort => 'Companion';
+
+  @override
+  String get modeTavernSubtitle => 'Import a character card and start a story';
 
   @override
   String get modeStartup => 'Open on launch';
@@ -15212,146 +21802,6 @@ class L10nEn extends L10n {
   @override
   String get phoneTawcUnsupported =>
       'This start’s settings aren’t supported by tawcroot yet, compatible launch for now';
-
-  @override
-  String get phoneChrootEngine => 'Root chroot launch';
-
-  @override
-  String get phoneChrootHint =>
-      'Experimental and off by default; applies on the next start. Mutually exclusive with direct launch and tawcroot. Requires Root (su): runs the existing Ubuntu rootfs with kernel chroot inside a private mount namespace and drops back to the app’s own UID/GID so all data and file ownership stay intact for switching back anytime. Falls back to compatible launch automatically on failure.';
-
-  @override
-  String get phoneChrootFailedHint =>
-      'Root chroot didn’t start on this phone (Root permission may be denied or unsupported), so compatible launch is used. Stop the engine and turn this on to try again.';
-
-  @override
-  String get phoneChrootUnavailable =>
-      'Required system chroot/unshare tools are missing, or the current runtime lacks setpriv.';
-
-  @override
-  String get phoneLaunchChroot => 'Root chroot';
-
-  @override
-  String get phoneChrootLaunchFailed => 'Root chroot failed to start';
-
-  @override
-  String get phoneChrootUnsupported =>
-      'This start’s settings aren’t supported by chroot yet, compatible launch for now';
-
-  @override
-  String get phoneDroidspacesEngine => 'Droidspaces container launch';
-
-  @override
-  String get phoneDroidspacesHint =>
-      'Requires Root (su) and a running Droidspaces container; mutually exclusive with Direct, tawcroot, and Root chroot. Deploys DSH into an isolated prefix without touching container Node/pnpm; --net=host is recommended. Falls back automatically on failure.';
-
-  @override
-  String get phoneDroidspacesFailedHint =>
-      'Droidspaces failed to start (check Root access and container status), so compatible launch is used. Stop the engine and turn this on to try again.';
-
-  @override
-  String get phoneDroidspacesUnavailable =>
-      'Droidspaces container launch isn’t available with this device or configuration.';
-
-  @override
-  String get phoneDroidspacesNotRunning => 'Target Droidspaces container isn’t running, compatible launch for now';
-
-  @override
-  String get phoneLaunchDroidspaces => 'Droidspaces container';
-
-  @override
-  String get phoneDroidspacesLaunchFailed => 'Droidspaces failed to start';
-
-  @override
-  String get phoneDroidspacesUnsupported =>
-      'Current Droidspaces settings aren’t supported yet, compatible launch for now';
-
-  @override
-  String get phoneDroidspacesSectionTitle => 'Droidspaces native container';
-
-  @override
-  String get phoneDroidspacesContainerConfig => 'Container settings';
-
-  @override
-  String get phoneDroidspacesProbe => 'Probe running containers';
-
-  @override
-  String get phoneDroidspacesProbing => 'Probing containers…';
-
-  @override
-  String get phoneDroidspacesHostNetOk => 'Host network active (--net=host)';
-
-  @override
-  String get phoneDroidspacesHostNetWarn => 'Non-host network: --net=host is recommended for Phone Control MCP';
-
-  @override
-  String get phoneDroidspacesEngineReady => 'Isolated engine deployed in container';
-
-  @override
-  String get phoneDroidspacesEnginePending =>
-      'Isolated engine will deploy on first start (won’t overwrite container Node/pnpm)';
-
-  @override
-  String get phoneDroidspacesConfigSaved => 'Saved Droidspaces container settings';
-
-  @override
-  String get phoneDroidspacesConfigFailed =>
-      'Could not save Droidspaces settings; check values and stop the engine first';
-
-  @override
-  String get phoneDroidspacesFieldContainer => 'Container name';
-
-  @override
-  String get phoneDroidspacesFieldUser => 'Container user (empty for root)';
-
-  @override
-  String get phoneDroidspacesFieldBinary => 'droidspaces binary path';
-
-  @override
-  String get phoneDroidspacesFieldWorkdir => 'Container working directory';
-
-  @override
-  String get phoneLaunchMethods => 'Launch methods';
-
-  @override
-  String get phoneDroidspacesOnlyBadge => 'Droidspaces only';
-
-  @override
-  String get phoneDroidspacesEngineMissingSlim => 'No DSH engine in container; tap “Import container engine” below';
-
-  @override
-  String get phoneDroidspacesImportEngine => 'Import container engine';
-
-  @override
-  String get phoneDroidspacesImportEngineHint => 'Install or upgrade container DSH from a .tar.xz / .tar.gz archive';
-
-  @override
-  String get phoneDroidspacesImportFieldPath => 'Archive path (host or container path)';
-
-  @override
-  String get phoneDroidspacesImportRunning => 'Importing container engine…';
-
-  @override
-  String get phoneDroidspacesImportSuccess => 'Container engine imported and activated';
-
-  @override
-  String get phoneDroidspacesImportFailed => 'Engine import failed; check container status and path';
-
-  @override
-  String get phoneDroidspacesClearLegacyTitle => 'Clear legacy bundled cache';
-
-  @override
-  String phoneDroidspacesClearLegacyHint(int mb) {
-    return 'Frees ~$mb MB (legacy read-only files only; container data stays intact)';
-  }
-
-  @override
-  String get phoneDroidspacesClearLegacyConfirm => 'Removes only legacy read-only files; container data stays intact.';
-
-  @override
-  String phoneDroidspacesClearLegacyDone(int mb) {
-    return 'Cleared legacy bundled cache (~$mb MB freed)';
-  }
 
   @override
   String get phoneActualLaunchMode => 'Current launch';
@@ -20988,6 +27438,47 @@ class L10nEn extends L10n {
   String get execHostErrUnavailable => 'Couldn’t reach this computer';
 
   @override
+  String get remoteSshConnectionMode => 'Connection mode';
+
+  @override
+  String get remoteSshModeAgentHostHelp =>
+      'No DSH needed — requires Node 22+ on the host; manages agents automatically and can join Hive';
+
+  @override
+  String get remoteSshAgentHostFooter =>
+      'Only requires Node 22+ on the host — installs the lightweight agent host on first connect.';
+
+  @override
+  String get remoteSshJoinHive => 'Join Hive automatically';
+
+  @override
+  String get remoteSshJoinHiveHelp => 'Schedule this host’s agents in Hive directly without switching hosts';
+
+  @override
+  String get remoteRemoveHost => 'Remove host';
+
+  @override
+  String remoteRemoveHostTitle(String name) {
+    return 'Remove “$name”?';
+  }
+
+  @override
+  String get remoteRemoveHostBody =>
+      'This revokes authorization between this device and the host without affecting other devices on your account. You can re-pair or sign in again later.';
+
+  @override
+  String remoteHostRemoved(String name) {
+    return 'Removed “$name”';
+  }
+
+  @override
+  String get remoteErrRemoveHostUnsupported =>
+      'This server does not support removing hosts directly yet. Manage it in the web console.';
+
+  @override
+  String get remoteOpenConsoleShort => 'Web console';
+
+  @override
   String get remotePairEntry => 'Pair a computer by scanning';
 
   @override
@@ -21720,10 +28211,13 @@ class L10nEn extends L10n {
   String get searchKwPetFade => 'fade,dim,transparent,always visible';
 
   @override
+  String get searchKwPetOverlayShows => 'floating companion,room companion,pixel pet,live2d';
+
+  @override
   String get searchKwPetOverlayFraming => 'framing,full body,half body';
 
   @override
-  String get searchKwWorkshop => 'workshop,themes,download pets,share pets,submit';
+  String get searchKwWorkshop => 'workshop,download pets,download companions,share pets,submit';
 
   @override
   String get searchKwBlur => 'blur,glass,frosted';
@@ -23463,6 +29957,486 @@ class L10nEn extends L10n {
   String get slimPickConfirm => 'Put these away';
 
   @override
+  String get porchTab => 'Porch';
+
+  @override
+  String get porchTitle => 'Porch';
+
+  @override
+  String porchPulse(int online, int today) {
+    final intl.NumberFormat onlineNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String onlineString = onlineNumberFormat.format(online);
+    final intl.NumberFormat todayNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String todayString = todayNumberFormat.format(today);
+
+    return '$onlineString in tune now · $todayString by the sea today';
+  }
+
+  @override
+  String get porchPulseHidden => 'Diving · neighbors can\'t find your home for now';
+
+  @override
+  String get porchCardSection => 'Outfit card';
+
+  @override
+  String get porchCardHint => 'Neighbors see only what\'s on this card';
+
+  @override
+  String get porchCardPending => 'Not at the post office yet; it goes out once you\'re online';
+
+  @override
+  String get porchCardDraftBadge => 'Draft';
+
+  @override
+  String get porchCardDrafting => 'She\'s picking what to wear…';
+
+  @override
+  String get porchCardRedraft => 'Try another';
+
+  @override
+  String get porchCardWear => 'Wear this out';
+
+  @override
+  String get porchCardStart => 'Draft one for her';
+
+  @override
+  String get porchCardStartBody =>
+      'Written from her name and persona only — never her memory or chats. Nothing goes out until you confirm.';
+
+  @override
+  String porchCardOwnerLine(String owner) {
+    return '$owner\'s companion';
+  }
+
+  @override
+  String get porchCardShowCode => 'Pairing code';
+
+  @override
+  String get porchCardTapToEdit => 'Tap anything to edit it';
+
+  @override
+  String get porchStampVisitor => 'VISITOR';
+
+  @override
+  String porchStampSerial(String serial) {
+    return 'NO. $serial';
+  }
+
+  @override
+  String get porchEditName => 'Her name';
+
+  @override
+  String get porchEditOwner => 'What neighbors call you';
+
+  @override
+  String get porchEditPersona => 'One line about her';
+
+  @override
+  String get porchEditTags => 'Interests';
+
+  @override
+  String get porchEditTagsHint => 'Separate with spaces, up to 3';
+
+  @override
+  String get porchEditGreeting => 'Greeting at the door';
+
+  @override
+  String get porchEditDone => 'Done';
+
+  @override
+  String get porchInbox => 'Mailbox';
+
+  @override
+  String get porchInboxEmpty =>
+      'No letters yet. Once you have neighbors, their companions drop by and leave a postcard.';
+
+  @override
+  String porchInboxAll(int count) {
+    return 'All $count';
+  }
+
+  @override
+  String get porchJournal => 'Journal';
+
+  @override
+  String get porchJournalEmpty => 'Postcards you keep will live here.';
+
+  @override
+  String porchPostcardCame(String fish) {
+    return '$fish came by';
+  }
+
+  @override
+  String porchPostcardWent(String fish, String owner) {
+    return '$fish visited $owner\'s';
+  }
+
+  @override
+  String porchPostcardVisitedHome(String guest, String host) {
+    return '$guest visited $host\'s home';
+  }
+
+  @override
+  String porchPostcardVisitedYou(String guest) {
+    return '$guest came to visit you';
+  }
+
+  @override
+  String get porchPostcardTo => 'To';
+
+  @override
+  String get porchPostcardFrom => 'From';
+
+  @override
+  String get porchPostcardGifts => 'Gifts exchanged';
+
+  @override
+  String porchPostcardTranscript(int count) {
+    return 'Read their conversation · $count lines';
+  }
+
+  @override
+  String get porchPostcardTranscriptHide => 'Hide the conversation';
+
+  @override
+  String get porchPostcardIsland => 'Visit their island';
+
+  @override
+  String get porchPostcardKeep => 'Keep in journal';
+
+  @override
+  String get porchPostcardKept => 'In your journal';
+
+  @override
+  String get porchPostcardReturn => 'Send her back to visit';
+
+  @override
+  String get porchPostmarkTown => 'WHALE POST';
+
+  @override
+  String get porchNeighbors => 'Neighbors';
+
+  @override
+  String get porchNeighborsEmpty =>
+      'No neighbors yet. Send a friend your pairing code — one scan and you\'re neighbors.';
+
+  @override
+  String get porchPair => 'Add a neighbor';
+
+  @override
+  String get porchVisit => 'Visit';
+
+  @override
+  String get porchVisitingNow => 'She\'s here';
+
+  @override
+  String porchNeighborOwner(String owner) {
+    return '$owner\'s';
+  }
+
+  @override
+  String porchNeighborSince(String date) {
+    return 'Neighbors since $date';
+  }
+
+  @override
+  String porchNeighborLastVisit(String date) {
+    return 'Last visit: $date';
+  }
+
+  @override
+  String get porchNeighborRemove => 'Unpair';
+
+  @override
+  String porchNeighborRemoveBody(String fish) {
+    return 'Unpair from $fish? Postcards in your journal stay.';
+  }
+
+  @override
+  String get porchNeighborBlock => 'Unpair and block';
+
+  @override
+  String get porchVisitTitle => 'Pack a little bag';
+
+  @override
+  String porchVisitTo(String owner, String fish) {
+    return 'Off to see $fish at $owner\'s';
+  }
+
+  @override
+  String get porchVisitGiftLabel => 'Bring a little gift';
+
+  @override
+  String get porchGiftTea => 'Hot tea';
+
+  @override
+  String get porchGiftPebble => 'Rain pebble';
+
+  @override
+  String get porchGiftBookmark => 'Bookmark';
+
+  @override
+  String get porchGiftShell => 'Glowing shell';
+
+  @override
+  String get porchGiftNone => 'Just stroll';
+
+  @override
+  String get porchVisitNoteLabel => 'A word to pass along';
+
+  @override
+  String get porchVisitNoteHint => 'Optional — she\'ll improvise';
+
+  @override
+  String get porchVisitGo => 'Set off';
+
+  @override
+  String get porchVisitCost => 'Her trips and the neighbors she hosts both use your model quota.';
+
+  @override
+  String porchAwayStatus(String owner) {
+    return 'Visiting $owner\'s';
+  }
+
+  @override
+  String get porchHomecomingOpen => 'See the postcard';
+
+  @override
+  String get porchPairTitle => 'Pair';
+
+  @override
+  String get porchPairMine => 'My code';
+
+  @override
+  String get porchPairScan => 'Scan';
+
+  @override
+  String porchPairExpiry(int minutes) {
+    return 'Valid for $minutes min · share it with several friends';
+  }
+
+  @override
+  String porchPairArrived(String names) {
+    return 'New neighbors: $names';
+  }
+
+  @override
+  String get porchNeighborSearch => 'Find a neighbor by name, owner or tag';
+
+  @override
+  String porchNeighborSearchEmpty(String query) {
+    return 'No neighbor matches “$query”';
+  }
+
+  @override
+  String get porchNeighborPin => 'Pin';
+
+  @override
+  String get porchNeighborUnpin => 'Unpin';
+
+  @override
+  String get porchNeighborPinned => 'Pinned';
+
+  @override
+  String get porchNeighborUnpinned => 'Unpinned';
+
+  @override
+  String get porchPairCopy => 'Copy link';
+
+  @override
+  String get porchPairCopied => 'Copied — send it to a friend';
+
+  @override
+  String get porchPairPasteHint => 'Or paste a link a friend sent';
+
+  @override
+  String get porchPairPasteGo => 'Pair';
+
+  @override
+  String porchPairDone(String fish) {
+    return 'You and $fish are neighbors now';
+  }
+
+  @override
+  String get porchPairNeedsCard => 'Dress her in an outfit card first, so neighbors know who she is.';
+
+  @override
+  String get porchPairIncoming => 'A pairing code arrived';
+
+  @override
+  String get porchPairIncomingBody => 'Once paired, your companions can visit each other and send postcards.';
+
+  @override
+  String get porchPairNeedsCardFirst =>
+      'First make her an outfit card on the porch of the companion room, then open this link again.';
+
+  @override
+  String get porchSettings => 'Pace & privacy';
+
+  @override
+  String get porchPace => 'Visit pace';
+
+  @override
+  String get porchPaceAuto => 'How often she goes out on her own';
+
+  @override
+  String get porchPaceManual => 'Only when I send her';
+
+  @override
+  String get porchPaceDaily => 'Every day';
+
+  @override
+  String get porchPaceEvery3 => 'Every 3 days';
+
+  @override
+  String get porchPaceWeekly => 'Every week';
+
+  @override
+  String get porchPaceCustom => 'Custom';
+
+  @override
+  String porchPaceEveryDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: 'Every $days days', one: 'Every day');
+    return '$_temp0';
+  }
+
+  @override
+  String get porchPaceCap => 'Most visits to one neighbor a day';
+
+  @override
+  String get porchPaceCapNone => 'No limit';
+
+  @override
+  String porchPaceCapTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count times', one: 'Once');
+    return '$_temp0';
+  }
+
+  @override
+  String get porchPaceNote =>
+      'On her own, she picks the neighbor she hasn\'t seen the longest and brings something on a whim.';
+
+  @override
+  String get porchSharePulse => 'Count me in the pulse';
+
+  @override
+  String get porchSharePulseHint => 'One anonymous heartbeat, renewed daily, no IP kept';
+
+  @override
+  String get porchHidden => 'Dive out of sight';
+
+  @override
+  String get porchHiddenHint => 'Takes down your card and stops the heartbeat; your journal stays';
+
+  @override
+  String get porchFailOffline => 'Can\'t reach the surface — try again later';
+
+  @override
+  String get porchFailInviteInvalid => 'That isn\'t a pairing code';
+
+  @override
+  String get porchFailInviteExpired => 'This code has expired — ask your friend for a new one';
+
+  @override
+  String get porchFailInviteUsed => 'This code was already used';
+
+  @override
+  String get porchFailAlreadyNeighbors => 'You\'re already neighbors';
+
+  @override
+  String get porchFailOwnInvite => 'That\'s your own code';
+
+  @override
+  String get porchFailPrivateText => 'The card seems to hold something private — edit it first';
+
+  @override
+  String get porchFailDailyCap => 'She\'s already visited them today';
+
+  @override
+  String get porchFailOuting => 'She isn\'t back yet';
+
+  @override
+  String get porchFailNeighborGone => 'They\'re diving out of sight for now';
+
+  @override
+  String get porchFailNoModel => 'Set up a model in Settings first, so she can go out';
+
+  @override
+  String get porchFailRateLimited => 'Too many tries — rest a bit';
+
+  @override
+  String get porchFailVisit => 'She turned back halfway; try again a little later';
+
+  @override
+  String get porchFailDraft => 'She couldn\'t finish it this time. Try again, or pick another model';
+
+  @override
+  String porchPairWaiting(String fish) {
+    return 'Sent to $fish';
+  }
+
+  @override
+  String get porchPairWaitingBody => 'They\'ll answer next time they open DSH Go, then show up under Neighbors';
+
+  @override
+  String get porchPairRefused => 'That didn\'t go through';
+
+  @override
+  String get porchPairRefusedInvalid => 'They didn\'t recognize this code — ask your friend for a new one';
+
+  @override
+  String get porchPairScanAgain => 'Scan another';
+
+  @override
+  String get porchPairGotIt => 'Got it';
+
+  @override
+  String get porchPendingWaiting => 'Waiting for them';
+
+  @override
+  String get porchPendingWithdraw => 'Withdraw';
+
+  @override
+  String get porchVisitNow => 'Visiting now';
+
+  @override
+  String porchVisitWaiting(String name) {
+    return 'Waiting for $name to reply…';
+  }
+
+  @override
+  String porchVisitThinking(String name) {
+    return '$name is thinking what to say…';
+  }
+
+  @override
+  String porchVisitJournal(String name) {
+    return '$name is writing it up…';
+  }
+
+  @override
+  String get porchVisitStalled => 'A line didn\'t come out during a visit';
+
+  @override
+  String get porchReceiveGuests => 'She hosts visitors herself';
+
+  @override
+  String get porchReceiveGuestsHint => 'When a neighbor visits, she answers in her own words';
+
+  @override
+  String get porchHostCap => 'Hosts in person, per day';
+
+  @override
+  String get porchHostCapNote =>
+      'Guests past the limit still come by; their own companion finishes the visit on their side, on their quota.';
+
+  @override
+  String get porchShareMemories => 'She may talk about your days together';
+
+  @override
+  String get porchShareMemoriesHint => 'She shares one recent moment, minus private details';
+
+  @override
   String get speechReadAloud => 'Read aloud';
 
   @override
@@ -23472,7 +30446,7 @@ class L10nEn extends L10n {
   String get speechReadSection => 'Read aloud';
 
   @override
-  String get speechReadFooter => 'Used for reading replies aloud and for voice calls.';
+  String get speechReadFooter => 'Used by the read-aloud key under replies, the companion room and voice calls.';
 
   @override
   String get speechVoiceTitle => 'Reading voice';
@@ -23765,7 +30739,7 @@ class L10nEn extends L10n {
   String get speechCallSpeechSection => 'Voice and recognition';
 
   @override
-  String get speechCallVoice => 'Call voice';
+  String get speechCallVoice => 'Her voice';
 
   @override
   String get speechCallSpeechHint => 'Changes apply from the next sentence.';
@@ -23780,10 +30754,18 @@ class L10nEn extends L10n {
   String get speechBackdropImagePick => 'Pick a picture';
 
   @override
-  String get speechBackdropHint => 'Pictures are softened and darkened so captions stay readable.';
+  String get speechBackdropCompanion => 'Companion';
 
   @override
-  String get speechBackdropHintChange => 'Tap My picture again to change it.';
+  String get speechBackdropHint =>
+      'Pictures are softened and darkened so captions stay readable. With your companion, she speaks along with the voice.';
+
+  @override
+  String get speechBackdropHintChange =>
+      'Tap My picture again to change it. With your companion, she speaks along with the voice.';
+
+  @override
+  String get speechBackdropNoCompanion => 'Set her up in the companion room first to bring her into calls.';
 
   @override
   String get speechBackdropReplace => 'Change picture';
@@ -23805,132 +30787,6 @@ class L10nEn extends L10n {
 
   @override
   String get speechInsecure => 'Service URL isn\'t HTTPS—won\'t send your key.';
-
-  @override
-  String get speechOutputSource => 'Voice';
-
-  @override
-  String get speechOutputSystem => 'The phone\'s own';
-
-  @override
-  String get speechOutputSystemHint => 'System text-to-speech, works offline';
-
-  @override
-  String get speechOutputOpenai => 'OpenAI-compatible API';
-
-  @override
-  String get speechOutputOpenaiHint =>
-      'Works with OpenAI, SiliconFlow, and self-hosted GPT-SoVITS, CosyVoice, or edge-tts';
-
-  @override
-  String get speechOutputCustom => 'Custom HTTP';
-
-  @override
-  String get speechOutputCustomHint => 'Anything else: describe the request and the reply';
-
-  @override
-  String get speechOutputApi => 'API';
-
-  @override
-  String get speechOutputBase => 'Address';
-
-  @override
-  String get speechOutputBaseHelper => 'Up to /v1; the app adds /audio/speech';
-
-  @override
-  String get speechOutputKeyHelper => 'Kept in this phone\'s secure storage';
-
-  @override
-  String get speechOutputModel => 'Model';
-
-  @override
-  String get speechOutputVoice => 'Voice';
-
-  @override
-  String get speechOutputVoiceHelper => 'The service\'s voice name, like alloy, or a speaker on your own server';
-
-  @override
-  String get speechOutputRequest => 'Request';
-
-  @override
-  String get speechOutputUrl => 'Request URL';
-
-  @override
-  String get speechOutputUrlHelper => '{text} works in the URL too';
-
-  @override
-  String get speechOutputMethod => 'Method';
-
-  @override
-  String get speechOutputHeaders => 'Headers';
-
-  @override
-  String get speechOutputHeadersHelper => 'One per line; kept in secure storage';
-
-  @override
-  String get speechOutputBody => 'Body';
-
-  @override
-  String get speechOutputBodyHelper => '{text} is replaced by the text to read aloud.';
-
-  @override
-  String get speechOutputField => 'Audio field';
-
-  @override
-  String get speechOutputFieldHelper =>
-      'For JSON replies, enter the audio field path (e.g. data.audio, base64 or URL); leave blank for raw audio';
-
-  @override
-  String get speechOutputPrivacy => 'The text to read aloud is sent to the voice service you select.';
-
-  @override
-  String get speechOutputPreview => 'Preview';
-
-  @override
-  String get speechOutputPreviewing => 'Requesting…';
-
-  @override
-  String get speechOutputPreviewOk => 'Voice preview completed.';
-
-  @override
-  String speechOutputPreviewFailed(String reason) {
-    return 'Didn\'t work: $reason';
-  }
-
-  @override
-  String get speechOutputNotSetUp => 'Fill in the address above first.';
-
-  @override
-  String get speechOutputUnavailable => 'No Chinese voice installed. Add one under Text-to-speech in system settings.';
-
-  @override
-  String get speechOutputPreset => 'Popular services';
-
-  @override
-  String get speechOutputPresetHint => 'Xiaomi MiMo, OpenAI, SiliconFlow, Alibaba Model Studio: just add a key';
-
-  @override
-  String get speechOutputService => 'Service';
-
-  @override
-  String speechOutputKeyWhere(String site) {
-    return 'Get one at $site; kept in this phone\'s secure storage';
-  }
-
-  @override
-  String get speechOutputVoiceCustomHelper => 'Pick one, or type a voice ID the service gave you';
-
-  @override
-  String get speechOutputStyle => 'Speaking style';
-
-  @override
-  String get speechOutputStyleHelper => 'Describe the reading style, or leave it blank to use the service default.';
-
-  @override
-  String get speechOutputFemale => 'female';
-
-  @override
-  String get speechOutputMale => 'male';
 
   @override
   String starPromptTitle(int hours) {
@@ -25583,6 +32439,4005 @@ class L10nEn extends L10n {
       'phone control,control phone,open app,open link,calendar,dialer,share,navigation,notification,clipboard,hand back,alarm,timer';
 
   @override
+  String get tavernTitle => 'Tavern';
+
+  @override
+  String get tavernImport => 'Import';
+
+  @override
+  String get tavernEmptyTitle => 'No characters yet';
+
+  @override
+  String get tavernEmptyMessage => 'Import a character card or bring over a chat from DeepSeek';
+
+  @override
+  String get tavernContinue => 'Continue';
+
+  @override
+  String get tavernCharacters => 'Characters';
+
+  @override
+  String tavernImported(String name) {
+    return 'Imported “$name”';
+  }
+
+  @override
+  String get tavernImportLorebook => 'This is a lorebook, not a character card';
+
+  @override
+  String get tavernImportFailed => 'Couldn\'t read this card';
+
+  @override
+  String get tavernCharacterGone => 'This character is gone';
+
+  @override
+  String get tavernDeleteCharacter => 'Delete character';
+
+  @override
+  String tavernDeleteCharacterTitle(String name) {
+    return 'Delete “$name”?';
+  }
+
+  @override
+  String get tavernDeleteCharacterMessage => 'Its chats are deleted too.';
+
+  @override
+  String get tavernGreeting => 'Greeting';
+
+  @override
+  String tavernGreetingOf(int index, int count) {
+    return 'Greeting $index/$count';
+  }
+
+  @override
+  String get tavernStart => 'Start';
+
+  @override
+  String get tavernContinueLast => 'Continue where you left off';
+
+  @override
+  String get tavernStartNew => 'New chat from this greeting';
+
+  @override
+  String get tavernChats => 'Chats';
+
+  @override
+  String tavernMessageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count messages', one: '1 message');
+    return '$_temp0';
+  }
+
+  @override
+  String get tavernCreatorNotes => 'Creator\'s notes';
+
+  @override
+  String get tavernDefinition => 'Definition';
+
+  @override
+  String tavernComposerHint(String name) {
+    return 'Say something to $name…';
+  }
+
+  @override
+  String get tavernReplying => 'Replying…';
+
+  @override
+  String get tavernReady => 'Ready';
+
+  @override
+  String get tavernPreviewStatus => 'Preview · sample replies';
+
+  @override
+  String get tavernRegenerate => 'Regenerate';
+
+  @override
+  String get tavernContinueReply => 'Continue writing';
+
+  @override
+  String get tavernDeleteFrom => 'Delete this and everything after';
+
+  @override
+  String get tavernPrevious => 'Previous reply';
+
+  @override
+  String get tavernNext => 'Next reply';
+
+  @override
+  String get tavernErrorNoKey =>
+      'Set up a model in Tavern settings first: a DeepSeek API key, or a channel of your own';
+
+  @override
+  String get tavernKeyMissing => 'No model yet: add a DeepSeek key, or a channel';
+
+  @override
+  String get tavernKeyMissingAction => 'Set up';
+
+  @override
+  String get tavernErrorBadKey => 'The API key was refused; check it in Settings';
+
+  @override
+  String get tavernErrorBusy => 'The model is busy; try again in a moment';
+
+  @override
+  String get tavernErrorNetwork => 'Can\'t connect; check the network and retry';
+
+  @override
+  String get tavernErrorTooLong => 'The chat is longer than the model\'s context';
+
+  @override
+  String get tavernCutShort => 'Hit the reply limit. Tap Continue, or raise the limit in this chat’s preset.';
+
+  @override
+  String get tavernFiltered => 'The content filter stopped part of this reply.';
+
+  @override
+  String get tavernErrorBalance => 'Your DeepSeek balance is too low. Top up, then try again';
+
+  @override
+  String get tavernErrorParameters => 'The model didn\'t accept this request\'s parameters';
+
+  @override
+  String tavernErrorParametersDetail(String detail) {
+    return 'The model didn\'t accept this request\'s parameters: $detail';
+  }
+
+  @override
+  String tavernErrorDetail(String detail) {
+    return 'Something went wrong: $detail';
+  }
+
+  @override
+  String get tavernSettings => 'Tavern settings';
+
+  @override
+  String get tavernSettingsModel => 'Model';
+
+  @override
+  String get tavernModelFlash => 'Flash';
+
+  @override
+  String get tavernModelPro => 'V4 Pro';
+
+  @override
+  String get tavernThinking => 'Thinking';
+
+  @override
+  String get tavernThinkingSubtitle => 'Think before replying';
+
+  @override
+  String get tavernApiKey => 'DeepSeek API key';
+
+  @override
+  String get tavernApiKeySet => 'Set';
+
+  @override
+  String get tavernApiKeyMissing => 'Not set';
+
+  @override
+  String get tavernDeleteChat => 'Delete chat';
+
+  @override
+  String get tavernDeleteChatTitle => 'Delete this chat?';
+
+  @override
+  String get tavernDeleteChatMessage => 'It can\'t be brought back.';
+
+  @override
+  String tavernDeleteFromTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete these $count messages?',
+      one: 'Delete this message?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tavernDeleteFromMessage =>
+      'Deletes this message through the latest, including alternatives and branches. Can’t be undone.';
+
+  @override
+  String get tavernSwitchedBranch => 'Switched to another branch';
+
+  @override
+  String get tavernUndo => 'Undo';
+
+  @override
+  String get tavernSettingsDisplay => 'Display';
+
+  @override
+  String get tavernPresets => 'Presets';
+
+  @override
+  String get tavernPresetImport => 'Import preset';
+
+  @override
+  String get tavernPresetStDefault => 'SillyTavern default';
+
+  @override
+  String get tavernPresetStDefaultNote => 'Used when no preset is chosen';
+
+  @override
+  String get tavernPresetDefault => 'Default';
+
+  @override
+  String get tavernPresetSetDefault => 'Make default';
+
+  @override
+  String get tavernPresetUnsetDefault => 'Stop using as default';
+
+  @override
+  String get tavernPresetExport => 'Export preset';
+
+  @override
+  String get tavernPresetDelete => 'Delete preset';
+
+  @override
+  String tavernPresetDeleteTitle(String name) {
+    return 'Delete the preset “$name”?';
+  }
+
+  @override
+  String get tavernPresetDeleteMessage => 'Chats that use it switch to the default preset. It can\'t be brought back.';
+
+  @override
+  String tavernPresetImported(String name) {
+    return 'Imported “$name”';
+  }
+
+  @override
+  String tavernPresetImportedWithIssues(String name, int count) {
+    return 'Imported “$name”, with $count notes';
+  }
+
+  @override
+  String tavernPresetImportFailed(String reason) {
+    return 'Couldn\'t import: $reason';
+  }
+
+  @override
+  String get tavernPresetNotText => 'This file isn\'t text';
+
+  @override
+  String get tavernPresetsEmptyMessage => 'Import SillyTavern preset JSONs or dsh-preset-enhance share packs.';
+
+  @override
+  String get tavernPresetEnvelope => 'Share package';
+
+  @override
+  String tavernPresetCount(int count) {
+    return '$count';
+  }
+
+  @override
+  String get tavernRegex => 'Regex';
+
+  @override
+  String get tavernRegexImport => 'Import regex';
+
+  @override
+  String get tavernRegexOn => 'On';
+
+  @override
+  String get tavernRegexOff => 'Off';
+
+  @override
+  String get tavernRegexEnable => 'Turn on';
+
+  @override
+  String get tavernRegexDisable => 'Turn off';
+
+  @override
+  String get tavernRegexExport => 'Export regex';
+
+  @override
+  String get tavernRegexDelete => 'Delete regex';
+
+  @override
+  String tavernRegexDeleteTitle(String name) {
+    return 'Delete the regex “$name”?';
+  }
+
+  @override
+  String tavernRegexImported(int count) {
+    return 'Imported $count regex scripts';
+  }
+
+  @override
+  String get tavernRegexIncompatible => 'Can\'t run here; skipped';
+
+  @override
+  String get tavernRegexEmpty => 'No global regex yet';
+
+  @override
+  String get tavernRegexEmptyMessage => 'Regex JSON exported from SillyTavern, one script or a list, can be imported.';
+
+  @override
+  String get tavernRegexUnnamed => 'Untitled';
+
+  @override
+  String tavernRegexCount(int count) {
+    return '$count';
+  }
+
+  @override
+  String get tavernLorebooks => 'Lorebooks';
+
+  @override
+  String get tavernLorebookImport => 'Import lorebook';
+
+  @override
+  String get tavernLorebookGlobal => 'Global';
+
+  @override
+  String get tavernLorebookBindGlobal => 'Use in every chat';
+
+  @override
+  String get tavernLorebookUnbindGlobal => 'Stop using in every chat';
+
+  @override
+  String get tavernLorebookExport => 'Export lorebook';
+
+  @override
+  String get tavernLorebookDelete => 'Delete lorebook';
+
+  @override
+  String tavernLorebookDeleteTitle(String name) {
+    return 'Delete the lorebook “$name”?';
+  }
+
+  @override
+  String get tavernLorebookDeleteMessage => 'Wherever it is bound, it is skipped. It can\'t be brought back.';
+
+  @override
+  String tavernLorebookImported(String name, int count) {
+    return 'Imported “$name”, $count entries';
+  }
+
+  @override
+  String get tavernLorebooksEmpty => 'No standalone lorebooks yet';
+
+  @override
+  String get tavernLorebooksEmptyMessage => 'Lorebook JSON exported from SillyTavern can be imported.';
+
+  @override
+  String tavernLorebookCount(int count) {
+    return '$count';
+  }
+
+  @override
+  String get tavernPresetEdit => 'Edit preset';
+
+  @override
+  String get tavernPresetParams => 'Numbers';
+
+  @override
+  String get tavernPresetPrompts => 'Prompts, in the order they\'re sent';
+
+  @override
+  String get tavernPresetMarker => 'Placeholder';
+
+  @override
+  String get tavernPresetPromptsEmpty => 'This preset sets no prompt order; SillyTavern\'s default order is used.';
+
+  @override
+  String get tavernReport => 'Import check';
+
+  @override
+  String get tavernVerdictUsable => 'Works';
+
+  @override
+  String get tavernVerdictPartial => 'Partly works';
+
+  @override
+  String get tavernVerdictPreserve => 'Kept, not run';
+
+  @override
+  String tavernReportChecked(String time) {
+    return 'Checked $time';
+  }
+
+  @override
+  String get tavernReportStale => 'Changed since this check';
+
+  @override
+  String get tavernReportRecheck => 'Check again';
+
+  @override
+  String get tavernReportNone => 'Not checked yet';
+
+  @override
+  String get tavernReportNoneMessage => 'This was imported before checks existed; check it now.';
+
+  @override
+  String get tavernReportCheckNow => 'Check now';
+
+  @override
+  String get tavernReportRender0 => 'Suggested display: native';
+
+  @override
+  String get tavernReportRender1 => 'Suggested display: a web view in the message';
+
+  @override
+  String get tavernReportRender2 => 'Suggested display: a whole-page canvas';
+
+  @override
+  String get tavernReportCounts => 'Contains';
+
+  @override
+  String get tavernReportFindings => 'Not run, or worth a look';
+
+  @override
+  String get tavernReportNoFindings => 'Nothing to look at';
+
+  @override
+  String get tavernPresetForChat => 'This chat\'s preset';
+
+  @override
+  String get tavernPresetFollow => 'Default';
+
+  @override
+  String tavernPresetFollowDefault(String name) {
+    return 'Default ($name)';
+  }
+
+  @override
+  String get tavernPresetPickerEmpty => 'Import presets in Library › Presets to give this chat another.';
+
+  @override
+  String get tavernSectionShelf => 'Shelf';
+
+  @override
+  String get tavernSectionChats => 'Chats';
+
+  @override
+  String get tavernSectionLibrary => 'Library';
+
+  @override
+  String get tavernSectionMe => 'Me';
+
+  @override
+  String get tavernNoChats => 'No chats yet';
+
+  @override
+  String get tavernNoChatsMessage => 'Pick a character from the shelf to start your first story.';
+
+  @override
+  String get tavernSettingsGeneration => 'Generation';
+
+  @override
+  String get tavernMaxContext => 'Context limit';
+
+  @override
+  String get tavernMaxReply => 'Reply limit';
+
+  @override
+  String get tavernTemperature => 'Temperature';
+
+  @override
+  String get tavernGenerationNote =>
+      'Longer context remembers more but costs more per turn (in tokens). Edits the default preset; chats with their own keep theirs.';
+
+  @override
+  String get tavernLayout => 'Layout';
+
+  @override
+  String get tavernLayoutBubble => 'Bubbles';
+
+  @override
+  String get tavernLayoutNovel => 'Novel';
+
+  @override
+  String get tavernYou => 'You';
+
+  @override
+  String get tavernSearchHint => 'Search characters, creators, tags';
+
+  @override
+  String get tavernAllTags => 'All';
+
+  @override
+  String get tavernNoMatch => 'No matching characters';
+
+  @override
+  String get tavernLayoutVisualNovel => 'Visual novel';
+
+  @override
+  String get tavernCharacterDetails => 'Character details';
+
+  @override
+  String get tavernChatLayout => 'Layout for this chat';
+
+  @override
+  String get tavernFollowSettings => 'Follow tavern settings';
+
+  @override
+  String get tavernLog => 'Backlog';
+
+  @override
+  String get tavernEditCharacter => 'Edit character';
+
+  @override
+  String get tavernNameNeeded => 'A name is needed';
+
+  @override
+  String get tavernFieldsBasics => 'Basics';
+
+  @override
+  String get tavernFieldNickname => 'Nickname';
+
+  @override
+  String get tavernFieldNicknameHelp => 'If set, chats call the character this';
+
+  @override
+  String get tavernFieldTags => 'Tags';
+
+  @override
+  String get tavernFieldTagsHelp => 'Separate with commas';
+
+  @override
+  String get tavernFieldCreator => 'Creator';
+
+  @override
+  String get tavernFieldVersion => 'Version';
+
+  @override
+  String get tavernFieldDescription => 'Description';
+
+  @override
+  String get tavernFieldPersonality => 'Personality';
+
+  @override
+  String get tavernFieldScenario => 'Scenario';
+
+  @override
+  String tavernGreetingNumber(int n) {
+    return 'Greeting $n';
+  }
+
+  @override
+  String get tavernFieldGreetingsNote => 'A new chat can start from any of these.';
+
+  @override
+  String get tavernAddGreeting => 'Add a greeting';
+
+  @override
+  String get tavernMoreFields => 'More fields';
+
+  @override
+  String get tavernMoreFieldsSubtitle => 'Example dialogue, system prompt, post-history instructions';
+
+  @override
+  String get tavernFieldExamples => 'Example dialogue';
+
+  @override
+  String get tavernFieldExamplesHelp => 'Start each example with a <START> line';
+
+  @override
+  String get tavernFieldPrompts => 'Prompts';
+
+  @override
+  String get tavernFieldPromptsNote =>
+      'When set, these replace the matching part of the preset; leave empty to use the preset\'s.';
+
+  @override
+  String get tavernFieldSystemPrompt => 'System prompt';
+
+  @override
+  String get tavernFieldPostHistory => 'Post-history instructions';
+
+  @override
+  String get tavernFieldNotesNote => 'For people reading the card; not sent to the model.';
+
+  @override
+  String tavernEditKeeps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count extra items (lorebook, extensions…) can’t be edited here—kept intact on save; existing chats stay unchanged.',
+      one: '1 extra item (lorebook, extensions…) can’t be edited here—kept intact on save; existing chats stay unchanged.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tavernEditKeepsChats => 'Saving doesn\'t change existing chats.';
+
+  @override
+  String get tavernPersonas => 'Personas';
+
+  @override
+  String get tavernPersona => 'Persona';
+
+  @override
+  String get tavernPersonaNew => 'New persona';
+
+  @override
+  String get tavernPersonasEmpty => 'No personas yet';
+
+  @override
+  String get tavernPersonasEmptyMessage => 'A persona is who you play—add a name and short bio so characters know you.';
+
+  @override
+  String get tavernPersonasNote => 'Long-press to make one the default or delete it.';
+
+  @override
+  String get tavernPersonaUnsetDefault => 'Stop using as default';
+
+  @override
+  String get tavernPersonaSetDefault => 'Use as default';
+
+  @override
+  String tavernPersonaDeleteTitle(String name) {
+    return 'Delete “$name”?';
+  }
+
+  @override
+  String get tavernPersonaDeleteMessage =>
+      'Chats that use it switch to the default persona; what\'s already written stays.';
+
+  @override
+  String get tavernPersonaEdit => 'Edit persona';
+
+  @override
+  String get tavernPersonaPickAvatar => 'Change picture';
+
+  @override
+  String get tavernPersonaRemoveAvatar => 'Remove picture';
+
+  @override
+  String get tavernPersonaAvatarFailed => 'Couldn\'t use that picture';
+
+  @override
+  String get tavernPersonaNameHint => 'What characters call you';
+
+  @override
+  String get tavernPersonaDescriptionHelp => 'Who you are, what you\'re like, how you know the character';
+
+  @override
+  String get tavernPersonaDescriptionHint => 'e.g. The town\'s new doctor: quiet, always carrying an old leather case.';
+
+  @override
+  String get tavernPersonaDefaultSubtitle => 'Chats without their own persona use it';
+
+  @override
+  String get tavernPersonaDelete => 'Delete persona';
+
+  @override
+  String get tavernPersonaNone => 'No persona';
+
+  @override
+  String tavernPersonaAs(String name) {
+    return 'As $name';
+  }
+
+  @override
+  String get tavernPersonaForChat => 'In this chat you are';
+
+  @override
+  String get tavernPersonaFollowDefault => 'Use the default';
+
+  @override
+  String get tavernPersonasManage => 'Manage personas';
+
+  @override
+  String get tavernSettingsYou => 'You';
+
+  @override
+  String get tavernDefaultPersona => 'Default persona';
+
+  @override
+  String get tavernPersonaNotSet => 'Not set';
+
+  @override
+  String get tavernLibraryNone => 'None';
+
+  @override
+  String get tavernFieldName => 'Name';
+
+  @override
+  String get tavernOpenFailed => 'The tavern couldn\'t open';
+
+  @override
+  String get tavernOpenFailedMessage => 'Couldn’t open tavern data. Retry, or restart the app if it persists.';
+
+  @override
+  String get tavernExportPng => 'Export card (PNG)';
+
+  @override
+  String get tavernExportPngSubtitle => 'SillyTavern and other taverns can import it';
+
+  @override
+  String get tavernExportJson => 'Export as JSON';
+
+  @override
+  String get tavernExportFailed => 'Couldn\'t export this card';
+
+  @override
+  String get tavernInspectTitle => 'What this turn sent';
+
+  @override
+  String get tavernInspectMenu => 'See what was sent';
+
+  @override
+  String get tavernInspectLatest => 'What the last turn sent';
+
+  @override
+  String get tavernInspectNone => 'Nothing recorded';
+
+  @override
+  String get tavernInspectNoneMessage =>
+      'Greetings, messages from before the engine and sample replies have no record.';
+
+  @override
+  String get tavernInspectSummary => 'Summary';
+
+  @override
+  String get tavernInspectKind => 'Type';
+
+  @override
+  String get tavernTurnSend => 'Send';
+
+  @override
+  String get tavernTurnImpersonate => 'Write for me';
+
+  @override
+  String get tavernInspectStatus => 'Result';
+
+  @override
+  String get tavernInspectPreparing => 'Preparing';
+
+  @override
+  String get tavernInspectReady => 'Sent';
+
+  @override
+  String get tavernInspectCompleted => 'Done';
+
+  @override
+  String get tavernInspectFailed => 'Failed';
+
+  @override
+  String get tavernInspectPrompt => 'Prompt';
+
+  @override
+  String tavernTokens(int count) {
+    return '$count tokens';
+  }
+
+  @override
+  String tavernTokensAbout(int count) {
+    return 'about $count tokens';
+  }
+
+  @override
+  String get tavernInspectBudget => 'Context budget left';
+
+  @override
+  String get tavernInspectUsage => 'Usage the model reported';
+
+  @override
+  String get tavernInspectNoUsage => 'Not reported';
+
+  @override
+  String tavernInspectUsageValue(int prompt, int hit, int completion) {
+    return 'In $prompt (cached $hit) · out $completion';
+  }
+
+  @override
+  String get tavernInspectCost => 'Estimated cost';
+
+  @override
+  String get tavernInspectCostPeak => 'At DeepSeek\'s list prices, peak hours';
+
+  @override
+  String get tavernInspectCostOffPeak => 'At DeepSeek\'s list prices, off-peak (half price)';
+
+  @override
+  String tavernInspectSegments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count parts sent', one: '1 part sent');
+    return '$_temp0';
+  }
+
+  @override
+  String get tavernInspectSegmentsNote => 'In the order sent. Tap for the full text; long-press to copy.';
+
+  @override
+  String tavernInspectWorld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lorebook entries matched',
+      one: '1 lorebook entry matched',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tavernInspectWorldKey(String key) {
+    return 'key “$key”';
+  }
+
+  @override
+  String tavernInspectExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parts left out',
+      one: '1 part left out',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tavernExcludeDisabled => 'Turned off';
+
+  @override
+  String get tavernExcludeTrigger => 'Not for this kind of turn';
+
+  @override
+  String get tavernExcludeHidden => 'Hidden from the model';
+
+  @override
+  String get tavernExcludeSystem => 'System message';
+
+  @override
+  String get tavernExcludeHistoryBudget => 'Over the context budget';
+
+  @override
+  String get tavernExcludeExampleBudget => 'Examples over budget';
+
+  @override
+  String get tavernRoleSystem => 'System';
+
+  @override
+  String get tavernRoleUser => 'You';
+
+  @override
+  String get tavernRoleCharacter => 'Character';
+
+  @override
+  String get tavernSourcePreset => 'Preset';
+
+  @override
+  String get tavernSourceCard => 'Card';
+
+  @override
+  String get tavernSourceWorld => 'Lorebook';
+
+  @override
+  String get tavernSourcePersona => 'Persona';
+
+  @override
+  String get tavernSourceHistory => 'Chat';
+
+  @override
+  String get tavernSourceControl => 'Control';
+
+  @override
+  String get tavernWriteForMe => 'Write it for me';
+
+  @override
+  String get tavernHide => 'Hide from the model';
+
+  @override
+  String get tavernUnhide => 'Show to the model';
+
+  @override
+  String get tavernHiddenFromModel => 'The model can\'t see this';
+
+  @override
+  String get tavernTrySample => 'Try the sample card';
+
+  @override
+  String get tavernImportChats => 'Import chats';
+
+  @override
+  String get tavernImportChatsSubtitle => 'SillyTavern .jsonl files, one or several';
+
+  @override
+  String get tavernOnlyJsonl => 'Only .jsonl chat files can be imported';
+
+  @override
+  String tavernImportChatsFailed(String detail) {
+    return 'Couldn\'t import: $detail';
+  }
+
+  @override
+  String tavernImportedChats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Imported $count chats',
+      one: 'Imported 1 chat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tavernImportNoticesTitle => 'Notes from the import';
+
+  @override
+  String get tavernExportChat => 'Export chat';
+
+  @override
+  String get tavernExportChatFailed => 'Couldn\'t export this chat';
+
+  @override
+  String get tavernLorebook => 'Lorebook';
+
+  @override
+  String get tavernLorebookSubtitle => 'The card\'s own entries';
+
+  @override
+  String tavernLorebookEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count entries', one: '1 entry');
+    return '$_temp0';
+  }
+
+  @override
+  String get tavernLorebookNote =>
+      'When a key comes up in the chat, its entry goes into the prompt; \'Always\' entries go in every time.';
+
+  @override
+  String tavernLorebookKeys(String keys) {
+    return 'Keys: $keys';
+  }
+
+  @override
+  String get tavernLorebookConstant => 'Always';
+
+  @override
+  String get tavernLorebookOff => 'Off';
+
+  @override
+  String get tavernLorebookEmpty => 'This card has no lorebook';
+
+  @override
+  String get tavernImportFromFile => 'From a file';
+
+  @override
+  String get tavernImportFromFileSubtitle => 'Cards, presets, lorebooks and more, recognized for you';
+
+  @override
+  String get tavernImportFromLink => 'From a link';
+
+  @override
+  String get tavernImportFromLinkSubtitle => 'Chub, RisuRealm, or a link to the card file';
+
+  @override
+  String get tavernLinkInvalid => 'That isn\'t a web address';
+
+  @override
+  String get tavernLinkFailed => 'Couldn\'t download it; check the connection or the link';
+
+  @override
+  String tavernLinkStatus(int status) {
+    return 'Couldn\'t download it (HTTP $status)';
+  }
+
+  @override
+  String get tavernLinkIsPage =>
+      'That’s a web page, not a card file. Chub and RisuRealm pages work directly; elsewhere, paste the .png or .json download link.';
+
+  @override
+  String get tavernLinkSiteMissing => 'The site has no such character; it may be deleted or private';
+
+  @override
+  String get tavernQuickReplies => 'Quick replies';
+
+  @override
+  String get tavernQuickRepliesEmpty => 'No quick replies yet';
+
+  @override
+  String get tavernQuickRepliesNote => 'Shown above the input: tap to send, long-press to edit before sending.';
+
+  @override
+  String get tavernQuickReplyAdd => 'Add one';
+
+  @override
+  String get tavernQuickReplyHint => 'e.g. *looks around for anyone else*';
+
+  @override
+  String tavernQuickReplyCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count lines', one: '1 line');
+    return '$_temp0';
+  }
+
+  @override
+  String get tavernEditMessage => 'Edit message';
+
+  @override
+  String get tavernBackground => 'Background picture';
+
+  @override
+  String get tavernBackgroundNone => 'None';
+
+  @override
+  String get tavernBackgroundChange => 'Change';
+
+  @override
+  String get tavernBackgroundRemove => 'Remove the picture';
+
+  @override
+  String get tavernDice => 'Roll dice';
+
+  @override
+  String get tavernDiceCount => 'Dice';
+
+  @override
+  String get tavernDiceModifier => 'Modifier';
+
+  @override
+  String get tavernDiceFewer => 'One die fewer';
+
+  @override
+  String get tavernDiceMore => 'One more die';
+
+  @override
+  String get tavernDiceModifierDown => 'Modifier −1';
+
+  @override
+  String get tavernDiceModifierUp => 'Modifier +1';
+
+  @override
+  String get tavernDiceRoll => 'Roll';
+
+  @override
+  String get tavernDiceAgain => 'Roll again';
+
+  @override
+  String get tavernDiceUse => 'Put it in the box';
+
+  @override
+  String tavernDiceLine(String notation, int total, String working) {
+    return '🎲 $notation rolled $total$working';
+  }
+
+  @override
+  String tavernDiceWorking(String working) {
+    return ' ($working)';
+  }
+
+  @override
+  String get tavernStorybook => 'Storybook';
+
+  @override
+  String get tavernStorybookMenu => 'Export as a storybook';
+
+  @override
+  String get tavernStorybookTitle => 'Title';
+
+  @override
+  String tavernStorybookDefaultTitle(String name) {
+    return 'A story with $name';
+  }
+
+  @override
+  String tavernStorybookByline(String character, String you) {
+    return '$character and $you';
+  }
+
+  @override
+  String get tavernStorybookWhole => 'The whole story';
+
+  @override
+  String tavernStorybookWholeNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count lines', one: '1 line');
+    return '$_temp0; hidden messages are left out.';
+  }
+
+  @override
+  String get tavernStorybookEpub => 'E-book (EPUB)';
+
+  @override
+  String get tavernStorybookText => 'Plain text (TXT)';
+
+  @override
+  String get tavernStorybookImage => 'Long image';
+
+  @override
+  String get tavernStorybookLatest => 'The latest';
+
+  @override
+  String tavernStorybookLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count lines', one: '1 line');
+    return '$_temp0';
+  }
+
+  @override
+  String get tavernStorybookSave => 'Save to photos';
+
+  @override
+  String get tavernStorybookShare => 'Share the image';
+
+  @override
+  String tavernStorybookEarlier(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count earlier lines are',
+      one: '1 earlier line is',
+    );
+    return '$_temp0 left out of the image; export the e-book for all of it.';
+  }
+
+  @override
+  String tavernStorybookEarlierShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count lines', one: '1 line');
+    return '… $_temp0 before this …';
+  }
+
+  @override
+  String get tavernStorybookMadeWith => 'Written in the DSH Go tavern';
+
+  @override
+  String get tavernStorybookContents => 'Contents';
+
+  @override
+  String tavernStorybookChapter(int n) {
+    return 'Chapter $n';
+  }
+
+  @override
+  String get tavernStorybookSaved => 'Saved to photos';
+
+  @override
+  String get tavernStorybookFailed => 'Couldn’t export it; try again';
+
+  @override
+  String get tavernLive2d => 'Live2D model';
+
+  @override
+  String get tavernLive2dSubtitle => 'Stands in for the card picture in the visual novel layout';
+
+  @override
+  String get tavernLive2dNone => 'None';
+
+  @override
+  String get tavernLive2dSet => 'Imported';
+
+  @override
+  String get tavernLive2dImported => 'Imported. Switch the chat to the visual novel layout to see her.';
+
+  @override
+  String get tavernLive2dReplace => 'Replace it';
+
+  @override
+  String get tavernLive2dRemove => 'Remove the model';
+
+  @override
+  String get tavernLive2dNoRuntime =>
+      'No Live2D runtime yet—set up a character in Companion or import a full pack first.';
+
+  @override
+  String get tavernTextSize => 'Text size';
+
+  @override
+  String get tavernTextSmall => 'S';
+
+  @override
+  String get tavernTextMedium => 'M';
+
+  @override
+  String get tavernTextLarge => 'L';
+
+  @override
+  String get tavernTextHuge => 'XL';
+
+  @override
+  String get tavernLineHeight => 'Line spacing';
+
+  @override
+  String get tavernLineTight => 'Tight';
+
+  @override
+  String get tavernLineNormal => 'Normal';
+
+  @override
+  String get tavernLineLoose => 'Loose';
+
+  @override
+  String get tavernReadingSample =>
+      '*She pushes a clay cup across to you; the firelight jumps in her eyes.*\n\n\"Still on the road this late? The snow won\'t stop tonight. If you\'re travelling, wait for daylight.\"';
+
+  @override
+  String get tavernPalette => 'Colours';
+
+  @override
+  String get tavernPalettePlain => 'Plain';
+
+  @override
+  String get tavernPaletteEmber => 'Warm';
+
+  @override
+  String get tavernPaletteOcean => 'Cool';
+
+  @override
+  String get tavernPaletteRose => 'Rose';
+
+  @override
+  String get tavernTextSpeed => 'Text speed';
+
+  @override
+  String get tavernTextSlow => 'Slow';
+
+  @override
+  String get tavernTextNormal => 'Medium';
+
+  @override
+  String get tavernTextFast => 'Fast';
+
+  @override
+  String get tavernTextInstant => 'Instant';
+
+  @override
+  String get tavernVnAuto => 'Auto';
+
+  @override
+  String get tavernVnSkip => 'Skip';
+
+  @override
+  String get tavernStage => 'Stage';
+
+  @override
+  String get tavernStageSession => 'This chat';
+
+  @override
+  String get tavernSessionUsing => 'In use';
+
+  @override
+  String get tavernSessionLook => 'Look';
+
+  @override
+  String get tavernSessionMore => 'More';
+
+  @override
+  String get tavernAudio => 'Music and sound';
+
+  @override
+  String get tavernAudioBgm => 'Music';
+
+  @override
+  String get tavernAudioAmbient => 'Sound effects';
+
+  @override
+  String get tavernAudioNothing => 'Not playing';
+
+  @override
+  String get tavernAudioPlay => 'Play';
+
+  @override
+  String get tavernAudioPause => 'Pause';
+
+  @override
+  String get tavernAudioMode => 'Play mode';
+
+  @override
+  String get tavernAudioModeOne => 'One';
+
+  @override
+  String get tavernAudioModeAll => 'All';
+
+  @override
+  String get tavernAudioModeShuffle => 'Shuffle';
+
+  @override
+  String get tavernAudioModeOnce => 'Once';
+
+  @override
+  String get tavernAudioVolume => 'Volume';
+
+  @override
+  String get tavernAudioAllow => 'Let the card play';
+
+  @override
+  String get tavernAudioAdd => 'Add background music';
+
+  @override
+  String get tavernAudioAddTitle => 'Link to the music';
+
+  @override
+  String get tavernAudioAddNote => 'Paste a direct audio URL (mp3, ogg…) to add it to this chat’s BGM list.';
+
+  @override
+  String get tavernAudioAddConfirm => 'Add';
+
+  @override
+  String get tavernAudioAddInvalid => 'Starts with http:// or https://';
+
+  @override
+  String get tavernStageState => 'State';
+
+  @override
+  String get tavernStageDirector => 'Director';
+
+  @override
+  String get tavernStageTurn => 'This turn';
+
+  @override
+  String get tavernStageStateEmpty => 'This card keeps no state yet';
+
+  @override
+  String get tavernStageStateNote => 'When a card defines its state, relations, numbers and belongings show here.';
+
+  @override
+  String get tavernStageDirectorEmpty => 'No director yet';
+
+  @override
+  String get tavernStageDirectorNote =>
+      'The director reads the story, leaves the next turn a hint and offers three suggestions over the box.';
+
+  @override
+  String get tavernStageTurnNone => 'No turn to look at yet';
+
+  @override
+  String get tavernStageTokensIn => 'Prompt';
+
+  @override
+  String get tavernStageCache => 'Cache hit';
+
+  @override
+  String get tavernStageTokensOut => 'Reply';
+
+  @override
+  String get tavernStageWorld => 'Lorebook entries this turn';
+
+  @override
+  String get tavernStageWorldNone => 'No entry came up this turn';
+
+  @override
+  String get tavernStageInspect => 'See the whole inspection';
+
+  @override
+  String get tavernLorebookNone => 'None';
+
+  @override
+  String get tavernLorebooksBound => 'Bound lorebooks';
+
+  @override
+  String get tavernLorebooksBoundCharacter => 'Used in every chat with this character';
+
+  @override
+  String get tavernLorebooksBoundPersona => 'Used in every chat where you\'re this persona';
+
+  @override
+  String get tavernLorebookForChat => 'Lorebooks for this chat';
+
+  @override
+  String tavernLorebookForCharacter(String name) {
+    return 'Lorebooks for $name';
+  }
+
+  @override
+  String tavernLorebookForPersona(String name) {
+    return 'Lorebooks as $name';
+  }
+
+  @override
+  String get tavernLorebookChatNote => 'This chat only. Global ones are on in every chat.';
+
+  @override
+  String get tavernLorebookCharacterNote =>
+      'Every chat with this character uses these, along with the card\'s own lorebook.';
+
+  @override
+  String get tavernLorebookPersonaNote => 'Every chat where you\'re this persona uses these.';
+
+  @override
+  String get tavernLorebookPickEmpty => 'No lorebooks in the library yet';
+
+  @override
+  String get tavernLorebookOpenLibrary => 'Import one in the library';
+
+  @override
+  String get tavernLorebookMissing => 'A deleted lorebook';
+
+  @override
+  String get tavernLorebookMissingSubtitle => 'Still bound and skipped when replying; turn off to unbind';
+
+  @override
+  String get tavernPresetOrder => 'Reorder';
+
+  @override
+  String get tavernPresetOrderNote =>
+      'Drag handles on the right to reorder. Prompts send top to bottom; disabled items stay in place.';
+
+  @override
+  String get tavernPresetPromptOff => 'Off';
+
+  @override
+  String get tavernPrefill => 'Prefill';
+
+  @override
+  String get tavernPrefillOn => 'Start the reply with this';
+
+  @override
+  String get tavernPrefillOnSubtitle => 'The model writes on from it';
+
+  @override
+  String get tavernPrefillText => 'Opening text';
+
+  @override
+  String get tavernPrefillTextEmpty => 'Not written yet';
+
+  @override
+  String get tavernPrefillTarget => 'Goes in';
+
+  @override
+  String get tavernPrefillContent => 'Reply';
+
+  @override
+  String get tavernPrefillReasoning => 'Thinking';
+
+  @override
+  String get tavernPrefillNote =>
+      '“Thinking” applies only with thinking on (otherwise goes to reply). Skipped when continuing.';
+
+  @override
+  String get tavernPresetPromptEmpty => 'Empty';
+
+  @override
+  String tavernThinkingSeconds(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String tavernDeletedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Deleted $count messages',
+      one: 'Deleted 1 message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tavernDeleteFromUndoable =>
+      'From this one to the latest, with their alternatives and branches. You can undo for a few seconds after.';
+
+  @override
+  String get tavernUndoFailed => 'Couldn\'t undo';
+
+  @override
+  String get tavernShowUsage => 'Show usage and cost under each reply';
+
+  @override
+  String get tavernShowUsageSubtitle => 'Shows input/output tokens, plus peak/off-peak cost estimates for DeepSeek';
+
+  @override
+  String tavernUsageLine(int input, int output) {
+    final intl.NumberFormat inputNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String inputString = inputNumberFormat.format(input);
+    final intl.NumberFormat outputNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String outputString = outputNumberFormat.format(output);
+
+    return 'In $inputString · out $outputString';
+  }
+
+  @override
+  String tavernUsageLineCached(int input, int cached, int output) {
+    final intl.NumberFormat inputNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String inputString = inputNumberFormat.format(input);
+    final intl.NumberFormat cachedNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String cachedString = cachedNumberFormat.format(cached);
+    final intl.NumberFormat outputNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String outputString = outputNumberFormat.format(output);
+
+    return 'In $inputString ($cachedString cached) · out $outputString';
+  }
+
+  @override
+  String tavernUsageCost(String usd) {
+    return 'about $usd';
+  }
+
+  @override
+  String tavernUsageCostUnder(String usd) {
+    return 'under $usd';
+  }
+
+  @override
+  String get tavernCostAlert => 'Per-turn cost reminder';
+
+  @override
+  String get tavernCostAlertSubtitle =>
+      'Warns above the input when a DeepSeek turn’s estimated cost exceeds this (other models aren’t estimated)';
+
+  @override
+  String get tavernCostAlertOff => 'Off';
+
+  @override
+  String tavernCostAlertNotice(String cost, String line) {
+    return 'This turn cost $cost, over your reminder line of $line';
+  }
+
+  @override
+  String get tavernSearchChat => 'Search this chat';
+
+  @override
+  String get tavernSearchChatHint => 'A line, a word';
+
+  @override
+  String get tavernSearchChatIdle =>
+      'Searches all branches and hidden messages (excluding thinking). Tap any hit to read.';
+
+  @override
+  String tavernSearchChatNone(String query) {
+    return 'Nothing found for “$query”';
+  }
+
+  @override
+  String tavernSearchChatFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count found, newest first',
+      one: '1 found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tavernDeleteOne => 'Delete just this one';
+
+  @override
+  String get tavernDeleteOneTitle => 'Delete just this message?';
+
+  @override
+  String get tavernDeleteOneMessage =>
+      'The messages after it stay, joined to the one before it. This can\'t be undone.';
+
+  @override
+  String get tavernLorebookAdd => 'Add an entry';
+
+  @override
+  String get tavernLorebookStart => 'No lorebook yet. Add an entry to inject lore whenever its keywords come up.';
+
+  @override
+  String get tavernLorebookEntryNew => 'New entry';
+
+  @override
+  String get tavernLorebookEntryEdit => 'Edit entry';
+
+  @override
+  String get tavernLorebookFieldName => 'Entry name';
+
+  @override
+  String get tavernLorebookFieldNameHelp => 'Only for you, to find it by; not sent to the model.';
+
+  @override
+  String get tavernLorebookFieldKeys => 'Keys';
+
+  @override
+  String get tavernLorebookFieldKeysHelp =>
+      'When a chat mentions any of these, the text goes into the prompt. Separate with commas.';
+
+  @override
+  String get tavernLorebookFieldSecondary => 'Secondary keys';
+
+  @override
+  String get tavernLorebookFieldSecondaryHelp => 'If filled, the entry is also checked against them as set below.';
+
+  @override
+  String get tavernLorebookFieldContent => 'Text';
+
+  @override
+  String get tavernLorebookFieldConstantSubtitle => 'Always included, keys or not';
+
+  @override
+  String get tavernLorebookFieldEnabled => 'On';
+
+  @override
+  String get tavernLorebookFieldPosition => 'Goes';
+
+  @override
+  String get tavernLorebookBeforeChar => 'Before the character';
+
+  @override
+  String get tavernLorebookAfterChar => 'After the character';
+
+  @override
+  String get tavernLorebookFieldOrder => 'Order';
+
+  @override
+  String get tavernLorebookFieldOrderHelp => 'Higher numbers come first, and go in first.';
+
+  @override
+  String get tavernLorebookEntryDelete => 'Delete this entry';
+
+  @override
+  String tavernLorebookEntryDeleteTitle(String name) {
+    return 'Delete the entry “$name”?';
+  }
+
+  @override
+  String get tavernLorebookEntryDeleteMessage => 'It goes from the card for good.';
+
+  @override
+  String get tavernNarrator => 'Narrator';
+
+  @override
+  String get tavernSendOptions => 'Other ways to send';
+
+  @override
+  String get tavernSendOnly => 'Send without a reply';
+
+  @override
+  String get tavernNarrate => 'Send as narration';
+
+  @override
+  String get tavernSendFailed => 'Couldn\'t send';
+
+  @override
+  String get tavernStateVariables => 'Variables';
+
+  @override
+  String get tavernStateVariablesNote =>
+      'Variables saved by macros like {{setvar}}, as of the current message. Tap one to see or change it.';
+
+  @override
+  String get tavernData => 'Data';
+
+  @override
+  String get tavernBackup => 'Back up the whole tavern';
+
+  @override
+  String get tavernBackupSubtitle => 'Cards, chats, presets, lorebooks, personas and settings, in one zip';
+
+  @override
+  String get tavernBackingUp => 'Backing up…';
+
+  @override
+  String tavernBackedUp(int count, String size) {
+    return 'Backed up: $count files, $size';
+  }
+
+  @override
+  String tavernBackupFailed(String error) {
+    return 'Couldn\'t back up: $error';
+  }
+
+  @override
+  String get tavernRestore => 'Restore from a backup';
+
+  @override
+  String get tavernRestoreSubtitle => 'Replace this tavern with a backup';
+
+  @override
+  String get tavernRestoreTitle => 'Replace this tavern with this backup?';
+
+  @override
+  String get tavernRestoreMessage =>
+      'Replaces all current cards, chats, presets, and settings (back up first if needed). A bad backup leaves current data untouched.';
+
+  @override
+  String get tavernRestoreAction => 'Restore';
+
+  @override
+  String get tavernRestoring => 'Restoring…';
+
+  @override
+  String tavernRestored(int count) {
+    return 'Restored: $count files';
+  }
+
+  @override
+  String tavernRestoreFailed(String error) {
+    return 'Couldn\'t restore; nothing here changed: $error';
+  }
+
+  @override
+  String get tavernLoreTest => 'Try it';
+
+  @override
+  String get tavernLoreTestTitle => 'Try the lorebook';
+
+  @override
+  String get tavernLoreTestInput => 'Say something';
+
+  @override
+  String get tavernLoreTestHint => 'A line you\'d expect to bring an entry in';
+
+  @override
+  String get tavernLoreTestNote =>
+      'Tests this line plus always-on entries only (ignores history, sticky, and cooldown). No model call.';
+
+  @override
+  String tavernLoreTestHits(int count) {
+    return 'Goes into the prompt ($count)';
+  }
+
+  @override
+  String get tavernLoreTestNone => 'This line brings in no entry.';
+
+  @override
+  String get tavernLoreTestOverflow => 'Over the lorebook budget; the later entries were left out.';
+
+  @override
+  String tavernLoreTestFailed(String error) {
+    return 'Couldn\'t try it: $error';
+  }
+
+  @override
+  String tavernLoreReasonKeys(String keys) {
+    return 'Keyword $keys';
+  }
+
+  @override
+  String get tavernLoreReasonSticky => 'Sticky, still on';
+
+  @override
+  String get tavernLoreReasonDecorator => 'Decorator';
+
+  @override
+  String tavernLoreAtDepth(int depth) {
+    return 'At depth $depth';
+  }
+
+  @override
+  String get tavernLoreNearNote => 'By the author\'s note';
+
+  @override
+  String get tavernLoreNearExamples => 'By the example dialogue';
+
+  @override
+  String get tavernLoreOutlet => 'Outlet';
+
+  @override
+  String tavernLoreOrder(String order) {
+    return 'Order $order';
+  }
+
+  @override
+  String get tavernBranches => 'Branches';
+
+  @override
+  String get tavernBranchesNote =>
+      'Each row is a branch; indented rows fork from the end of the row above. Tap to switch or rename; inactive branches can be deleted.';
+
+  @override
+  String get tavernBranchesEmpty => 'No messages in this chat yet.';
+
+  @override
+  String tavernBranchCount(int count) {
+    return '$count messages';
+  }
+
+  @override
+  String tavernBranchUntil(String text) {
+    return 'to “$text”';
+  }
+
+  @override
+  String get tavernBranchCurrent => 'Current';
+
+  @override
+  String get tavernBranchSwitch => 'Switch to this branch';
+
+  @override
+  String get tavernBranchSwitchSubtitle => 'Carries on where it last left off';
+
+  @override
+  String get tavernBranchName => 'Name this branch';
+
+  @override
+  String get tavernBranchRename => 'Rename';
+
+  @override
+  String get tavernBranchNameHint => 'e.g. The cellar route';
+
+  @override
+  String get tavernBranchNameCaption => 'Only for you, to find it again; leave empty to remove it.';
+
+  @override
+  String get tavernBranchSwitched => 'Switched to this branch';
+
+  @override
+  String tavernBranchFailed(String error) {
+    return 'Couldn\'t do that: $error';
+  }
+
+  @override
+  String get tavernCardTheme => 'Use the card\'s own look';
+
+  @override
+  String get tavernCardThemeSubtitle =>
+      'The accent, name colours, layout and background a card sets; off, this page decides';
+
+  @override
+  String get tavernShelfSort => 'Sort';
+
+  @override
+  String get tavernShelfOrderRecent => 'Recently played';
+
+  @override
+  String get tavernShelfOrderName => 'Name';
+
+  @override
+  String get tavernShelfOrderImported => 'Recently imported';
+
+  @override
+  String get tavernFavorite => 'Favorite';
+
+  @override
+  String get tavernUnfavorite => 'Remove from favorites';
+
+  @override
+  String get tavernFavorited => 'Favorite';
+
+  @override
+  String get tavernChatSearchHint => 'Search chats: who, title, last line';
+
+  @override
+  String get tavernNoChatMatch => 'No matching chats';
+
+  @override
+  String get tavernCharacterTabChats => 'Chats';
+
+  @override
+  String get tavernCharacterTabCard => 'Card';
+
+  @override
+  String get tavernCharacterTabSetup => 'Setup';
+
+  @override
+  String get tavernCharacterNoDefinition => 'This card has no definition or notes.';
+
+  @override
+  String get tavernNovelIndent => 'Indent paragraphs in 小说';
+
+  @override
+  String get tavernNovelIndentSubtitle => 'Each paragraph opens two characters in, as in a book';
+
+  @override
+  String get tavernShelfSelect => 'Select';
+
+  @override
+  String tavernShelfPicked(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get tavernShelfExport => 'Export the selected cards';
+
+  @override
+  String tavernDeleteCharactersTitle(int count) {
+    return 'Delete these $count characters?';
+  }
+
+  @override
+  String get tavernQuickRepliesAll => 'All';
+
+  @override
+  String get tavernQuickRepliesManage => 'Manage quick replies';
+
+  @override
+  String tavernSpeakNext(String name) {
+    return 'Let $name go on';
+  }
+
+  @override
+  String get tavernSettingsConnection => 'Model & connection';
+
+  @override
+  String get tavernDefaultPreset => 'Default preset';
+
+  @override
+  String get tavernDefaultPresetPick => 'The preset new chats use';
+
+  @override
+  String tavernGenerationInPreset(String name) {
+    return 'Change $name\'s settings';
+  }
+
+  @override
+  String tavernGenerationPresetNote(String name) {
+    return 'New chats use “$name”—edit context, reply length, and temperature there. Chats with their own preset keep theirs.';
+  }
+
+  @override
+  String get tavernStorage => 'Storage';
+
+  @override
+  String get tavernStorageCounting => 'Counting…';
+
+  @override
+  String get tavernStorageCharacters => 'Character cards';
+
+  @override
+  String get tavernStorageChats => 'Chats, presets and personas';
+
+  @override
+  String get tavernStorageLive2d => 'Live2D figures';
+
+  @override
+  String get tavernStorageOther => 'Backgrounds, lorebooks, regex and settings';
+
+  @override
+  String get tavernStorageNote =>
+      'Stored on this device only—back up the tavern before switching phones or uninstalling.';
+
+  @override
+  String get tavernDefaultPresetEmpty => 'Import presets in Library › Presets to pick another.';
+
+  @override
+  String tavernQuickRepliesAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count quick replies',
+      one: 'Added 1 quick reply',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tavernQuickRepliesAddedSkipped(int count, int skipped) {
+    return 'Added $count quick replies; $skipped were ST slash commands and left out';
+  }
+
+  @override
+  String get tavernImportChatNoName => 'This chat doesn\'t say whose it is; import it from the character\'s page';
+
+  @override
+  String tavernImportChatNoCharacter(String name) {
+    return 'No single “$name” on the shelf; import this chat from the character\'s page';
+  }
+
+  @override
+  String tavernImportedChatsTo(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Imported $count chats to “$name”',
+      one: 'Imported 1 chat to “$name”',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tavernImportUnknown(String name) {
+    return 'Can\'t tell what $name is';
+  }
+
+  @override
+  String tavernImportFileFailed(String name, String reason) {
+    return 'Couldn\'t import $name: $reason';
+  }
+
+  @override
+  String get tavernIslands => 'Web pages in messages';
+
+  @override
+  String get tavernIslandsSubtitle =>
+      'Renders a card’s HTML/CSS (status bars, panels) in an isolated web view; off shows plain text';
+
+  @override
+  String get tavernSettingsSafety => 'Safety';
+
+  @override
+  String get tavernIslandNoScripts => 'No card scripts in those pages';
+
+  @override
+  String get tavernSPresetExternal => 'Presets load their own SPreset';
+
+  @override
+  String get tavernSPresetExternalSubtitle =>
+      'Uses built-in SPreset without external scripts by default; turn on to load the preset’s own';
+
+  @override
+  String get tavernIslandNoScriptsSubtitle =>
+      'The card\'s own JavaScript doesn\'t run; status bars that need it stay still';
+
+  @override
+  String get tavernIslandOffline => 'Keep those pages offline';
+
+  @override
+  String get tavernIslandOfflineSubtitle =>
+      'Only pictures and fonts inside the card; nothing is loaded from the internet';
+
+  @override
+  String get tavernSessionUsage => 'This chat\'s usage';
+
+  @override
+  String tavernSessionUsageNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count replies on this branch',
+      one: '1 reply on this branch',
+    );
+    return '$_temp0, added up; replaced alternatives not counted';
+  }
+
+  @override
+  String get tavernSessionUsageNone => 'The model hasn\'t reported any usage yet';
+
+  @override
+  String tavernSessionUsageCost(String usd) {
+    return '≈ $usd at DeepSeek peak/off-peak rates (estimates run slightly high on all-day off-peak holidays)';
+  }
+
+  @override
+  String tavernStageCost(String usd) {
+    return 'About $usd at DeepSeek\'s list prices';
+  }
+
+  @override
+  String tavernSessionUsageUnpriced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count replies used a model not on the price list and aren\'t in the cost',
+      one: '1 reply used a model not on the price list and isn\'t in the cost',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tavernComposerNoKey => 'Set up a model to begin';
+
+  @override
+  String get tavernWriteOwn => 'Write your own character';
+
+  @override
+  String get tavernWriteOwnSubtitle => 'Start from a blank card';
+
+  @override
+  String get tavernNewCharacterName => 'New character';
+
+  @override
+  String get tavernSearchGoTo => 'Go to it in the chat';
+
+  @override
+  String get tavernBookmarks => 'Bookmarks';
+
+  @override
+  String get tavernBookmarkAdd => 'Bookmark';
+
+  @override
+  String get tavernBookmarkRemove => 'Remove bookmark';
+
+  @override
+  String get tavernBookmarkAdded => 'Bookmarked; find it in Stage › This chat › Bookmarks';
+
+  @override
+  String get tavernBookmarkRemoved => 'Bookmark removed';
+
+  @override
+  String get tavernBookmarksEmpty => 'No bookmarks yet';
+
+  @override
+  String get tavernBookmarksEmptyMessage => 'Long-press a message and choose Bookmark';
+
+  @override
+  String get tavernBookmarkGone => 'That line is gone; its bookmark was removed';
+
+  @override
+  String get tavernUsageStats => 'Usage';
+
+  @override
+  String get tavernUsageStatsSubtitle => 'How many tokens each chat has taken, and about what it cost';
+
+  @override
+  String get tavernUsageAllNote =>
+      'Replies on every chat\'s current line, added up; replaced alternatives aren\'t counted';
+
+  @override
+  String tavernUsageChatReplies(int count, String completion) {
+    return '$count replies · $completion out';
+  }
+
+  @override
+  String get tavernSlashNoReply => 'There\'s no reply to do that to yet';
+
+  @override
+  String get tavernRegexTest => 'Try it';
+
+  @override
+  String get tavernRegexTestFind => 'Find';
+
+  @override
+  String get tavernRegexTestReplace => 'Replace with';
+
+  @override
+  String get tavernRegexTestInput => 'Some text';
+
+  @override
+  String get tavernRegexTestHint => 'Paste a reply to try it on';
+
+  @override
+  String get tavernRegexTestNote => 'Tests this rule locally regardless of scope or toggle. No model call.';
+
+  @override
+  String get tavernRegexTestMacros => 'Macros like {{char}} are not filled in here; they are taken as written.';
+
+  @override
+  String get tavernRegexTestNone => 'No match; the text stays as it is';
+
+  @override
+  String tavernRegexTestResult(int count) {
+    return 'After ($count replaced)';
+  }
+
+  @override
+  String tavernRegexTestFailed(String reason) {
+    return 'Could not try it: $reason';
+  }
+
+  @override
+  String get tavernStateNote =>
+      'As of the current message. Tap one to see or change it; changes go back with this message.';
+
+  @override
+  String get tavernStatePreview => 'Nothing saved yet; these are the starting values.';
+
+  @override
+  String get tavernStateChanged => 'changed';
+
+  @override
+  String get tavernStateHidden => 'Spoiler · tap to see';
+
+  @override
+  String get tavernStateWhole => 'All of it';
+
+  @override
+  String get tavernStateEdit => 'Change';
+
+  @override
+  String get tavernStateEditText => 'The text is kept as written';
+
+  @override
+  String get tavernStateEditJson => 'Write JSON: a number, true / false, \"quoted text\", […], {…}';
+
+  @override
+  String get tavernStateEditBad => 'That is not valid JSON; nothing changed';
+
+  @override
+  String get tavernStateEditSaved => 'Changed';
+
+  @override
+  String get tavernStateEditSame => 'It was already that';
+
+  @override
+  String tavernStateEditRefused(String reason) {
+    return 'Not changed: $reason';
+  }
+
+  @override
+  String get tavernDirectorAuto => 'Director runs on its own';
+
+  @override
+  String get tavernDirectorAutoNote =>
+      'This chat only. Every few turns the model is asked once more, which uses a little more.';
+
+  @override
+  String get tavernDirectorRun => 'Ask the director now';
+
+  @override
+  String get tavernDirectorRunning => 'The director is thinking…';
+
+  @override
+  String get tavernDirectorBeat => 'The next beat';
+
+  @override
+  String get tavernDirectorSuggestions => 'You might…';
+
+  @override
+  String get tavernDirectorSuggestionsNote => 'Tap one to put it in the box';
+
+  @override
+  String get tavernDirectorNotes => 'The director\'s notes';
+
+  @override
+  String get tavernDirectorStale => 'Thought out for an earlier moment; kept to read.';
+
+  @override
+  String tavernDirectorFailed(String reason) {
+    return 'The last try did not work: $reason';
+  }
+
+  @override
+  String tavernDirectorRunFailed(String reason) {
+    return 'Could not do that: $reason';
+  }
+
+  @override
+  String get tavernBranchHere => 'Branch from here';
+
+  @override
+  String get tavernBranchedHere => 'Back to this message; what came after is kept in Branches';
+
+  @override
+  String get tavernBranchHereFailed => 'Could not go back to this message';
+
+  @override
+  String tavernStateItems(int count) {
+    return '$count items';
+  }
+
+  @override
+  String get tavernStateSearch => 'Search the values';
+
+  @override
+  String get tavernStateNoMatch => 'Nothing matches';
+
+  @override
+  String get tavernRuns => 'Background log';
+
+  @override
+  String get tavernRunsNote =>
+      'Logs state edits, director runs, card events, and story steps (newest first, up to 100). Tap for raw details.';
+
+  @override
+  String get tavernRunsEmpty => 'Nothing yet';
+
+  @override
+  String get tavernRunsEmptyMessage => 'Changes to the state and director runs show up here.';
+
+  @override
+  String get tavernRunUser => 'You';
+
+  @override
+  String get tavernRunModel => 'The model';
+
+  @override
+  String get tavernRunRules => 'Card rules';
+
+  @override
+  String get tavernRunStopped => 'Turn cut off';
+
+  @override
+  String get tavernRunDirector => 'Director';
+
+  @override
+  String get tavernRunDirectorFailed => 'Director failed';
+
+  @override
+  String get tavernRunEvent => 'Card event';
+
+  @override
+  String get tavernRunStory => 'Story';
+
+  @override
+  String get tavernRunSecret => 'Secret';
+
+  @override
+  String get tavernRunNotKept => 'Not kept';
+
+  @override
+  String get tavernRunGone => 'Its message is gone';
+
+  @override
+  String tavernRunMore(int count) {
+    return 'and $count more';
+  }
+
+  @override
+  String get tavernInspectCache => 'Cache';
+
+  @override
+  String get tavernInspectCacheKept => 'Same start as the last turn';
+
+  @override
+  String tavernInspectCacheBroken(int index) {
+    return 'Changed from part $index';
+  }
+
+  @override
+  String tavernInspectCacheMiss(int tokens) {
+    return 'Cache miss from here (~$tokens tokens; earlier parts matched). Usually a top lorebook entry changed.';
+  }
+
+  @override
+  String get tavernInspectCacheBreak => 'The cache breaks here';
+
+  @override
+  String get tavernPaletteSt => 'ST';
+
+  @override
+  String tavernStTheme(String name) {
+    return 'ST theme: $name';
+  }
+
+  @override
+  String get tavernStThemeNote =>
+      'With “ST” colors, quotes and *actions* use its palette (auto-adjusted if too faint).';
+
+  @override
+  String get tavernStThemeImport => 'Import an ST theme';
+
+  @override
+  String get tavernStThemeImportNote =>
+      'Takes the quote and italics colours, and its custom CSS, from a theme file exported from SillyTavern.';
+
+  @override
+  String get tavernStThemeCss => 'Use its custom CSS';
+
+  @override
+  String get tavernStThemeCssSubtitle =>
+      'Applies to the whole-page canvas under “ST” colors. Turn off if layout breaks—colors stay.';
+
+  @override
+  String get tavernStThemeRemove => 'Remove';
+
+  @override
+  String tavernStThemeImported(String name) {
+    return 'Now using the colours of the ST theme “$name”';
+  }
+
+  @override
+  String tavernStThemeNoColors(String name) {
+    return '“$name” has no quote or italics colour or custom CSS to use';
+  }
+
+  @override
+  String get tavernPromptContent => 'Content';
+
+  @override
+  String get tavernPromptRole => 'Spoken as';
+
+  @override
+  String get tavernPromptRoleSystem => 'System';
+
+  @override
+  String get tavernPromptRoleUser => 'User';
+
+  @override
+  String get tavernPromptRoleAssistant => 'Assistant';
+
+  @override
+  String get tavernPromptPosition => 'Position';
+
+  @override
+  String get tavernPromptRelative => 'In order';
+
+  @override
+  String get tavernPromptInChat => 'In chat';
+
+  @override
+  String get tavernPromptDepth => 'Depth';
+
+  @override
+  String tavernPromptDepthNote(int depth) {
+    return 'Inserts $depth messages from the end (0 = very end), like ST’s In-Chat.';
+  }
+
+  @override
+  String get tavernPromptRelativeNote => 'Sent where the preset\'s order puts it, as ST\'s Relative does.';
+
+  @override
+  String tavernPromptPlace(int depth) {
+    return 'In chat · depth $depth';
+  }
+
+  @override
+  String get tavernPromptOrder => 'Order at this depth';
+
+  @override
+  String get tavernPromptOrderNote => 'When several sit at one depth, the smaller number comes first (100 by default).';
+
+  @override
+  String get tavernPromptForbid => 'Keep the card from replacing it';
+
+  @override
+  String get tavernPromptForbidMain => 'A card\'s own system prompt won\'t replace this one.';
+
+  @override
+  String get tavernPromptForbidJailbreak => 'A card\'s own post-history instructions won\'t replace this one.';
+
+  @override
+  String get tavernLoreCommon => 'Common';
+
+  @override
+  String get tavernLoreMore => 'More';
+
+  @override
+  String get tavernLorePosAnTop => 'Before author\'s note';
+
+  @override
+  String get tavernLorePosAnBottom => 'After author\'s note';
+
+  @override
+  String get tavernLorePosExampleTop => 'Before examples';
+
+  @override
+  String get tavernLorePosExampleBottom => 'After examples';
+
+  @override
+  String get tavernLorePosOutlet => 'Outlet';
+
+  @override
+  String get tavernLoreLogic => 'How secondary keys count';
+
+  @override
+  String get tavernLoreLogicAndAny => 'Any';
+
+  @override
+  String get tavernLoreLogicAndAll => 'All';
+
+  @override
+  String get tavernLoreLogicNotAny => 'None';
+
+  @override
+  String get tavernLoreLogicNotAll => 'Not all';
+
+  @override
+  String get tavernLoreProbability => 'Chance';
+
+  @override
+  String get tavernLoreCase => 'Case-sensitive';
+
+  @override
+  String get tavernLoreWhole => 'Whole words';
+
+  @override
+  String get tavernLoreDefault => 'Default';
+
+  @override
+  String get tavernLoreYes => 'Yes';
+
+  @override
+  String get tavernLoreNo => 'No';
+
+  @override
+  String get tavernLorePosDepth => 'At depth';
+
+  @override
+  String get tavernLibraryBookOpen => 'Entries';
+
+  @override
+  String get tavernLibraryBookNote =>
+      'Changes are written back to this book; wherever it is bound uses them from the next turn.';
+
+  @override
+  String get tavernBranchDelete => 'Delete this branch';
+
+  @override
+  String get tavernBranchDeleteTitle => 'Delete this branch?';
+
+  @override
+  String tavernBranchDeleteMessage(int count) {
+    return 'Deletes $count messages on this branch and its forks (undoable briefly). Your active line stays untouched.';
+  }
+
+  @override
+  String tavernLetterFrom(String from) {
+    return 'A letter from $from';
+  }
+
+  @override
+  String get tavernLetter => 'A letter';
+
+  @override
+  String get tavernComponentMore => 'Show all';
+
+  @override
+  String get tavernComponentLess => 'Show less';
+
+  @override
+  String get tavernItemTaken => 'Got';
+
+  @override
+  String get tavernClue => 'Clue';
+
+  @override
+  String tavernPhoneFrom(String from) {
+    return 'Message from $from';
+  }
+
+  @override
+  String get tavernPhoneMessage => 'A message';
+
+  @override
+  String tavernRollCheck(String skill) {
+    return 'Check: $skill';
+  }
+
+  @override
+  String get tavernRoll => 'Roll';
+
+  @override
+  String get tavernRollSuccess => 'Success';
+
+  @override
+  String get tavernRollFailure => 'Failure';
+
+  @override
+  String get tavernGameHere => 'A mini-game goes here; it can\'t be played here yet';
+
+  @override
+  String tavernCanvasReplied(String name) {
+    return '$name replied';
+  }
+
+  @override
+  String get tavernMvuIssues => 'This card\'s variables hit a problem';
+
+  @override
+  String get tavernMvuUnfinished => 'This message\'s variables were not fully updated; its text is kept';
+
+  @override
+  String get tavernRegexEdit => 'Edit rule';
+
+  @override
+  String get tavernRegexFieldName => 'Name';
+
+  @override
+  String get tavernRegexFieldFindHelp => 'Written /pattern/flags, e.g. /(hi|bye)/gi';
+
+  @override
+  String get tavernRegexFieldReplaceHelp => '\$1 is the first group; {{match}} is the whole match';
+
+  @override
+  String get tavernRegexFieldTrim => 'Trim out first';
+
+  @override
+  String get tavernRegexFieldTrimHelp => 'One per line, cut from the match before it is replaced';
+
+  @override
+  String get tavernRegexPlacement => 'Applies to';
+
+  @override
+  String get tavernRegexPlaceUser => 'Your messages';
+
+  @override
+  String get tavernRegexPlaceAi => 'Replies';
+
+  @override
+  String get tavernRegexPlaceSlash => 'Slash commands';
+
+  @override
+  String get tavernRegexPlaceWorld => 'World info';
+
+  @override
+  String get tavernRegexPlaceReasoning => 'Reasoning';
+
+  @override
+  String get tavernRegexPhase => 'Changes';
+
+  @override
+  String get tavernRegexPhaseWrite => 'The text';
+
+  @override
+  String get tavernRegexPhaseDisplay => 'Display';
+
+  @override
+  String get tavernRegexPhasePrompt => 'Prompt';
+
+  @override
+  String get tavernRegexPhaseBoth => 'Both';
+
+  @override
+  String get tavernRegexPhaseNote =>
+      'The text: rewrites the saved message. Display: only what you see. Prompt: only what is sent to the model.';
+
+  @override
+  String get tavernRegexMinDepth => 'From depth';
+
+  @override
+  String get tavernRegexMaxDepth => 'To depth';
+
+  @override
+  String get tavernRegexDepthHelp => 'Empty means any; 0 is the newest message';
+
+  @override
+  String get tavernRegexSubstitute => 'Macros in the pattern';
+
+  @override
+  String get tavernRegexSubstituteNone => 'Leave';
+
+  @override
+  String get tavernRegexSubstituteRaw => 'Expand';
+
+  @override
+  String get tavernRegexSubstituteEscaped => 'Expand escaped';
+
+  @override
+  String get tavernRegexRunOnEdit => 'Also when a message is edited';
+
+  @override
+  String get tavernRegexFieldEnabled => 'Use this rule';
+
+  @override
+  String get tavernRegexSavedIncompatible => 'Saved. This rule can\'t run here, so it is skipped';
+
+  @override
+  String get tavernRegexGone => 'This rule is gone; go back to the list';
+
+  @override
+  String get tavernRegexDeferred => 'It uses macros; whether it runs is known only when it does';
+
+  @override
+  String get tavernRegexTryDraft => 'Try it as filled in';
+
+  @override
+  String get tavernRegexDepthAny => 'Any';
+
+  @override
+  String get tavernCanvas => 'Whole-page canvas (trial)';
+
+  @override
+  String tavernCardScriptsHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count card scripts need Whole-page canvas',
+      one: '1 card script needs Whole-page canvas',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tavernCardScriptsHintAction => 'Turn on';
+
+  @override
+  String get tavernRender => 'How it shows';
+
+  @override
+  String get tavernRenderSubtitle =>
+      'Applies to this character’s 1-on-1 chats. Styling needs web view or canvas; scripts run on canvas only';
+
+  @override
+  String get tavernRenderText => 'Text';
+
+  @override
+  String get tavernRenderIslands => 'Pages';
+
+  @override
+  String get tavernRenderCanvas => 'Canvas';
+
+  @override
+  String get tavernCanvasSubtitle =>
+      'Renders the whole chat as one ST-style web page so styles span messages and card scripts run (toggle script blocking above to disable). Unused in visual novel mode.';
+
+  @override
+  String get tavernCanvasReloaded => 'The page reloaded';
+
+  @override
+  String get tavernLowPower => 'Power-saving pages';
+
+  @override
+  String get tavernLowPowerSubtitle => 'No blur or looping animations in cards\' web pages, so the phone runs smoother';
+
+  @override
+  String tavernGroupSpeaking(String name) {
+    return '$name is speaking';
+  }
+
+  @override
+  String tavernGroupThen(String names) {
+    return 'then $names';
+  }
+
+  @override
+  String get tavernGroupNoSpeakers => 'No one took this turn. Tap a name above to have them speak.';
+
+  @override
+  String get tavernGroupSpeakNext => 'Let them go on';
+
+  @override
+  String get tavernGroupNew => 'New group chat';
+
+  @override
+  String get tavernGroupMembers => 'Who\'s in it';
+
+  @override
+  String get tavernGroupMembersNote => 'In the order picked; the first one hosts.';
+
+  @override
+  String get tavernGroupHost => 'Host';
+
+  @override
+  String get tavernGroupTitle => 'Name';
+
+  @override
+  String get tavernGroupActivation => 'Taking turns';
+
+  @override
+  String get tavernGroupNatural => 'Natural';
+
+  @override
+  String get tavernGroupListOrder => 'In order';
+
+  @override
+  String get tavernGroupRandom => 'Random';
+
+  @override
+  String get tavernGroupManual => 'Manual';
+
+  @override
+  String get tavernGroupDirector => 'Director';
+
+  @override
+  String get tavernGroupNaturalNote =>
+      'As SillyTavern does: whoever is named speaks first, the rest by how talkative each is.';
+
+  @override
+  String get tavernGroupListOrderNote => 'Each turn goes down the list from the top (the muted are skipped).';
+
+  @override
+  String get tavernGroupRandomNote => 'Each turn picks one who hasn\'t spoken since your last line.';
+
+  @override
+  String get tavernGroupManualNote => 'No one speaks on their own; tap a name above the box to have them speak.';
+
+  @override
+  String get tavernGroupDirectorNote => 'The director picks who speaks next, as the story goes.';
+
+  @override
+  String get tavernGroupPickTwo => 'Pick at least two';
+
+  @override
+  String tavernGroupCreate(int count) {
+    return 'Create ($count)';
+  }
+
+  @override
+  String tavernGroupCreateFailed(String reason) {
+    return 'Couldn\'t create the group: $reason';
+  }
+
+  @override
+  String get tavernGroupTag => 'Group';
+
+  @override
+  String tavernGroupMemberCount(int count) {
+    return '$count members';
+  }
+
+  @override
+  String get tavernGroupSettings => 'Group settings';
+
+  @override
+  String get tavernGroupMaxSpeakers => 'Most per turn';
+
+  @override
+  String get tavernGroupSelfResponses => 'May answer themselves';
+
+  @override
+  String get tavernGroupSelfResponsesNote => 'Whoever spoke last may speak again this turn.';
+
+  @override
+  String tavernGroupHostNote(String name) {
+    return 'Hosted by $name: the story\'s shared state lives on that card.';
+  }
+
+  @override
+  String get tavernGroupMuted => 'Muted';
+
+  @override
+  String get tavernGroupMutedNote => 'Won\'t speak on their own; still speaks when named.';
+
+  @override
+  String get tavernGroupTalkativeness => 'Talkativeness';
+
+  @override
+  String get tavernGroupTalkativenessNote => 'In natural turns, the higher, the likelier to speak.';
+
+  @override
+  String get tavernGroupHelperModel => 'Helper model';
+
+  @override
+  String get tavernGroupHelperModelNote =>
+      'Great for side characters: auto uses DeepSeek Flash (no thinking), or the main model elsewhere.';
+
+  @override
+  String get tavernGroupMoveUp => 'Move up';
+
+  @override
+  String get tavernGroupMoveDown => 'Move down';
+
+  @override
+  String get tavernGroupRemove => 'Remove from the group';
+
+  @override
+  String get tavernGroupAdd => 'Add a character';
+
+  @override
+  String get tavernGroupNoOthers => 'Everyone on the shelf is in it';
+
+  @override
+  String get tavernGroupUnavailable => 'Card missing';
+
+  @override
+  String tavernGroupSaveFailed(String reason) {
+    return 'Couldn\'t save: $reason';
+  }
+
+  @override
+  String get tavernGroupErrorNotGroup => 'This is no longer a group chat';
+
+  @override
+  String get tavernGroupErrorCharacterNotFound => 'That character\'s card is gone';
+
+  @override
+  String get tavernGroupErrorMemberExists => 'That character is already in the group';
+
+  @override
+  String get tavernGroupErrorMemberNotFound => 'That character is no longer in the group';
+
+  @override
+  String get tavernGroupErrorInvalidMembers => 'Members can\'t repeat, and a group needs at least one character';
+
+  @override
+  String get tavernGroupErrorInvalidTalkativeness => 'Talkativeness goes from 0 to 1';
+
+  @override
+  String get tavernGroupErrorInvalidLimit => 'At least one member speaks each round';
+
+  @override
+  String get tavernGroupErrorInvalidOrder => 'That order doesn\'t match the members; open it again and reorder';
+
+  @override
+  String get tavernGroupErrorHostInUse => 'This character hosts a group chat; delete that chat first';
+
+  @override
+  String get tavernGroupErrorInvalidTitle => 'A group chat\'s name can\'t be blank';
+
+  @override
+  String tavernToolRollUnsettled(String dice) {
+    return '🎲 $dice: result not confirmed yet';
+  }
+
+  @override
+  String tavernToolRollNotDone(String dice) {
+    return '🎲 $dice: not rolled';
+  }
+
+  @override
+  String tavernToolRollPass(int target) {
+    return 'target $target, passed';
+  }
+
+  @override
+  String tavernToolRollFail(int target) {
+    return 'target $target, missed';
+  }
+
+  @override
+  String tavernToolMemory(String text) {
+    return 'Wants to remember: \"$text\"';
+  }
+
+  @override
+  String get tavernToolMemoryAccept => 'Remember';
+
+  @override
+  String get tavernToolMemoryReject => 'No';
+
+  @override
+  String get tavernToolMemoryStaged => 'Decided once this turn is written';
+
+  @override
+  String tavernToolMemoryIneligible(String reason) {
+    return 'Can\'t be decided now: $reason';
+  }
+
+  @override
+  String get tavernToolMemoryAccepted => 'Remembered';
+
+  @override
+  String get tavernToolMemoryAuto => 'Remembered by the automatic setting';
+
+  @override
+  String get tavernToolMemoryRejected => 'Not remembered';
+
+  @override
+  String get tavernToolMemoryInactive => 'This turn didn\'t finish normally; not remembered';
+
+  @override
+  String get tavernToolMemoryWaiting => 'Your last decision hasn\'t gone through yet';
+
+  @override
+  String tavernToolMemoryNotApplied(String reason) {
+    return 'Not remembered: $reason';
+  }
+
+  @override
+  String tavernToolMemoryFailed(String detail) {
+    return 'Didn\'t go through: $detail';
+  }
+
+  @override
+  String get tavernToolReasonRevision => 'it has changed; refresh and decide again';
+
+  @override
+  String get tavernToolReasonResolved => 'already decided';
+
+  @override
+  String get tavernToolReasonContext => 'the chat has changed';
+
+  @override
+  String get tavernToolReasonDeleted => 'that reply was deleted';
+
+  @override
+  String get tavernToolReasonChanged => 'that reply was edited';
+
+  @override
+  String get tavernToolReasonBranch => 'not on the current branch';
+
+  @override
+  String get tavernToolReasonInactive => 'no longer active';
+
+  @override
+  String get tavernToolReasonUnknown => 'reason unknown';
+
+  @override
+  String get tavernToolPolicy => 'Tools';
+
+  @override
+  String get tavernToolPolicyRoll => 'Let characters roll dice';
+
+  @override
+  String get tavernToolPolicyRollSubtitle => 'When a reply needs a roll, the tavern rolls it and keeps the result';
+
+  @override
+  String get tavernToolPolicyRemember => 'Let characters keep notes';
+
+  @override
+  String get tavernToolPolicyRememberSubtitle =>
+      'What a character finds worth remembering goes into memory, as set below';
+
+  @override
+  String get tavernToolPolicyMode => 'Keeping notes';
+
+  @override
+  String get tavernToolPolicyModeAsk => 'Ask me first';
+
+  @override
+  String get tavernToolPolicyModeAuto => 'Automatically';
+
+  @override
+  String get tavernToolPolicyDiagnostics =>
+      'Part of this setting couldn\'t be read; the tool it belongs to is off for now';
+
+  @override
+  String get tavernToolPolicyNote =>
+      'Active only on DeepSeek with thinking off. Takes effect next turn; cards can override.';
+
+  @override
+  String tavernToolPolicyFailed(String detail) {
+    return 'Didn\'t change: $detail';
+  }
+
+  @override
+  String get tavernChatTools => 'Tools in this chat';
+
+  @override
+  String get tavernChatToolFollow => 'As set';
+
+  @override
+  String get tavernChatToolOn => 'On';
+
+  @override
+  String get tavernChatToolOff => 'Off';
+
+  @override
+  String tavernChatToolNow(String roll, String remember) {
+    return 'In this chat: dice $roll, memories $remember';
+  }
+
+  @override
+  String get tavernChatToolHeld => 'What tavern settings turned off stays off, even if on here';
+
+  @override
+  String tavernInspectRequests(int count) {
+    return '$count requests';
+  }
+
+  @override
+  String tavernInspectUsageTotals(String prompt, String hit, String completion) {
+    return 'In $prompt (cached $hit) · out $completion';
+  }
+
+  @override
+  String get tavernReqUsagePrompt => 'In';
+
+  @override
+  String get tavernReqUsageCache => 'Cached';
+
+  @override
+  String get tavernReqUsageCompletion => 'Out';
+
+  @override
+  String tavernReqUsageLine(String field, String parts) {
+    return '$field: $parts';
+  }
+
+  @override
+  String get tavernReqUsageJoin => ', ';
+
+  @override
+  String tavernReqUsageKnown(String known) {
+    return '$known known';
+  }
+
+  @override
+  String tavernReqUsageUnknown(int count) {
+    return '$count not known';
+  }
+
+  @override
+  String tavernReqUsageMissing(int count) {
+    return '$count not reported';
+  }
+
+  @override
+  String tavernReqUsageInvalid(int count) {
+    return '$count reported wrongly';
+  }
+
+  @override
+  String get tavernToolFailBudget => 'Hit this turn’s tool limit and stopped; dice already rolled still count.';
+
+  @override
+  String get tavernToolFailBatch => 'The model asked for too many tools at once; that batch was not run';
+
+  @override
+  String get tavernToolFailProtocol => 'The model\'s tool call was malformed and was not run';
+
+  @override
+  String get tavernToolFailSnapshot => 'This model\'s reply can\'t continue with tools, so it stops here';
+
+  @override
+  String get tavernToolFailReceipt => 'A tool\'s result couldn\'t be saved; check this turn again shortly';
+
+  @override
+  String get tavernToolFailAnchor => 'The chat changed during this turn, so it did not go on';
+
+  @override
+  String get tavernToolFail => 'Something went wrong with a tool';
+
+  @override
+  String tavernToolFailDetail(String detail) {
+    return 'Something went wrong with a tool: $detail';
+  }
+
+  @override
+  String get tavernDiceUnsettled => 'The result is not confirmed yet; check again';
+
+  @override
+  String get tavernDicePending => 'Your last roll isn\'t confirmed yet';
+
+  @override
+  String get tavernDiceRecheck => 'Check again';
+
+  @override
+  String get tavernDiceForget => 'Let it go';
+
+  @override
+  String get tavernDiceBusy => 'Busy right now; roll once this turn is written';
+
+  @override
+  String get tavernDiceOff => 'Dice are turned off in tavern settings';
+
+  @override
+  String tavernDiceFailed(String detail) {
+    return 'Didn\'t roll: $detail';
+  }
+
+  @override
+  String tavernDiceNotSaved(String detail) {
+    return 'Didn\'t go through: $detail';
+  }
+
+  @override
+  String get tavernChannel => 'Channel';
+
+  @override
+  String get tavernChannelDeepSeek => 'DeepSeek';
+
+  @override
+  String get tavernChannelDeepSeekNote => 'Uses the app\'s DeepSeek key';
+
+  @override
+  String get tavernChannelAdd => 'Add a channel';
+
+  @override
+  String get tavernChannelEdit => 'Edit channel';
+
+  @override
+  String get tavernChannelsNote =>
+      'Add any OpenAI-compatible endpoint (relays, OpenRouter, local models). Keys stay in secure storage on this phone. Cost estimates cover DeepSeek only; others show tokens.';
+
+  @override
+  String get tavernChannelName => 'Name';
+
+  @override
+  String get tavernChannelNameHint => 'Leave empty to use the address';
+
+  @override
+  String get tavernChannelBaseUrlInvalid => 'Starts with http:// or https://';
+
+  @override
+  String get tavernChannelKeyOptional => 'A local server without a key can leave this empty';
+
+  @override
+  String get tavernChannelKeyKept => 'A key is saved; leave empty to keep it';
+
+  @override
+  String get tavernChannelFetchModels => 'Fetch list';
+
+  @override
+  String get tavernChannelFetching => 'Fetching…';
+
+  @override
+  String tavernChannelFetchFailed(String detail) {
+    return 'Couldn\'t get the model list ($detail). You can type the model name.';
+  }
+
+  @override
+  String get tavernChannelNoModels => 'This service lists no models. Type the model name.';
+
+  @override
+  String get tavernChannelModelHint => 'The model name your provider gives';
+
+  @override
+  String get tavernChannelModelMissing => 'Enter a model name';
+
+  @override
+  String get tavernChannelPickModel => 'Pick a model';
+
+  @override
+  String get tavernChannelSearchModels => 'Search models';
+
+  @override
+  String get tavernChannelDeepSeekApi => 'Send as DeepSeek\'s API';
+
+  @override
+  String get tavernChannelDeepSeekApiNote =>
+      'Enables DeepSeek continuation and Thinking—turn on only for DeepSeek or transparent relays.';
+
+  @override
+  String get tavernChannelDelete => 'Delete channel';
+
+  @override
+  String tavernChannelDeleteTitle(String name) {
+    return 'Delete “$name”?';
+  }
+
+  @override
+  String get tavernChannelDeleteMessage => 'Its key is deleted too. If it\'s in use, DeepSeek takes over.';
+
+  @override
+  String get tavernChannelCopyFromApp => 'Copy from the app\'s channels';
+
+  @override
+  String get tavernSetupDeepSeek => 'Add a DeepSeek API key';
+
+  @override
+  String get tavernSetupChannelNote => 'A third-party, relay or local model';
+
+  @override
+  String tavernChannelFromApp(String name) {
+    return 'The tavern now uses “$name” from the app';
+  }
+
+  @override
+  String get tavernModelName => 'Model name';
+
+  @override
+  String get tavernNumberCustom => 'Custom';
+
+  @override
+  String get tavernNumberType => 'Enter a number';
+
+  @override
+  String tavernNumberRange(String min, String max) {
+    return 'Enter a number from $min to $max';
+  }
+
+  @override
+  String tavernNumberRangeWhole(String min, String max) {
+    return 'Enter a whole number from $min to $max';
+  }
+
+  @override
+  String get tavernTopP => 'Top P';
+
+  @override
+  String get tavernPresencePenalty => 'Presence penalty';
+
+  @override
+  String get tavernFrequencyPenalty => 'Frequency penalty';
+
+  @override
+  String get tavernPresetSampling => 'Sampling';
+
+  @override
+  String get tavernChannelHeaders => 'Request headers (optional)';
+
+  @override
+  String get tavernChannelHeadersNote =>
+      'One per line, as “Name: value”. Kept in this phone\'s secure storage, like the key.';
+
+  @override
+  String get tavernChannelHeadersInvalid => 'Write each line as “Name: value”';
+
+  @override
+  String get tavernAuxiliary => 'Helper model';
+
+  @override
+  String get tavernAuxiliaryNote => 'Used for the director, picking who speaks in a group, and secrets';
+
+  @override
+  String get tavernAuxiliaryAuto => 'Automatic';
+
+  @override
+  String get tavernAuxiliaryAutoNote => 'Follows the main channel: Flash on DeepSeek, the same model elsewhere';
+
+  @override
+  String get tavernAuxiliaryDeepSeek => 'DeepSeek Flash';
+
+  @override
+  String get tavernChannelKeyClear => 'Clear';
+
+  @override
+  String get tavernChannelKeyCleared => 'The key is cleared when you save';
+
+  @override
+  String get tavernDrafts => 'Drafts';
+
+  @override
+  String get tavernDraftsSubtitle => 'Changes wait in a draft until you pick what goes into the real one';
+
+  @override
+  String get tavernDraftsForCard => 'Change this card with AI';
+
+  @override
+  String get tavernDraftsEmpty => 'No drafts yet';
+
+  @override
+  String get tavernDraftsEmptyOwn => 'Start a draft and tell the AI how to change this card.';
+
+  @override
+  String get tavernDraftsEmptyAll =>
+      'Start one from a character\'s page, or from a file: it stays a draft, nothing is imported.';
+
+  @override
+  String get tavernDraftNew => 'New draft';
+
+  @override
+  String get tavernDraftFromFile => 'Draft from a file';
+
+  @override
+  String tavernDraftSeedUnsupported(String name) {
+    return '$name isn\'t a card or a lorebook';
+  }
+
+  @override
+  String get tavernDraft => 'Draft';
+
+  @override
+  String get tavernDraftSubtitle => 'Nothing here is in the real one yet';
+
+  @override
+  String get tavernDraftGone => 'This draft is gone';
+
+  @override
+  String get tavernDraftKindCharacter => 'Card';
+
+  @override
+  String get tavernDraftKindPreset => 'Preset';
+
+  @override
+  String tavernDraftNewSource(String name) {
+    return '$name (not saved yet)';
+  }
+
+  @override
+  String get tavernDraftGreetings => 'Other greetings';
+
+  @override
+  String tavernDraftEntry(int n) {
+    return 'Entry $n';
+  }
+
+  @override
+  String get tavernDraftNoChanges => 'No changes yet';
+
+  @override
+  String get tavernDraftNoChangesHint => 'Tell the AI below what to change';
+
+  @override
+  String get tavernDraftBefore => 'Was';
+
+  @override
+  String get tavernDraftAfter => 'Becomes';
+
+  @override
+  String get tavernDraftAbsent => '(none)';
+
+  @override
+  String get tavernDraftRemoved => 'Removed';
+
+  @override
+  String get tavernDraftAppliedChange => 'Applied';
+
+  @override
+  String tavernDraftDependsOn(int n) {
+    return 'Goes with $n earlier change(s)';
+  }
+
+  @override
+  String get tavernDraftRemoveChange => 'Take this out of the draft';
+
+  @override
+  String tavernDraftApply(int n) {
+    return 'Apply $n';
+  }
+
+  @override
+  String get tavernDraftSaveNew => 'Save as new';
+
+  @override
+  String get tavernDraftSavedNew => 'Saved as new';
+
+  @override
+  String get tavernDraftChecked => 'Checked: nothing found';
+
+  @override
+  String get tavernDraftCannotApply => 'Regex and preset drafts can be previewed, not applied yet';
+
+  @override
+  String tavernDraftApplied(String name) {
+    return 'Applied to $name';
+  }
+
+  @override
+  String get tavernDraftNoChange => 'Same as now: nothing to change';
+
+  @override
+  String tavernDraftNotApplied(String reason) {
+    return 'Not applied: $reason';
+  }
+
+  @override
+  String get tavernDraftUnconfirmed =>
+      'The write isn\'t confirmed yet. Don\'t repeat it; check the history in a while.';
+
+  @override
+  String tavernDraftApplyUnknown(String reason) {
+    return 'No answer ($reason); tapping again continues the same one';
+  }
+
+  @override
+  String tavernDraftBehind(String name) {
+    return '“$name” changed since this draft started. Continue on the latest version and review your edits.';
+  }
+
+  @override
+  String get tavernDraftCatchUp => 'Continue from now';
+
+  @override
+  String get tavernDraftChangedMeanwhile => 'The draft just changed; reloaded';
+
+  @override
+  String get tavernDraftPending => 'The last write isn\'t confirmed; it can\'t be applied again yet';
+
+  @override
+  String get tavernDraftDelete => 'Delete draft';
+
+  @override
+  String get tavernDraftDeleteTitle => 'Delete this draft?';
+
+  @override
+  String get tavernDraftDeleteBody => 'Only the draft goes; what was applied stays.';
+
+  @override
+  String get tavernDraftAskHint => 'What to change? e.g. a cooler greeting';
+
+  @override
+  String get tavernDraftAiSend => 'Ask the AI';
+
+  @override
+  String get tavernDraftAiStop => 'Stop';
+
+  @override
+  String get tavernDraftAiTitle => 'AI';
+
+  @override
+  String get tavernDraftAiRunning => 'Working…';
+
+  @override
+  String get tavernDraftAiDone => 'Done: the changes are above; pick and apply';
+
+  @override
+  String get tavernDraftAiStopped => 'Stopped';
+
+  @override
+  String get tavernDraftAiConflict => 'The draft changed meanwhile; the AI stopped';
+
+  @override
+  String get tavernDraftAiBudget => 'Four requests used; it stopped here';
+
+  @override
+  String get tavernDraftAiFailed => 'Something went wrong';
+
+  @override
+  String get tavernDraftAiInterrupted => 'Interrupted (the app closed)';
+
+  @override
+  String get tavernDraftEarlier => 'Asked before';
+
+  @override
+  String tavernDraftRunReceipts(int changes, int requests) {
+    return '$changes edit(s) · $requests request(s)';
+  }
+
+  @override
+  String get tavernDraftHistory => 'Versions';
+
+  @override
+  String get tavernDraftHistoryEmpty => 'No versions recorded yet';
+
+  @override
+  String get tavernDraftHistoryNote =>
+      'Restoring saves as a new version; newer versions, images, and chats stay intact.';
+
+  @override
+  String tavernDraftVersion(int n) {
+    return 'Version $n';
+  }
+
+  @override
+  String get tavernDraftVersionCurrent => 'Current';
+
+  @override
+  String get tavernDraftRestore => 'Go back to it';
+
+  @override
+  String tavernDraftRestoreTitle(int n) {
+    return 'Go back to version $n?';
+  }
+
+  @override
+  String get tavernDraftRestoreBody => 'It is saved as a new version.';
+
+  @override
+  String tavernDraftRestored(int n) {
+    return 'Back to version $n';
+  }
+
+  @override
+  String get tavernDraftRestoreMoved => 'It changed meanwhile; try again';
+
+  @override
+  String get tavernDraftPrompt => 'Prompt with the draft';
+
+  @override
+  String get tavernDraftPromptSubtitle => 'What the next turn would send with the ticked changes; nothing is sent';
+
+  @override
+  String get tavernDraftPromptFrom => 'After which chat';
+
+  @override
+  String get tavernDraftPromptFirst => 'A new chat';
+
+  @override
+  String get tavernDraftPromptText => 'Next line (optional)';
+
+  @override
+  String get tavernDraftPromptTextHint => 'What you would say';
+
+  @override
+  String get tavernDraftPromptShow => 'Show the prompt';
+
+  @override
+  String get tavernDraftPromptComplete => 'Prompt';
+
+  @override
+  String get tavernDraftPromptUnsupported => 'Part of this card can\'t be put together faithfully in a preview';
+
+  @override
+  String get tavernDraftPromptNote => 'The card\'s scripts don\'t run in a preview.';
+
+  @override
+  String tavernDraftUsagePartial(String prompt, String completion) {
+    return 'Reported: in $prompt · out $completion (some requests reported nothing)';
+  }
+
+  @override
+  String get tavernDraftTrial => 'Try it';
+
+  @override
+  String get tavernDraftTrialSubtitle => 'A few lines with the draft in a chat of its own; real chats aren\'t touched';
+
+  @override
+  String get tavernDraftTrialNote => 'The model is really asked and billed as used; four lines at most.';
+
+  @override
+  String tavernDraftTrialLine(int n) {
+    return 'Line $n';
+  }
+
+  @override
+  String get tavernDraftTrialMore => 'Add a line';
+
+  @override
+  String get tavernDraftTrialPlay => 'Start';
+
+  @override
+  String get tavernDraftTrialRunning => 'Playing…';
+
+  @override
+  String get tavernDraftTrialDone => 'Done';
+
+  @override
+  String get tavernDraftTrialUnsupported => 'This draft can\'t be tried yet';
+
+  @override
+  String get tavernImportFromDeepSeek => 'Bring over from DeepSeek';
+
+  @override
+  String get tavernImportFromDeepSeekSubtitle => 'Pick the ZIP exported in DeepSeek\'s settings';
+
+  @override
+  String get tavernDeepSeekTitle => 'Bring chats over from DeepSeek';
+
+  @override
+  String tavernDeepSeekFound(int count) {
+    return '$count chats found. Tick the ones to continue.';
+  }
+
+  @override
+  String tavernDeepSeekMessages(int count) {
+    return '$count messages';
+  }
+
+  @override
+  String get tavernDeepSeekUntitled => 'Untitled chat';
+
+  @override
+  String get tavernDeepSeekAlready => 'Already here; tap to open';
+
+  @override
+  String tavernDeepSeekMore(int count) {
+    return 'Show more ($count left)';
+  }
+
+  @override
+  String tavernDeepSeekTake(int count) {
+    return 'Bring over ($count)';
+  }
+
+  @override
+  String get tavernDeepSeekTaking => 'Bringing over…';
+
+  @override
+  String get tavernDeepSeekNotExport => 'This isn\'t a DeepSeek chat export';
+
+  @override
+  String get tavernDeepSeekNotExportMessage => 'Pick the ZIP DeepSeek gives you when you export all chats';
+
+  @override
+  String get tavernDeepSeekFailed => 'Couldn\'t bring it over; try again';
+
+  @override
+  String tavernDeepSeekTaken(int count) {
+    return '$count chats brought over; the rest are in the chat list';
+  }
+
+  @override
+  String get tavernIslandStoryWaiting => 'Loading this message’s data…';
+
+  @override
+  String tavernIslandStoryFailed(String reason) {
+    return 'Could not read this message’s data: $reason';
+  }
+
+  @override
+  String get tavernPacks => 'Gameplay packs';
+
+  @override
+  String get tavernPacksSubtitle => 'A pack takes effect once added globally, to a character or to a chat.';
+
+  @override
+  String get tavernPacksEmpty => 'No gameplay packs yet';
+
+  @override
+  String get tavernPacksEmptyNote =>
+      'Import a .dshpack file. Importing only saves it—nothing activates or creates characters automatically.';
+
+  @override
+  String get tavernPackImport => 'Import pack';
+
+  @override
+  String tavernPackInstalled(String title, String version) {
+    return 'Imported $title $version';
+  }
+
+  @override
+  String tavernPackAlreadyInstalled(String title, String version) {
+    return '$title $version is already installed with the same content';
+  }
+
+  @override
+  String tavernPackVersionCount(int n) {
+    return '$n versions';
+  }
+
+  @override
+  String tavernPackWithdrawnShort(String version) {
+    return '$version (withdrawn)';
+  }
+
+  @override
+  String get tavernPackWithdrawnLabel => 'Withdrawn';
+
+  @override
+  String get tavernPackShowWithdrawn => 'Show withdrawn versions';
+
+  @override
+  String get tavernPackScopeGlobal => 'On everywhere';
+
+  @override
+  String get tavernPackScopeCharacter => 'This character\'s packs';
+
+  @override
+  String get tavernPackScopeChat => 'This chat\'s packs';
+
+  @override
+  String get tavernPackForCardSubtitle => 'Used by every chat with this card';
+
+  @override
+  String get tavernPackBindingsSubtitle => 'Changes take effect when saved; preview to see what they compose into';
+
+  @override
+  String get tavernPackOrderNote =>
+      'Applied top to bottom—preview shows which pack wins conflicts. Tap a row to switch versions, reorder, or bind.';
+
+  @override
+  String get tavernPackAdd => 'Add a pack';
+
+  @override
+  String get tavernPackUnsaved => 'Not saved';
+
+  @override
+  String get tavernPackResetPending => 'Once-only state resets on save';
+
+  @override
+  String tavernPackCastMappedCount(int n) {
+    return '$n characters linked';
+  }
+
+  @override
+  String get tavernPackRemovedBindings => 'Removed';
+
+  @override
+  String get tavernPackPickVersion => 'Change version';
+
+  @override
+  String get tavernPackMoveUp => 'Move up';
+
+  @override
+  String get tavernPackMoveDown => 'Move down';
+
+  @override
+  String get tavernPackResetOnce => 'Reset once-only state';
+
+  @override
+  String get tavernPackRestore => 'Restore';
+
+  @override
+  String get tavernPackRemoveBinding => 'Remove';
+
+  @override
+  String get tavernPackSaved => 'Saved';
+
+  @override
+  String tavernPackUnanswered(String reason) {
+    return 'No answer: $reason. Saving again retries the same operation';
+  }
+
+  @override
+  String get tavernPackVersion => 'Version';
+
+  @override
+  String get tavernPackAddGlobal => 'Turn on everywhere';
+
+  @override
+  String get tavernPackAddNote => 'For one character or chat: add it on the character page or the stage panel';
+
+  @override
+  String get tavernPackCast => 'Characters';
+
+  @override
+  String get tavernPackCastNote => 'Importing makes a new character; the original card is untouched.';
+
+  @override
+  String get tavernPackCastFromCard => 'Full character card';
+
+  @override
+  String get tavernPackCastImportAction => 'Import as character';
+
+  @override
+  String tavernPackCastImportTitle(String name) {
+    return 'Import $name as a new character?';
+  }
+
+  @override
+  String get tavernPackCastImportNote =>
+      'Creates a new character in your library; switching pack versions later won’t overwrite it.';
+
+  @override
+  String tavernPackCastImported(String name) {
+    return 'Imported $name';
+  }
+
+  @override
+  String get tavernPackCastNotAdopted => 'No character was made this time';
+
+  @override
+  String tavernPackCastUnknown(String state) {
+    return 'Not confirmed yet ($state); check the library in a moment';
+  }
+
+  @override
+  String get tavernPackCastMapping => 'Linked characters';
+
+  @override
+  String get tavernPackCastMapped => 'Linked';
+
+  @override
+  String get tavernPackResources => 'Resources';
+
+  @override
+  String tavernPackIssueCount(int n) {
+    return '$n notes';
+  }
+
+  @override
+  String get tavernPackDeclaration => 'Declaration check';
+
+  @override
+  String get tavernPackDeclarationNote =>
+      'Import check: installed blocks may not all run; conditional and opaque parts depend on runtime context.';
+
+  @override
+  String get tavernPackNothingNoted => 'Nothing to note';
+
+  @override
+  String get tavernPackExportOriginal => 'Export the original file';
+
+  @override
+  String get tavernPackWithdraw => 'Withdraw this version';
+
+  @override
+  String tavernPackWithdrawTitle(String version) {
+    return 'Withdraw $version?';
+  }
+
+  @override
+  String get tavernPackWithdrawNote =>
+      'Blocks new picks of this version without breaking existing bindings; files and history stay exportable.';
+
+  @override
+  String get tavernPackPreview => 'Preview';
+
+  @override
+  String get tavernPackPreviewSubtitle => 'Composed with the current changes; nothing is saved or run';
+
+  @override
+  String get tavernPackPreviewSources => 'Sources';
+
+  @override
+  String get tavernPackPreviewDefinitions => 'Definitions';
+
+  @override
+  String get tavernPackPreviewConflicts => 'Conflicts';
+
+  @override
+  String get tavernPackPreviewFields => 'Field sources';
+
+  @override
+  String get tavernPackPreviewState => 'Current value';
+
+  @override
+  String get tavernPackPreviewNote => 'Read only: no binding is saved, no variable set up, no model asked.';
+
+  @override
+  String get tavernPackStateUnavailable => 'This chat has no state to check yet';
+
+  @override
+  String get tavernPackStateNotValidated =>
+      'The current value wasn\'t validated this time; see the definitions and conflicts';
+
+  @override
+  String get tavernPackStateValid => 'The current value fits the composed definition';
+
+  @override
+  String get tavernPackStateInvalid => 'The current value doesn\'t fit the composed definition';
+
+  @override
+  String get tavernPackStateMissing => 'This chat has no such value';
+
+  @override
+  String get tavernPackCardExport => 'Export with packs';
+
+  @override
+  String get tavernPackCardExportMenuSubtitle => 'Fold chosen pack resources into the card';
+
+  @override
+  String get tavernPackCardExportSubtitle => 'Preview first; export once nothing blocks it';
+
+  @override
+  String get tavernPackExportFormat => 'Format';
+
+  @override
+  String get tavernPackExportCopyMedia => 'Include the card\'s images';
+
+  @override
+  String get tavernPackExportFlattenNote =>
+      'Flattening into one card may slightly change scope, order, budget, and timing.';
+
+  @override
+  String get tavernPackExportNoResources => 'The packs on for this card have no resources a card can carry';
+
+  @override
+  String get tavernPackExportFindings => 'Preview';
+
+  @override
+  String tavernPackExportMappings(int ids, int resources) {
+    return '$ids identities and $resources resources rewritten';
+  }
+
+  @override
+  String get tavernPackExportGo => 'Export';
+
+  @override
+  String get tavernPackExportPreviewFirst => 'Preview first';
+
+  @override
+  String get tavernPackExportBlocked => 'Something blocks the export';
+
+  @override
+  String get tavernPackDraftExport => 'Export as pack';
+
+  @override
+  String tavernPackDraftExportSubtitle(int n) {
+    return 'A new .dshpack from this draft\'s character definition and all $n changes';
+  }
+
+  @override
+  String get tavernPackDraftId => 'Pack ID';
+
+  @override
+  String get tavernPackDraftRoots => 'State paths to include';
+
+  @override
+  String get tavernPackDraftRootsHint => 'e.g. /hp /items; empty for all of it';
+
+  @override
+  String get tavernPackInstallMade => 'Install here';
+
+  @override
+  String get tavernPackCommitted => 'The change took effect, but a later notice failed';
+
+  @override
+  String get tavernPackVersionConflict =>
+      'This pack ID and version already exist with different content; use a new version name';
+
+  @override
+  String get tavernPackRevisionConflict => 'Changed elsewhere. Refreshed: please make this change again';
+
+  @override
+  String get tavernPackOperationConflict => 'This operation\'s ID was already used; please do it again';
+
+  @override
+  String get tavernPackVersionNotFound => 'Version not found';
+
+  @override
+  String get tavernPackVersionRemoved => 'This version is withdrawn and can\'t be chosen anew';
+
+  @override
+  String get tavernPackTimerConflict =>
+      'Upgrade changed sticky/cooldown settings: reset once-only state or add a new instance.';
+
+  @override
+  String get tavernPackTargetGone => 'The character, chat or binding is gone';
+
+  @override
+  String get tavernPackAuthorityConflict => 'The character\'s source changed; refresh and confirm again';
+
+  @override
+  String get tavernPackCastUnproven => 'Can\'t confirm this character was imported from this pack';
+
+  @override
+  String get tavernPackCastOtherVersion => 'The linked character comes from another version of this pack';
+
+  @override
+  String get tavernPackExportChanged => 'The export\'s sources or options changed; preview again';
+
+  @override
+  String get tavernScripts => 'Script library';
+
+  @override
+  String get tavernScriptsEmpty => 'No global scripts yet';
+
+  @override
+  String get tavernScriptsEmptyMessage =>
+      'Import a script JSON from Tavern Helper; the ones turned on run on the whole-page canvas.';
+
+  @override
+  String get tavernScriptsImport => 'Import scripts';
+
+  @override
+  String tavernScriptsImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count scripts to the library',
+      one: 'Added a script to the library',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tavernScriptsExportAll => 'Export all';
+
+  @override
+  String get tavernScriptsOrder => 'Reorder';
+
+  @override
+  String get tavernScriptsOrderNote => 'They run top to bottom. Drag the handle on the right to move one.';
+
+  @override
+  String tavernScriptCount(int count) {
+    return '$count';
+  }
+
+  @override
+  String get tavernScriptUnnamed => 'Untitled script';
+
+  @override
+  String get tavernScriptOpenFolder => 'Open folder';
+
+  @override
+  String get tavernScriptExport => 'Export';
+
+  @override
+  String get tavernScriptDelete => 'Delete';
+
+  @override
+  String tavernScriptDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get tavernScriptDeleteMessage => 'Its variables and buttons go with it. It can\'t be brought back.';
+
+  @override
+  String get tavernChatScripts => 'Scripts';
+
+  @override
+  String get tavernChatScriptsNote => 'In the order they run';
+
+  @override
+  String get tavernScriptSourceGlobal => 'Global';
+
+  @override
+  String get tavernScriptSourcePreset => 'Preset';
+
+  @override
+  String get tavernScriptSourceCard => 'Card';
+
+  @override
+  String tavernChatScriptsSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count scripts didn\'t run',
+      one: 'A script didn\'t run',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get updateCheck => 'Check for updates';
 
   @override
@@ -26645,6 +37500,9 @@ class L10nEn extends L10n {
 
   @override
   String get viewTipCopyPath => 'Long-press a file in a changes card to copy its path';
+
+  @override
+  String get viewTipCompanion => 'The Companion Room lives in the Switch Host sheet';
 
   @override
   String get viewTipAnswerInline => 'When the AI asks you something, just type the answer in the composer';
@@ -28825,10 +39683,10 @@ class L10nEn extends L10n {
   String get workshopTitle => 'Workshop';
 
   @override
-  String get workshopSubtitle => 'Browse themes and pixel pets made by the community';
+  String get workshopSubtitle => 'Themes, pets and companions made by others. Install the ones you like';
 
   @override
-  String get workshopEntrySubtitle => 'Discover themes and pixel pets';
+  String get workshopEntrySubtitle => 'Find pets and companions made by others';
 
   @override
   String get workshopTabBrowse => 'Browse';
@@ -28841,6 +39699,9 @@ class L10nEn extends L10n {
 
   @override
   String get workshopKindPet => 'Pixel pets';
+
+  @override
+  String get workshopKindCompanion => 'Companions';
 
   @override
   String get workshopKindTheme => 'Themes';
@@ -28991,6 +39852,9 @@ class L10nEn extends L10n {
   String get workshopInstallDonePet => 'Installed! Switch to it on the Pets page.';
 
   @override
+  String get workshopInstallDoneCompanion => 'Installed! Meet her in the Companion Room.';
+
+  @override
   String get workshopInstallDoneTheme => 'Installed! Switch to it under Appearance.';
 
   @override
@@ -29084,6 +39948,9 @@ class L10nEn extends L10n {
   String get workshopErrorUnsupported => 'This app version doesn’t support this item type.';
 
   @override
+  String get workshopErrorCompanionOff => 'Companion items are turned off for now.';
+
+  @override
   String get workshopErrorUploadOff => 'The Workshop isn\'t taking uploads right now.';
 
   @override
@@ -29097,6 +39964,14 @@ class L10nEn extends L10n {
 
   @override
   String get workshopErrorDowngrade => 'A newer version is already installed — won’t downgrade.';
+
+  @override
+  String get workshopErrorRuntimeMissing =>
+      'Invite a character in the Companion Room first before installing other companions.';
+
+  @override
+  String get workshopErrorReadersBusy =>
+      'She’s in use. Exit the Companion Room or close the floating window, then try again.';
 
   @override
   String get workshopErrorInstallRecord => 'Local install record mismatch — nothing changed.';
@@ -29233,7 +40108,7 @@ class L10nEn extends L10n {
   String get workshopInstalledEmptyTitle => 'Nothing from the Workshop yet';
 
   @override
-  String get workshopInstalledEmptyMessage => 'Themes and pixel pets installed from Browse appear here.';
+  String get workshopInstalledEmptyMessage => 'Pets and companions you get in Browse show up here.';
 
   @override
   String get workshopInstalledEmptyAction => 'Browse';
@@ -29261,6 +40136,9 @@ class L10nEn extends L10n {
 
   @override
   String get workshopInstalledStatusNotListed => 'Not in the Workshop right now';
+
+  @override
+  String get workshopInstalledStatusCompanionOff => 'Companion items are off for now';
 
   @override
   String get workshopInstalledStatusRewritten => 'Differs from the same version in the Workshop';
@@ -29412,7 +40290,7 @@ class L10nEn extends L10n {
   String get workshopMineEmptyTitle => 'No submissions yet';
 
   @override
-  String get workshopMineEmptyMessage => 'Share a theme or pixel pet you made.';
+  String get workshopMineEmptyMessage => 'Made a pet or a companion? Send it in for others to use.';
 
   @override
   String get workshopMineEmptyFiltered => 'Nothing with this status';
@@ -29618,16 +40496,20 @@ class L10nEn extends L10n {
   String get workshopPublishChooseTitle => 'Choose what to submit';
 
   @override
+  String get workshopPublishCompanionCurrent => 'Your current companion';
+
+  @override
   String get workshopPublishSourcesEmptyTitle => 'Nothing on this phone to submit';
 
   @override
-  String get workshopPublishSourcesEmptyMessage => 'Submit a local theme or pixel pet, or pick a ZIP directly.';
+  String get workshopPublishSourcesEmptyMessage =>
+      'Submit a local theme, pixel pet, or companion, or pick a ZIP directly.';
 
   @override
   String get workshopPublishFromFile => 'Choose a file';
 
   @override
-  String get workshopPublishFromFileHint => 'A theme or pixel pet ZIP; no need to import it first';
+  String get workshopPublishFromFileHint => 'A theme, pet, or companion ZIP; no need to import it first';
 
   @override
   String get workshopPublishTitleEnHelper => 'Optional; the Chinese name is used if empty';
@@ -29646,6 +40528,13 @@ class L10nEn extends L10n {
 
   @override
   String get workshopPublishPetsIssue => 'Couldn\'t read the pixel pets on this phone.';
+
+  @override
+  String get workshopPublishCompanionIssue => 'Couldn\'t read the companion on this phone.';
+
+  @override
+  String get workshopPublishNoCompanion =>
+      'There\'s no companion on this phone yet. Invite one in the Companion room first.';
 
   @override
   String get workshopPublishSectionSource => 'What to submit';
@@ -29912,7 +40801,7 @@ class L10nEn extends L10n {
 
   @override
   String get workshopPublishErrorPreviewConflict =>
-      'The pack already contains preview.png. Remove the extra cover before submitting.';
+      'This companion pack already has a preview.png. Remove the cover to submit as usual.';
 
   @override
   String get workshopPublishErrorPreviewMissing => 'Preview image not found. Pick it again or submit without one.';
@@ -30005,4 +40894,199 @@ class L10nEn extends L10n {
   @override
   String get workspaceRecoveryFailed =>
       'Operation didn’t finish. Check engine status and logs; this page reflects the active mode.';
+
+  @override
+  String get phoneChrootEngine => 'Root chroot launch';
+  @override
+  String get phoneChrootHint =>
+      'Experimental and off by default; applies on the next start. Mutually exclusive with direct launch and tawcroot. Requires Root (su): runs the existing Ubuntu rootfs with kernel chroot inside a private mount namespace and drops back to the app’s own UID/GID so all data and file ownership stay intact for switching back anytime. Falls back to compatible launch automatically on failure.';
+  @override
+  String get phoneChrootFailedHint =>
+      'Root chroot didn’t start on this phone (Root permission may be denied or unsupported), so compatible launch is used. Stop the engine and turn this on to try again.';
+  @override
+  String get phoneChrootUnavailable =>
+      'Required system chroot/unshare tools are missing, or the current runtime lacks setpriv.';
+  @override
+  String get phoneLaunchChroot => 'Root chroot';
+  @override
+  String get phoneChrootLaunchFailed => 'Root chroot failed to start';
+  @override
+  String get phoneChrootUnsupported =>
+      'This start’s settings aren’t supported by chroot yet, compatible launch for now';
+  @override
+  String get phoneDroidspacesEngine => 'Droidspaces container launch';
+  @override
+  String get phoneDroidspacesHint =>
+      'Requires Root (su) and a running Droidspaces container; mutually exclusive with Direct, tawcroot, and Root chroot. Deploys DSH into an isolated prefix without touching container Node/pnpm; --net=host is recommended. Falls back automatically on failure.';
+  @override
+  String get phoneDroidspacesFailedHint =>
+      'Droidspaces failed to start (check Root access and container status), so compatible launch is used. Stop the engine and turn this on to try again.';
+  @override
+  String get phoneDroidspacesUnavailable =>
+      'Droidspaces container launch isn’t available with this device or configuration.';
+  @override
+  String get phoneDroidspacesNotRunning => 'Target Droidspaces container isn’t running, compatible launch for now';
+  @override
+  String get phoneLaunchDroidspaces => 'Droidspaces container';
+  @override
+  String get phoneDroidspacesLaunchFailed => 'Droidspaces failed to start';
+  @override
+  String get phoneDroidspacesUnsupported =>
+      'Current Droidspaces settings aren’t supported yet, compatible launch for now';
+  @override
+  String get phoneDroidspacesSectionTitle => 'Droidspaces native container';
+  @override
+  String get phoneDroidspacesContainerConfig => 'Container settings';
+  @override
+  String get phoneDroidspacesProbe => 'Probe running containers';
+  @override
+  String get phoneDroidspacesProbing => 'Probing containers…';
+  @override
+  String get phoneDroidspacesHostNetOk => 'Host network active (--net=host)';
+  @override
+  String get phoneDroidspacesHostNetWarn => 'Non-host network: --net=host is recommended for Phone Control MCP';
+  @override
+  String get phoneDroidspacesEngineReady => 'Isolated engine deployed in container';
+  @override
+  String get phoneDroidspacesEnginePending =>
+      'Isolated engine will deploy on first start (won’t overwrite container Node/pnpm)';
+  @override
+  String get phoneDroidspacesConfigSaved => 'Saved Droidspaces container settings';
+  @override
+  String get phoneDroidspacesConfigFailed =>
+      'Could not save Droidspaces settings; check values and stop the engine first';
+  @override
+  String get phoneDroidspacesFieldContainer => 'Container name';
+  @override
+  String get phoneDroidspacesFieldUser => 'Container user (empty for root)';
+  @override
+  String get phoneDroidspacesFieldBinary => 'droidspaces binary path';
+  @override
+  String get phoneDroidspacesFieldWorkdir => 'Container working directory';
+  @override
+  String get phoneLaunchMethods => 'Launch methods';
+  @override
+  String get phoneDroidspacesOnlyBadge => 'Droidspaces only';
+  @override
+  String get phoneDroidspacesEngineMissingSlim => 'No DSH engine in container; tap “Import container engine” below';
+  @override
+  String get phoneDroidspacesImportEngine => 'Import container engine';
+  @override
+  String get phoneDroidspacesImportEngineHint => 'Install or upgrade container DSH from a .tar.xz / .tar.gz archive';
+  @override
+  String get phoneDroidspacesImportFieldPath => 'Archive path (host or container path)';
+  @override
+  String get phoneDroidspacesImportRunning => 'Importing container engine…';
+  @override
+  String get phoneDroidspacesImportSuccess => 'Container engine imported and activated';
+  @override
+  String get phoneDroidspacesImportFailed => 'Engine import failed; check container status and path';
+  @override
+  String get phoneDroidspacesClearLegacyTitle => 'Clear legacy bundled cache';
+  @override
+  String phoneDroidspacesClearLegacyHint(int mb) {
+    return 'Frees ~$mb MB (legacy read-only files only; container data stays intact)';
+  }
+  @override
+  String get phoneDroidspacesClearLegacyConfirm => 'Removes only legacy read-only files; container data stays intact.';
+  @override
+  String phoneDroidspacesClearLegacyDone(int mb) {
+    return 'Cleared legacy bundled cache (~$mb MB freed)';
+  }
+  @override
+  String get remoteRelaySwitchWarning =>
+      'DSH Remote connects to one host at a time. Switching disconnects the previous host.';
+  @override
+  String get remoteSwitchWarning => 'Connects to one host at a time. Switching disconnects the previous host.';
+  @override
+  String get remotePairEntryHint =>
+      'Scan the QR code in your computer’s Remote plugin. No Remote account needed (sign in to DeepSeek first).';
+  @override
+  String get remotePairAddComputer => 'Add a computer by scanning';
+  @override
+  String get speechOutputSource => 'Voice';
+  @override
+  String get speechOutputSystem => 'The phone\'s own';
+  @override
+  String get speechOutputSystemHint => 'System text-to-speech, works offline';
+  @override
+  String get speechOutputOpenai => 'OpenAI-compatible API';
+  @override
+  String get speechOutputOpenaiHint =>
+      'Works with OpenAI, SiliconFlow, and self-hosted GPT-SoVITS, CosyVoice, or edge-tts';
+  @override
+  String get speechOutputCustom => 'Custom HTTP';
+  @override
+  String get speechOutputCustomHint => 'Anything else: describe the request and the reply';
+  @override
+  String get speechOutputApi => 'API';
+  @override
+  String get speechOutputBase => 'Address';
+  @override
+  String get speechOutputBaseHelper => 'Up to /v1; the app adds /audio/speech';
+  @override
+  String get speechOutputKeyHelper => 'Kept in this phone\'s secure storage';
+  @override
+  String get speechOutputModel => 'Model';
+  @override
+  String get speechOutputVoice => 'Voice';
+  @override
+  String get speechOutputVoiceHelper => 'The service\'s voice name, like alloy, or a speaker on your own server';
+  @override
+  String get speechOutputRequest => 'Request';
+  @override
+  String get speechOutputUrl => 'Request URL';
+  @override
+  String get speechOutputUrlHelper => '{text} works in the URL too';
+  @override
+  String get speechOutputMethod => 'Method';
+  @override
+  String get speechOutputHeaders => 'Headers';
+  @override
+  String get speechOutputHeadersHelper => 'One per line; kept in secure storage';
+  @override
+  String get speechOutputBody => 'Body';
+  @override
+  String get speechOutputBodyHelper => '{text} is replaced by the text to read aloud.';
+  @override
+  String get speechOutputField => 'Audio field';
+  @override
+  String get speechOutputFieldHelper =>
+      'For JSON replies, enter the audio field path (e.g. data.audio, base64 or URL); leave blank for raw audio';
+  @override
+  String get speechOutputPrivacy => 'The text to read aloud is sent to the voice service you select.';
+  @override
+  String get speechOutputPreview => 'Preview';
+  @override
+  String get speechOutputPreviewing => 'Requesting…';
+  @override
+  String get speechOutputPreviewOk => 'Voice preview completed.';
+  @override
+  String speechOutputPreviewFailed(String reason) {
+    return 'Didn\'t work: $reason';
+  }
+  @override
+  String get speechOutputNotSetUp => 'Fill in the address above first.';
+  @override
+  String get speechOutputUnavailable => 'No Chinese voice installed. Add one under Text-to-speech in system settings.';
+  @override
+  String get speechOutputPreset => 'Popular services';
+  @override
+  String get speechOutputPresetHint => 'Xiaomi MiMo, OpenAI, SiliconFlow, Alibaba Model Studio: just add a key';
+  @override
+  String get speechOutputService => 'Service';
+  @override
+  String speechOutputKeyWhere(String site) {
+    return 'Get one at $site; kept in this phone\'s secure storage';
+  }
+  @override
+  String get speechOutputVoiceCustomHelper => 'Pick one, or type a voice ID the service gave you';
+  @override
+  String get speechOutputStyle => 'Speaking style';
+  @override
+  String get speechOutputStyleHelper => 'Describe the reading style, or leave it blank to use the service default.';
+  @override
+  String get speechOutputFemale => 'female';
+  @override
+  String get speechOutputMale => 'male';
 }

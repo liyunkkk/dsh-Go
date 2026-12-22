@@ -474,62 +474,6 @@
   "phoneLaunchTawcroot": "tawcroot",
   "phoneTawcLaunchFailed": "tawcroot failed to start",
   "phoneTawcUnsupported": "This start’s settings aren’t supported by tawcroot yet, compatible launch for now",
-  "phoneChrootEngine": "Root chroot launch",
-  "phoneChrootHint": "Experimental and off by default; applies on the next start. Mutually exclusive with direct launch and tawcroot. Requires Root (su): runs the existing Ubuntu rootfs with kernel chroot inside a private mount namespace and drops back to the app’s own UID/GID so all data and file ownership stay intact for switching back anytime. Falls back to compatible launch automatically on failure.",
-  "phoneChrootFailedHint": "Root chroot didn’t start on this phone (Root permission may be denied or unsupported), so compatible launch is used. Stop the engine and turn this on to try again.",
-  "phoneChrootUnavailable": "Required system chroot/unshare tools are missing, or the current runtime lacks setpriv.",
-  "phoneLaunchChroot": "Root chroot",
-  "phoneChrootLaunchFailed": "Root chroot failed to start",
-  "phoneChrootUnsupported": "This start’s settings aren’t supported by chroot yet, compatible launch for now",
-  "phoneDroidspacesEngine": "Droidspaces container launch",
-  "phoneDroidspacesHint": "Requires Root (su) and a running Droidspaces container; mutually exclusive with Direct, tawcroot, and Root chroot. Deploys DSH into an isolated prefix without touching container Node/pnpm; --net=host is recommended. Falls back automatically on failure.",
-  "phoneDroidspacesFailedHint": "Droidspaces failed to start (check Root access and container status), so compatible launch is used. Stop the engine and turn this on to try again.",
-  "phoneDroidspacesUnavailable": "Droidspaces container launch isn’t available with this device or configuration.",
-  "phoneDroidspacesNotRunning": "Target Droidspaces container isn’t running, compatible launch for now",
-  "phoneLaunchDroidspaces": "Droidspaces container",
-  "phoneDroidspacesLaunchFailed": "Droidspaces failed to start",
-  "phoneDroidspacesUnsupported": "Current Droidspaces settings aren’t supported yet, compatible launch for now",
-  "phoneDroidspacesSectionTitle": "Droidspaces native container",
-  "phoneDroidspacesContainerConfig": "Container settings",
-  "phoneDroidspacesProbe": "Probe running containers",
-  "phoneDroidspacesProbing": "Probing containers…",
-  "phoneDroidspacesHostNetOk": "Host network active (--net=host)",
-  "phoneDroidspacesHostNetWarn": "Non-host network: --net=host is recommended for Phone Control MCP",
-  "phoneDroidspacesEngineReady": "Isolated engine deployed in container",
-  "phoneDroidspacesEnginePending": "Isolated engine will deploy on first start (won’t overwrite container Node/pnpm)",
-  "phoneDroidspacesConfigSaved": "Saved Droidspaces container settings",
-  "phoneDroidspacesConfigFailed": "Could not save Droidspaces settings; check values and stop the engine first",
-  "phoneDroidspacesFieldContainer": "Container name",
-  "phoneDroidspacesFieldUser": "Container user (empty for root)",
-  "phoneDroidspacesFieldBinary": "droidspaces binary path",
-  "phoneDroidspacesFieldWorkdir": "Container working directory",
-  "phoneLaunchMethods": "Launch methods",
-  "phoneDroidspacesOnlyBadge": "Droidspaces only",
-  "phoneDroidspacesEngineMissingSlim": "No DSH engine in container; tap “Import container engine” below",
-  "phoneDroidspacesImportEngine": "Import container engine",
-  "phoneDroidspacesImportEngineHint": "Install or upgrade container DSH from a .tar.xz / .tar.gz archive",
-  "phoneDroidspacesImportFieldPath": "Archive path (host or container path)",
-  "phoneDroidspacesImportRunning": "Importing container engine…",
-  "phoneDroidspacesImportSuccess": "Container engine imported and activated",
-  "phoneDroidspacesImportFailed": "Engine import failed; check container status and path",
-  "phoneDroidspacesClearLegacyTitle": "Clear legacy bundled cache",
-  "phoneDroidspacesClearLegacyHint": "Frees ~{mb} MB (legacy read-only files only; container data stays intact)",
-  "@phoneDroidspacesClearLegacyHint": {
-    "placeholders": {
-      "mb": {
-        "type": "int"
-      }
-    }
-  },
-  "phoneDroidspacesClearLegacyConfirm": "Removes only legacy read-only files; container data stays intact.",
-  "phoneDroidspacesClearLegacyDone": "Cleared legacy bundled cache (~{mb} MB freed)",
-  "@phoneDroidspacesClearLegacyDone": {
-    "placeholders": {
-      "mb": {
-        "type": "int"
-      }
-    }
-  },
   "phoneActualLaunchMode": "Current launch",
   "phoneLaunchNotObserved": "Not running",
   "phoneLastLaunchSelection": "Last launch",
@@ -777,5 +721,61 @@
   "phoneIosServiceHint": "Starts on demand after approval and stops when done, clearing the system “Automation Running” banner.",
   "phoneIosSetupHint": "Keep LocalDevVPN connected. On first use, allow control for 30 minutes.",
   "phoneIosReturnHint": "Return to this conversation when the task finishes, then stop the phone-control service.",
-  "phoneIosNeedsSetup": "Runner not ready. Verify the local engine and developer setup."
+  "phoneIosNeedsSetup": "Runner not ready. Verify the local engine and developer setup.",
+  "phoneChrootEngine": "Root chroot launch",
+  "phoneChrootHint": "Experimental and off by default; applies on the next start. Mutually exclusive with direct launch and tawcroot. Requires Root (su): runs the existing Ubuntu rootfs with kernel chroot inside a private mount namespace and drops back to the app’s own UID/GID so all data and file ownership stay intact for switching back anytime. Falls back to compatible launch automatically on failure.",
+  "phoneChrootFailedHint": "Root chroot didn’t start on this phone (Root permission may be denied or unsupported), so compatible launch is used. Stop the engine and turn this on to try again.",
+  "phoneChrootUnavailable": "Required system chroot/unshare tools are missing, or the current runtime lacks setpriv.",
+  "phoneLaunchChroot": "Root chroot",
+  "phoneChrootLaunchFailed": "Root chroot failed to start",
+  "phoneChrootUnsupported": "This start’s settings aren’t supported by chroot yet, compatible launch for now",
+  "phoneDroidspacesEngine": "Droidspaces container launch",
+  "phoneDroidspacesHint": "Requires Root (su) and a running Droidspaces container; mutually exclusive with Direct, tawcroot, and Root chroot. Deploys DSH into an isolated prefix without touching container Node/pnpm; --net=host is recommended. Falls back automatically on failure.",
+  "phoneDroidspacesFailedHint": "Droidspaces failed to start (check Root access and container status), so compatible launch is used. Stop the engine and turn this on to try again.",
+  "phoneDroidspacesUnavailable": "Droidspaces container launch isn’t available with this device or configuration.",
+  "phoneDroidspacesNotRunning": "Target Droidspaces container isn’t running, compatible launch for now",
+  "phoneLaunchDroidspaces": "Droidspaces container",
+  "phoneDroidspacesLaunchFailed": "Droidspaces failed to start",
+  "phoneDroidspacesUnsupported": "Current Droidspaces settings aren’t supported yet, compatible launch for now",
+  "phoneDroidspacesSectionTitle": "Droidspaces native container",
+  "phoneDroidspacesContainerConfig": "Container settings",
+  "phoneDroidspacesProbe": "Probe running containers",
+  "phoneDroidspacesProbing": "Probing containers…",
+  "phoneDroidspacesHostNetOk": "Host network active (--net=host)",
+  "phoneDroidspacesHostNetWarn": "Non-host network: --net=host is recommended for Phone Control MCP",
+  "phoneDroidspacesEngineReady": "Isolated engine deployed in container",
+  "phoneDroidspacesEnginePending": "Isolated engine will deploy on first start (won’t overwrite container Node/pnpm)",
+  "phoneDroidspacesConfigSaved": "Saved Droidspaces container settings",
+  "phoneDroidspacesConfigFailed": "Could not save Droidspaces settings; check values and stop the engine first",
+  "phoneDroidspacesFieldContainer": "Container name",
+  "phoneDroidspacesFieldUser": "Container user (empty for root)",
+  "phoneDroidspacesFieldBinary": "droidspaces binary path",
+  "phoneDroidspacesFieldWorkdir": "Container working directory",
+  "phoneLaunchMethods": "Launch methods",
+  "phoneDroidspacesOnlyBadge": "Droidspaces only",
+  "phoneDroidspacesEngineMissingSlim": "No DSH engine in container; tap “Import container engine” below",
+  "phoneDroidspacesImportEngine": "Import container engine",
+  "phoneDroidspacesImportEngineHint": "Install or upgrade container DSH from a .tar.xz / .tar.gz archive",
+  "phoneDroidspacesImportFieldPath": "Archive path (host or container path)",
+  "phoneDroidspacesImportRunning": "Importing container engine…",
+  "phoneDroidspacesImportSuccess": "Container engine imported and activated",
+  "phoneDroidspacesImportFailed": "Engine import failed; check container status and path",
+  "phoneDroidspacesClearLegacyTitle": "Clear legacy bundled cache",
+  "phoneDroidspacesClearLegacyHint": "Frees ~{mb} MB (legacy read-only files only; container data stays intact)",
+  "@phoneDroidspacesClearLegacyHint": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneDroidspacesClearLegacyConfirm": "Removes only legacy read-only files; container data stays intact.",
+  "phoneDroidspacesClearLegacyDone": "Cleared legacy bundled cache (~{mb} MB freed)",
+  "@phoneDroidspacesClearLegacyDone": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  }
 }
