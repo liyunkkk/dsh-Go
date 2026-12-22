@@ -4,7 +4,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../desktop/platform.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/drawer_view_state.dart';
 import '../../../state/session_attention_state.dart';
@@ -29,7 +28,6 @@ class DrawerFilterBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final desktop = isDesktop;
     final filter = ref.watch(drawerFilterProvider);
     final scope = ref.watch(drawerScopeProvider);
     if (scope == null || (scope.sessions.isEmpty && filter == DrawerFilter.all)) {
