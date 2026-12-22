@@ -8,6 +8,7 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../phone/android_shell_channel.dart';
 import '../../state/phone_state.dart';
+import '../../state/root_state.dart';
 import '../common/app_dialog.dart';
 import '../common/list_page_row.dart';
 import '../common/risk_notice.dart';
@@ -30,7 +31,7 @@ String androidShellErrorText(L10n l10n, String code) => switch (code) {
   'busy' => l10n.androidShellErrorBusy,
   'invalidArguments' => l10n.androidShellErrorInvalidArguments,
   'cancelled' => l10n.androidShellErrorCancelled,
-  'timeout' => l10n.androidShellErrorTimeout,
+  'timeout' || 'rootTimeout' => l10n.androidShellErrorTimeout,
   'confirmationDenied' => l10n.androidShellErrorConfirmationDenied,
   'cleanupFailed' => l10n.androidShellErrorCleanupFailed,
   'locked' => l10n.androidShellErrorLocked,
@@ -40,6 +41,9 @@ String androidShellErrorText(L10n l10n, String code) => switch (code) {
   'nativeUnavailable' => l10n.androidShellErrorNativeUnavailable,
   'invalidResponse' => l10n.androidShellErrorInvalidResponse,
   'stopFailed' => l10n.androidShellErrorStopFailed,
+  'rootPluginRequired' => l10n.androidShellErrorRootPluginRequired,
+  'rootCancelled' => l10n.androidShellErrorRootCancelled,
+  'rootStartFailed' => l10n.androidShellErrorRootStartFailed,
   _ => l10n.androidShellErrorUnknown,
 };
 
@@ -114,13 +118,15 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
       final l10n = context.l10n;
       final accepted = await confirmRisk(
         context,
-        RiskNotice(
-          id: 'phone.android-shell.enable',
-          level: RiskLevel.high,
-          title: l10n.androidShellRiskTitle,
-          body: l10n.androidShellRiskBody,
-          action: l10n.androidShellRiskAction,
-        ),
+        _status.backend == AndroidShellBackend.root
+            ? RiskNotices.androidShellRoot
+            : RiskNotice(
+                id: 'phone.android-shell.enable',
+                level: RiskLevel.high,
+                title: l10n.androidShellRiskTitle,
+                body: l10n.androidShellRiskBody,
+                action: l10n.androidShellRiskAction,
+              ),
       );
       if (!accepted || !mounted) return const AndroidShellResult(true);
       final phone = ref.read(phoneProvider);
@@ -128,7 +134,22 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
         return const AndroidShellResult(false, errorCode: 'disabled');
       }
     }
-    return _channel.configure(enabled: enabled, backend: _status.backend);
+    // Turning off a Root selection left behind by a removed plugin falls back
+    // to Shizuku so the switch always shuts cleanly even while Root is locked.
+    final rootUnlocked = ref.read(localRootUnlockedProvider) && _status.root.available;
+    final backend = !enabled && _status.backend == AndroidShellBackend.root && !rootUnlocked
+        ? AndroidShellBackend.shizuku
+        : _status.backend;
+    return _channel.configure(enabled: enabled, backend: backend);
+  });
+
+  /// Root runs every command as UID 0: switching to it is confirmed each time.
+  Future<void> _selectBackend(AndroidShellBackend backend) => _run(() async {
+    if (backend == AndroidShellBackend.root) {
+      final accepted = await confirmRisk(context, RiskNotices.androidShellRoot);
+      if (!accepted || !mounted) return const AndroidShellResult(true);
+    }
+    return _channel.configure(enabled: _status.enabled, backend: backend);
   });
 
   Future<void> _authorize() =>
@@ -258,9 +279,9 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
           margin: _margin,
           title: l10n.androidShellBackend,
           children: [
-            for (final backend in AndroidShellBackend.values)
+            for (final option in backends)
               Semantics(
-                selected: _status.backend == backend,
+                selected: backend == option,
                 inMutuallyExclusiveGroup: true,
                 child: ListPageRow(
                   key: ValueKey('android-shell-backend-${backend.name}'),
@@ -320,8 +341,16 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
             margin: _margin,
             children: [
               ListPageRow(
-                key: ValueKey(shizuku ? 'android-shell-connect-shizuku' : 'android-shell-connect'),
-                title: shizuku ? l10n.androidShellConnectChannel : l10n.androidShellConnect,
+                key: ValueKey(switch (backend) {
+                  AndroidShellBackend.shizuku => 'android-shell-connect-shizuku',
+                  AndroidShellBackend.adb => 'android-shell-connect',
+                  AndroidShellBackend.root => 'android-shell-connect-root',
+                }),
+                title: switch (backend) {
+                  AndroidShellBackend.shizuku => l10n.androidShellConnectChannel,
+                  AndroidShellBackend.adb => l10n.androidShellConnect,
+                  AndroidShellBackend.root => l10n.androidShellConnectRoot,
+                },
                 titleMaxLines: 2,
                 subtitle: !_status.enabled ? l10n.androidShellErrorDisabled : null,
                 onTap: canSetup && _status.enabled

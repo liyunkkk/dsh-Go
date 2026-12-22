@@ -217,13 +217,23 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
     final conn = ref.watch(readListLiveConnectionProvider);
     // Title reads of a connection that went land nowhere, and what it had
     // queued isn't read; a rebuild on the same connection carries them on.
-    if (conn == null || !identical(_titleReads?.client, conn.client)) _retireTitleReads();
+    if (conn == null || !conn.hasDsh || !identical(_titleReads?.client, conn.client)) _retireTitleReads();
     _titleReads?.ref = r;
-    if (conn == null) {
+    if (conn == null || !conn.hasDsh) {
       _buildRead = null;
+      if (conn != null) {
+        _all = const [];
+        _archived = const {};
+        _origin = null;
+      }
       return r.read(readListCacheProvider).stamp(<SessionSummary>[], null, Object());
     }
     final identity = r.watch(readListIdentityProvider);
+    if (_origin != null && _origin!.identity != identity) {
+      _all = const [];
+      _archived = const {};
+      _origin = null;
+    }
     // Only a waiting or sending archive has anything to retire; otherwise a
     // mux state change must not republish the list mid-load.
     final muxChanges = conn.client.mux.states.listen((_) {
@@ -583,7 +593,7 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
   Future<void> _refresh({required bool afterBuild, SessionArchiveFilter? view}) async {
     final r = ref;
     final conn = r.read(readListLiveConnectionProvider);
-    if (conn == null) return;
+    if (conn == null || !conn.hasDsh) return;
     if (state.isLoading && _buildRead != null) {
       try {
         await _buildRead;
@@ -602,7 +612,7 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
   Future<void> _refreshNow({SessionArchiveFilter? view, bool silent = false}) async {
     final r = ref;
     final conn = r.read(readListLiveConnectionProvider);
-    if (conn == null) return;
+    if (conn == null || !conn.hasDsh) return;
     final seq = ++_loadSeq;
     final identity = r.read(readListIdentityProvider);
     final cache = r.read(readListCacheProvider);
@@ -649,8 +659,14 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
   /// permission preset even when 自动批准命令 is on.
   Future<String> create({bool autoApprove = true}) async {
     final conn = ref.read(activeConnectionProvider).value;
-    if (conn == null) throw StateError('not connected');
-    return createForConnection(conn, autoApprove: autoApprove, isCurrent: () => true);
+    if (conn == null || !conn.hasDsh) throw StateError('not connected');
+    return createForConnection(
+      conn,
+      autoApprove: autoApprove,
+      isCurrent: () => true,
+      agentPreset: agentPreset,
+      onPresetFallback: onPresetFallback,
+    );
   }
 
   /// Creates for a captured connection. The caller retires its intent through
@@ -659,6 +675,8 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
     HostConnection conn, {
     required bool Function() isCurrent,
     bool autoApprove = true,
+    String? agentPreset,
+    PresetFallback? onPresetFallback,
   }) async {
     final owner = ref;
     void checkCurrent() {
@@ -681,7 +699,9 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
       conn.client,
       workspaceId,
       cwd: conn.isLocal ? localWorkspaceDir : conn.workingDirectory,
+      agentPreset: agentPreset,
       checkCurrent: checkCurrent,
+      onPresetFallback: onPresetFallback,
     );
     checkCurrent();
     // Safe mode keeps the default preset: the agent there repairs the engine
@@ -714,6 +734,7 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
     final idsSet = sessionIds.toSet();
     final ids = idsSet.toList();
     if (conn == null ||
+        !conn.hasDsh ||
         !identical(ref.read(readListLiveConnectionProvider), conn) ||
         ids.isEmpty ||
         state.isLoading ||
@@ -891,21 +912,21 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
       throw const DshClosedException('session is being deleted');
     }
     final conn = ref.read(activeConnectionProvider).value;
-    if (conn == null) throw const DshClosedException('not connected');
+    if (conn == null || !conn.hasDsh) throw const DshClosedException('not connected');
     await conn.client.archiveSession(sessionId, stopActivity: true);
     await refresh();
   }
 
   Future<void> unarchive(String sessionId) async {
     final conn = ref.read(activeConnectionProvider).value;
-    if (conn == null) throw const DshClosedException('not connected');
+    if (conn == null || !conn.hasDsh) throw const DshClosedException('not connected');
     await conn.client.unarchiveSession(sessionId);
     await refresh();
   }
 
   Future<void> rename(String sessionId, String title) async {
     final conn = ref.read(activeConnectionProvider).value;
-    if (conn == null) return;
+    if (conn == null || !conn.hasDsh) return;
     await conn.client.renameSession(sessionId, title);
     await refresh();
   }

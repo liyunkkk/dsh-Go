@@ -786,6 +786,13 @@ class BackgroundControl private constructor(context: Context) {
         }
         if (previewChanged) onPreviewChanged()
         val released = taskResource.releaseSealed(captured) { it.release() }
+        if (!released) {
+            // If a peer's call queue is already retired while its privileged process is still alive,
+            // OP_RELEASE can never reach it; disconnect so the system reclaims its virtual display.
+            captured.map { it.peer }.distinct()
+                .filter { !it.alive() && !it.resourcesGone }
+                .forEach(::disconnectDeadPeer)
+        }
         if (captured.isNotEmpty()) notifyChanged()
         finishInterrupt()
         return released

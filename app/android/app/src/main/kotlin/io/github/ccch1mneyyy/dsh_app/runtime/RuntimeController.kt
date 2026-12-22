@@ -14,6 +14,8 @@ import android.os.Looper
 import android.os.SystemClock
 import io.github.ccch1mneyyy.dsh_app.phone.PhoneControl
 import io.github.ccch1mneyyy.dsh_app.phone.DiagnosticsTool
+import io.github.ccch1mneyyy.dsh_app.root.RootAccessGate
+import io.github.ccch1mneyyy.dsh_app.root.RootController
 import org.json.JSONArray
 import org.json.JSONObject
 import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillStore
@@ -531,6 +533,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 finally { closing?.close() }
                 val publishError = runCatching {
                     SafSharePrefs.notifyRootsChanged(app)
+                    RootController.peek()?.onProfileChanged() ?: RootAccessGate.peek()?.refresh()
                     emitStatus()
                 }.exceptionOrNull()
                 main.post { onDone(error ?: publishError) }
@@ -545,6 +548,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         safShare.state.rootMaintenanceReady && maintenanceStopped()
 
     internal fun rootMaintenanceBlocksRuntime(): Boolean = safShare.state.runtimeBlocked
+
+    /** Non-blocking blocker reason for [RootAccessGate]; null allows disk-backed evaluation even while stopped. */
+    internal fun rootGateBlocker(): String? = when {
+        currentModeSafe() -> RootAccessGate.REASON_SAFE_MODE
+        resetting || rootMaintenanceBlocksRuntime() -> RootAccessGate.REASON_RUNTIME_MAINTENANCE
+        else -> null
+    }
 
     private fun maintenanceStopped(): Boolean = process == null && !resetting && phase !in setOf(
         Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING,
@@ -1218,6 +1228,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         serviceRecovery.clear()
         stopGen = runGen
         resetting = true
+        RootController.peek()?.onProfileChanged() ?: RootAccessGate.peek()?.refresh()
         setPhase(Phase.STOPPING)
         worker.execute {
             try {
@@ -1261,6 +1272,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     resetting = false
                     setPhase(Phase.NOT_INSTALLED)
                 }
+                RootController.peek()?.onProfileChanged() ?: RootAccessGate.peek()?.refresh()
                 main.post { onDone(null) }
             } catch (e: Throwable) {
                 log("[dsh-app] reset failed: ${e.message}", "system")
@@ -1275,6 +1287,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                         else -> Phase.NOT_INSTALLED
                     })
                 }
+                RootController.peek()?.onProfileChanged() ?: RootAccessGate.peek()?.refresh()
                 main.post { onDone(e) }
             }
         }
@@ -1345,6 +1358,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                         "disabled ${plan.disable}, enabled ${plan.enable}, settings layer ${if (plan.patchChanged) "restored" else "unchanged"}",
                     "system",
                 )
+                RootController.peek()?.onProfileChanged() ?: RootAccessGate.peek()?.refresh()
                 main.post { onDone(plan.toMap(), null) }
             } catch (e: Throwable) {
                 log("[dsh-app] restoring the last good plugin set failed: ${e.message}", "system")
@@ -1392,7 +1406,9 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         worker.execute {
             val hazards = try {
                 SafeMode.preflight(installer.rootfs, AppStrings.get(app, R.string.safe_patch_hazard)) { names ->
-                    AppStrings.get(app, R.string.safe_env_hazard, names.joinToString(if (AppStrings.isEnglish(app)) ", " else "、"))
+                    val lang = AppStrings.context(app).resources.configuration.locales[0].language
+                    val sep = if (lang == "zh" || lang == "ja") "、" else ", "
+                    AppStrings.get(app, R.string.safe_env_hazard, names.joinToString(sep))
                 }.map { it.toMap() }
             } catch (_: Exception) {
                 emptyList()
@@ -1618,6 +1634,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         timeline.ready()?.let { log(it, "system") }
         setPhase(Phase.RUNNING)
         PhoneControl.get(app).onEngineReady()
+        RootController.peek()?.onEngineReady()
         val gen = runGen
         main.postDelayed({
             synchronized(this) {
@@ -1702,7 +1719,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             val outcome = SafePolicy.onFailure(safeState, strikes, f, autoSafe(),
                 AppStrings.get(app, R.string.safe_probation_failed), AppStrings.get(app, R.string.safe_auto_started))
             val now = SystemClock.elapsedRealtime()
-            val delay = SafePolicy.autoRestartDelay(f.kind, code, readyAt?.let { now - it }, autoRestarts.toList(), now)
+            val delay = SafePolicy.autoRestartDelay(
+                f.kind, code, readyAt?.let { now - it }, autoRestarts.toList(), now,
+                expected = expected || stopGen >= runGen,
+            )
             if (!outcome.restartSafe && delay != null && DshService.isRunning) {
                 // Killed from outside after a good run (memory pressure, a phantom-process sweep): try again.
                 autoRestarts.removeAll { now - it >= 600_000L }
@@ -1711,8 +1731,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 setPhase(Phase.STARTING)
                 log("[dsh-app] killed from outside; restarting in ${delay / 1000}s", "system")
                 main.postDelayed({
-                    if (gen == runGen && stopGen < gen && phase == Phase.STARTING && process == null && DshService.isRunning) {
-                        startProcess()
+                    synchronized(this) {
+                        if (gen == runGen && stopGen < gen && phase == Phase.STARTING && process == null && DshService.isRunning) {
+                            startProcess()
+                        }
                     }
                 }, delay)
                 return

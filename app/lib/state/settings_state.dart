@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../companion/companion_mind.dart';
+import '../desktop/platform.dart';
 import '../performance/performance_state.dart';
 import '../secrets/secure_storage.dart';
 import 'provider_keys.dart';
@@ -25,6 +29,8 @@ class AppSettings {
     this.chatTextScale = 1.0,
     this.foldCompletedTurns = true,
     this.visualReplies = true,
+    this.hiveAcross = true,
+    this.hiveSeen = false,
     this.customProviderIds = const {},
     this.loaded = false,
   });
@@ -70,6 +76,13 @@ class AppSettings {
   /// Off only drops the instructions; views that arrive are still drawn.
   final bool visualReplies;
 
+  /// Agents on the person's devices may talk to each other. They do it through this phone,
+  /// which is linked to all of them, so this is where it is decided.
+  final bool hiveAcross;
+
+  /// The person has been to the hive: from then on every conversation has the way back to it.
+  final bool hiveSeen;
+
   /// Custom providers created on the local engine whose key is kept on the
   /// phone ([ProviderKeyVault]). Known at launch, before the engine runs, so
   /// the first-run gate can tell "has a model to talk to" without it.
@@ -95,6 +108,8 @@ class AppSettings {
     double? chatTextScale,
     bool? foldCompletedTurns,
     bool? visualReplies,
+    bool? hiveAcross,
+    bool? hiveSeen,
     Set<String>? customProviderIds,
     bool? loaded,
   }) => AppSettings(
@@ -111,6 +126,8 @@ class AppSettings {
     chatTextScale: chatTextScale ?? this.chatTextScale,
     foldCompletedTurns: foldCompletedTurns ?? this.foldCompletedTurns,
     visualReplies: visualReplies ?? this.visualReplies,
+    hiveAcross: hiveAcross ?? this.hiveAcross,
+    hiveSeen: hiveSeen ?? this.hiveSeen,
     customProviderIds: customProviderIds ?? this.customProviderIds,
     loaded: loaded ?? this.loaded,
   );
@@ -124,6 +141,8 @@ abstract final class ChatTextSize {
 
   static bool isValidScale(double scale) => scale.isFinite && scale >= min / base && scale <= max / base;
 }
+
+typedef _Credentials = ({String apiKey, Set<String> providerIds, CompanionMind? picked, CompanionMind? typed});
 
 class SettingsController extends Notifier<AppSettings> {
   static const _apiKeyKey = 'deepseek_api_key';
@@ -150,13 +169,19 @@ class SettingsController extends Notifier<AppSettings> {
     return const AppSettings(autoStartLocalExplicit: false);
   }
 
-  Future<({String apiKey, Set<String> providerIds})> _readCredentials(ProviderKeyVault vault) async {
+  static CompanionMind? _mind(String? stored, Map<String, String> providerKeys) =>
+      stored == null ? null : CompanionMind.fromJson(jsonDecode(stored) as Map<String, Object?>, providerKeys);
+
+  Future<_Credentials> _readCredentials(ProviderKeyVault vault) async {
     if (vault is SecureProviderKeyVault && vault.sharesAppSecureStorage) {
       try {
         final all = await _secure.readAll();
+        final keys = SecureProviderKeyVault.extractProviderKeys(all);
         return (
           apiKey: all[_apiKeyKey] ?? '',
-          providerIds: SecureProviderKeyVault.extractProviderKeys(all).keys.toSet(),
+          providerIds: keys.keys.toSet(),
+          picked: _mind(all[_companionPickedKey], keys),
+          typed: _mind(all[_companionTypedKey], keys),
         );
       } catch (_) {
         // Keystore `readAll` failed (e.g. a corrupted entry); still try the
@@ -167,14 +192,22 @@ class SettingsController extends Notifier<AppSettings> {
         } catch (_) {
           // Keystore unavailable or corrupted; the user can re-enter the key.
         }
-        return (apiKey: apiKey, providerIds: const <String>{});
+        return (apiKey: apiKey, providerIds: const <String>{}, picked: null, typed: null);
       }
     }
-    final results = await Future.wait<Object?>([
-      _secure.read(key: _apiKeyKey).then<String>((v) => v ?? '', onError: (Object _) => ''),
-      vault.readAll().then<Set<String>>((m) => m.keys.toSet(), onError: (Object _) => const <String>{}),
-    ]);
-    return (apiKey: results[0]! as String, providerIds: results[1]! as Set<String>);
+    Future<String?> read(String key) => _secure.read(key: key).then<String?>((v) => v, onError: (Object _) => null);
+    final (apiKey, keys, picked, typed) = await (
+      read(_apiKeyKey),
+      vault.readAll().catchError((Object _) => const <String, String>{}),
+      read(_companionPickedKey),
+      read(_companionTypedKey),
+    ).wait;
+    return (
+      apiKey: apiKey ?? '',
+      providerIds: keys.keys.toSet(),
+      picked: _mind(picked, keys),
+      typed: _mind(typed, keys),
+    );
   }
 
   Future<void> _load() async {
@@ -188,7 +221,7 @@ class SettingsController extends Notifier<AppSettings> {
     );
     final results = await Future.wait<Object?>([credsFuture, prefsFuture, perfFuture]);
     if (!ref.mounted) return;
-    final creds = results[0]! as ({String apiKey, Set<String> providerIds});
+    final creds = results[0]! as _Credentials;
     final prefs = results[1] as SharedPreferences?;
     final explicitAutoStart = prefs?.containsKey(_autoStartKey) ?? false;
     final scale = prefs?.get(_chatTextScaleKey);
@@ -205,10 +238,13 @@ class SettingsController extends Notifier<AppSettings> {
       phoneStorage: prefs?.getBool(_phoneStorageKey) ?? false,
       webPhoneLayout: prefs?.getBool(_webPhoneLayoutKey) ?? true,
       chatSuggestions: prefs?.getBool(_chatSuggestionsKey) ?? true,
-      hardwareEnterSends: prefs?.getBool(_hardwareEnterKey) ?? false,
+      // A computer's keyboard: Enter sends, Shift+Enter breaks the line.
+      hardwareEnterSends: prefs?.getBool(_hardwareEnterKey) ?? isDesktop,
       chatTextScale: scale is double && ChatTextSize.isValidScale(scale) ? scale : 1.0,
       foldCompletedTurns: prefs?.getBool(_foldTurnsKey) ?? true,
       visualReplies: prefs?.getBool(_visualRepliesKey) ?? true,
+      hiveAcross: prefs?.getBool(_hiveAcrossKey) ?? true,
+      hiveSeen: prefs?.getBool(_hiveSeenKey) ?? false,
       customProviderIds: creds.providerIds,
       loaded: true,
     );
@@ -222,7 +258,12 @@ class SettingsController extends Notifier<AppSettings> {
     if (!ref.mounted) return;
     final creds = await _readCredentials(ref.read(providerKeyVaultProvider));
     if (!ref.mounted) return;
-    state = state.copyWith(apiKey: creds.apiKey, customProviderIds: creds.providerIds);
+    state = state.copyWith(
+      apiKey: creds.apiKey,
+      customProviderIds: creds.providerIds,
+      companionPicked: () => creds.picked,
+      companionTyped: creds.typed,
+    );
   }
 
   /// Keeps [key] for the local engine's custom provider [id] (see
@@ -230,13 +271,37 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> saveProviderKey(String id, String key) async {
     ref.read(readListCredentialEpochProvider.notifier).advance();
     await ref.read(providerKeyVaultProvider).write(id, key);
-    state = state.copyWith(customProviderIds: {...state.customProviderIds, id});
+    state = state.copyWith(
+      customProviderIds: {...state.customProviderIds, id},
+      companionPicked: () => _borrowed(id)?.copyWith(apiKey: key) ?? state.companionPicked,
+    );
   }
 
   Future<void> removeProviderKey(String id) async {
     ref.read(readListCredentialEpochProvider.notifier).advance();
     await ref.read(providerKeyVaultProvider).delete(id);
-    state = state.copyWith(customProviderIds: {...state.customProviderIds}..remove(id));
+    state = state.copyWith(
+      customProviderIds: {...state.customProviderIds}..remove(id),
+      companionPicked: () => _borrowed(id)?.copyWith(apiKey: '') ?? state.companionPicked,
+    );
+  }
+
+  /// What she thinks with, when its key is the provider [id]'s.
+  CompanionMind? _borrowed(String id) => state.companionPicked?.keyRef == id ? state.companionPicked : null;
+
+  /// The provider [id] was edited on this phone's engine: one she borrows
+  /// moves with it, so its key never goes to the address it left.
+  Future<void> followProvider(
+    String id, {
+    required ProviderApi api,
+    required String baseUrl,
+    Map<String, String>? headers,
+  }) async {
+    final mind = _borrowed(id);
+    if (mind == null) return;
+    await (companionSpeaks(api)
+        ? setCompanionMind(mind.copyWith(api: api, baseUrl: baseUrl, headers: headers))
+        : setCompanionLightModel(state.companionLightModel));
   }
 
   Future<void> setApiKey(String key) async {
@@ -306,6 +371,18 @@ class SettingsController extends Notifier<AppSettings> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_visualRepliesKey, value);
     state = state.copyWith(visualReplies: value);
+  }
+
+  Future<void> setHiveAcross(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_hiveAcrossKey, value);
+    state = state.copyWith(hiveAcross: value);
+  }
+
+  Future<void> markHiveSeen() async {
+    if (state.hiveSeen) return;
+    state = state.copyWith(hiveSeen: true);
+    await (await SharedPreferences.getInstance()).setBool(_hiveSeenKey, true);
   }
 
   Future<void> setWebPhoneLayout(bool value) async {

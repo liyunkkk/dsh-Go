@@ -314,8 +314,14 @@ export function apply(ctx, config) {
     }
   };
 
+  // External agent sessions: one hub for the bridge's lifetime, served over HTTP/WS and Remote.
+  // Its sessions and DSH's talk to each other (agents/peers.js); agent hosts elsewhere reach DSH through ask.json.
+  const ask = createDshAsk(() => ctx.get('sessionController'));
+  ctx.effect(() => () => ask.close(), 'dsh-go-bridge: ask_dsh');
   // Native plugin protocol: the service exists whenever the bridge runs (no cost without plugins).
-  const native = new NativeCore(ctx, effectiveLimits(options.native), VERSION);
+  const native = new NativeCore(ctx, effectiveLimits(options.native), VERSION, {
+    storageRoot: options.native?.storageRoot,
+  });
   ctx.effect(() => () => native.dispose(), "dsh-go-bridge: native core");
   ctx.provide("dshGo", native.service);
   const usage = createUsage();
@@ -411,7 +417,14 @@ export function apply(ctx, config) {
       })
       .catch((error) => { pluginConfigPromise = undefined; throw error; });
     const getSessionDeletion = () => sessionDeletionPromise ??= import("./session-deletion.js")
-      .then(({ createSessionDeletion }) => createSessionDeletion(webCtx, { readBody, send }))
+      .then(({ createSessionDeletion }) => createSessionDeletion(webCtx, {
+        readBody,
+        send,
+        onSessionDeleted: async (sessionId) => {
+          await agentHost.forgetDshSession(sessionId);
+          await native.storage.forgetSession(sessionId);
+        },
+      }))
       .catch((error) => { sessionDeletionPromise = undefined; throw error; });
     const getSpeechRoutes = () => speechRoutesPromise ??= import("./speech.js")
       .then(({ createSpeechRoutes }) => {
@@ -477,7 +490,7 @@ export function apply(ctx, config) {
       if (path.startsWith(`${PREFIX}/v1/`) && await nativeRoutes.handle(req, res, path, url)) return;
       if (path === `${PREFIX}/v1/capabilities`) {
         if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: { code: "method-not-allowed", message: "method not allowed" } });
-        return send(res, 200, { v: 1, bridge: VERSION, capabilities: CAPABILITIES });
+        return send(res, 200, { v: 1, bridge: VERSION, capabilities: hostTerminals.available() ? [...CAPABILITIES, 'host-terminal'] : CAPABILITIES });
       }
       if (path === `${PREFIX}/v1/inventory`) {
         if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: { code: "method-not-allowed", message: "method not allowed" } });

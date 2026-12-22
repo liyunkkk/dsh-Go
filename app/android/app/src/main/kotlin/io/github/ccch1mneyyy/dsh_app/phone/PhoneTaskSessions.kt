@@ -1198,12 +1198,19 @@ class PhoneTaskSessions(
         task.tasks.cancelPending()
         val original = synchronized(lock) { task.activeWorker }
         original?.interruptCurrent(task.tasks)
-        synchronized(lock) { task.ending = false }
-        completeEnd(task)
+        val retryTaskId = synchronized(lock) {
+            task.ending = false
+            if (!task.resourcesReleased && (task.cleanupFailed || task.closing)) {
+                (task.retired ?: task.tasks.snapshot()).id
+            } else null
+        }
+        completeEnd(task, retryTaskId)
         changed()
     }
 
-    private fun completeEnd(task: Task) = settleInactive(task)
+    private fun completeEnd(task: Task, retryTaskId: Long? = null) {
+        settle(task, explicitFinish = false, retryTaskId = retryTaskId)
+    }
 
     fun completed(taskId: Long, runId: String, generation: Long): PhoneTasks.Owner? {
         val task = task(taskId) ?: return null

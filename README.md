@@ -1,5 +1,5 @@
 <p align="center">
-  <b>简体中文</b> · <a href="README.en.md">English</a>
+  <b>English</b> · <a href="README.zh.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ru.md">Русский</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a>
 </p>
 
 **当前分支是 [DSH Go 工作版](docs/work-only.md)。** 面向 Agent 对话、工具和本机或远程工作区。伙伴小屋（含门廊）、酒馆和 3D 鲸屿不是本版的编译或打包输入。上游正式版和此前的 #22 APK 是完整版。
@@ -16,8 +16,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-zh-dark.webp">
-    <img src="docs/assets/hero-zh-light.webp" alt="DSH Go：把 DeepSeek Harness 装进口袋" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-en-dark.webp">
+    <img src="docs/assets/hero-en-light.webp" alt="DSH Go: Your AI agents, in your pocket" width="100%">
   </picture>
 </p>
 
@@ -35,26 +35,8 @@
 </p>
 
 <p align="center">
-  <a href="https://trendshift.io/repositories/319451"><img src="https://trendshift.io/api/badge/trendshift/repositories/319451/daily" alt="DSH Go：Trendshift 全语言日榜第一（2026-10-30）" width="250" height="55"></a><br>
-  <sub>Trendshift 全语言日榜 #1 · 2026-10-30</sub>
+  <a href="https://trendshift.io/repositories/319451"><img src="https://trendshift.io/api/badge/trendshift/repositories/319451/daily" alt="DSH Go: #1 on Trendshift's all-language daily ranking (2026-10-30)" width="240" height="53"></a>
 </p>
-
-<br>
-
-<h3 align="center">Deepy 和鲸娘，陪你干活</h3>
-
-<p align="center">干活时敲代码，做完来个空翻，等你确认会举手。打开「App 外显示」，它们还会跟你到桌面。</p>
-
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-deepy-typing-zh-dark.gif"><img src="docs/assets/pet-deepy-typing-zh-light.gif" width="168" alt="Deepy 敲代码"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-deepy-happy-zh-dark.gif"><img src="docs/assets/pet-deepy-happy-zh-light.gif" width="168" alt="Deepy 完成"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-deepy-notification-zh-dark.gif"><img src="docs/assets/pet-deepy-notification-zh-light.gif" width="168" alt="Deepy 等你确认"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-deepy-sleeping-zh-dark.gif"><img src="docs/assets/pet-deepy-sleeping-zh-light.gif" width="168" alt="Deepy 睡觉"></picture>
-</p>
-
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-girl-typing-zh-dark.gif"><img src="docs/assets/pet-girl-typing-zh-light.gif" width="168" alt="鲸娘 敲代码"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-girl-happy-zh-dark.gif"><img src="docs/assets/pet-girl-happy-zh-light.gif" width="168" alt="鲸娘 完成"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-girl-notification-zh-dark.gif"><img src="docs/assets/pet-girl-notification-zh-light.gif" width="168" alt="鲸娘 等你确认"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-girl-sleeping-zh-dark.gif"><img src="docs/assets/pet-girl-sleeping-zh-light.gif" width="168" alt="鲸娘 睡觉"></picture>
-  <br><sub>互动动画：<a href="https://github.com/wp3171216237">淡定吃糖</a></sub>
-</p>
-
-<br>
 
 <a id="download"></a>
 <h3 align="center">下载 DSH Go</h3>
@@ -79,70 +61,86 @@
 
 <br>
 
-<h3 align="center">本机运行，也能遥控电脑</h3>
+<h3 align="center">DSH and your other agents, in one app</h3>
 
 <p align="center">内置本机引擎，免 Root、免折腾。电脑上的 DSH，也能一键切过去接着用。</p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-remote-zh-dark.webp">
-    <img src="docs/assets/f-remote-zh-light.webp" width="100%" alt="本机对话、切换主机、电脑上的对话">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-agents-en-dark.webp">
+    <img src="docs/assets/f-agents-en-light.webp" width="100%" alt="Five native screens fanned out: Pi, Codex, DSH chat, Claude Code, and Antigravity">
   </picture>
 </p>
 
 <br>
 
-<h3 align="center">插话、打断，过程自动收好</h3>
+<h3 align="center">Agent Hive</h3>
 
-<p align="center">回复中途也能插话，排队的消息随时「立即发送」。做完的过程折叠成一行。</p>
+<p align="center">
+  Put the agents on your phone, Windows PC, Mac, and Linux servers onto one honeycomb map. There is no fixed boss — every agent talks on equal footing.<br>
+  Start a room to <b>Split work</b> on a shared task board or let everyone <b>Think independently</b>, with per-seat permissions and one queue for commands waiting on you.
+</p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-steer-zh-dark.webp">
-    <img src="docs/assets/f-steer-zh-light.webp" width="100%" alt="生成中排队一条消息；完成后过程折叠">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-hive-en-dark.webp">
+    <img src="docs/assets/f-hive-en-light.webp" width="100%" alt="Cross-device Agent Hive honeycomb map, swarm room with task board, and centralized approvals">
   </picture>
 </p>
 
 <br>
 
-<h3 align="center">原生界面，也有网页版</h3>
+<h3 align="center">Companion Room, Porch, and Whale Island</h3>
 
-<p align="center">和官方网页版一键切换，停在同一段对话，下次打开还是你上次用的那个。</p>
+<p align="center">
+  A full-screen Live2D room whose memory stays on your phone. Chat casually, or ask her to open a Hive room on your computer and let you know when it wraps up.<br>
+  Visit friends' companions and trade postcards on the <b>Porch</b>, claim a 3D <b>Whale Island</b> diorama, or hide any extra module anytime in <b>Simple mode</b>.
+</p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-web-zh-dark.webp">
-    <img src="docs/assets/f-web-zh-light.webp" width="100%" alt="同一段对话的原生界面与网页版">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-companion-en-dark.webp">
+    <img src="docs/assets/f-companion-en-light.webp" width="100%" alt="Porch postcards, Live2D Companion Room with Hive card, and 3D Whale Island diorama">
   </picture>
 </p>
 
 <br>
 
-<h3 align="center">分享卡、对话回放和链接</h3>
+<h3 align="center">Themes and pets</h3>
 
-<p align="center">回复一键做成分享卡。整段对话生成链接，对方在浏览器里回放，链接端到端加密。</p>
+<p align="center">
+  Six color accents, wallpaper tinting, four app icons, and three icon styles. Deepy and Whale girl code, flip, and nap alongside your runs, and can follow you onto the home screen.
+</p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-share-zh-dark.webp">
-    <img src="docs/assets/f-share-zh-light.webp" width="100%" alt="分享卡、对话回放、我的分享链接">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-theme-en-dark.webp">
+    <img src="docs/assets/f-theme-en-light.webp" width="100%" alt="Theme settings, accent palettes, and icon styles">
   </picture>
 </p>
-
-<br>
-
-<h3 align="center">横屏与平板</h3>
-
-<p align="center">横屏手机和平板重新排版：侧栏常驻，内容居中，弹出键盘也不挤。</p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/f-adaptive-zh-dark.webp">
-    <img src="docs/assets/f-adaptive-zh-light.webp" width="100%" alt="平板与横屏手机">
-  </picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-deepy-typing-en-dark.gif"><img src="docs/assets/pet-deepy-typing-en-light.gif" width="144" alt="Deepy coding"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-deepy-happy-en-dark.gif"><img src="docs/assets/pet-deepy-happy-en-light.gif" width="144" alt="Deepy done"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-girl-typing-en-dark.gif"><img src="docs/assets/pet-girl-typing-en-light.gif" width="144" alt="Whale girl coding"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pet-girl-happy-en-dark.gif"><img src="docs/assets/pet-girl-happy-en-light.gif" width="144" alt="Whale girl done"></picture>
+  <br><sub>Animations: <a href="https://github.com/wp3171216237">淡定吃糖</a></sub>
 </p>
 
 <br>
+
+## What else is inside
+
+- **Local or remote:** Bundles DSH `0.3.0-rc.2` locally on Android (Ubuntu), iOS (NodeMobile + optional Alpine Linux), and HarmonyOS (Node + optional Linux), plus Windows / Linux Desktop (bundled Node 22 and an encrypted LAN gateway). Switch to SSH or [DSHarness Remote](https://github.com/liguobao/ds-harness-remote) anytime.
+- **Native chat:** Steer or queue messages mid-run, flip between the native UI and official Web UI on the same session, render interactive cards and HTML mini-apps, or use voice input and live voice calls.
+- **Plugins and MCP:** Built-in Plugin Market, connectors for Feishu, WeCom, DingTalk, Notion, and Linear, plus native MCP server management (with import from Codex and Claude Code).
+- **Phone control:** Optional on-device automation (Android Accessibility / Shizuku, iOS CoreDevice / XCTest, HarmonyOS system actions). Sensitive steps like passwords and payments stay blocked by default.
+- **Sharing, Tavern, and 6 languages:** Share cards, end-to-end encrypted web replays, a SillyTavern-compatible **Tavern**, and native UI in English, 简体中文, 日本語, Русский, 한국어, and Español.
+
+## Install
+
+- **Android (8.0+):** Get the `arm64` APK from [GitHub Releases](https://github.com/ccch1mneyyy/dsh-go/releases/latest) or [go.chimneys.ai](https://go.chimneys.ai/download) (supports in-app updates).
+- **iOS (15.0+):** Download `*-ios-unsigned.ipa` from Releases and self-sign, or build from source via [app/ios/README.md](app/ios/README.md).
+- **HarmonyOS (7.0 / API 26+):** Download `*-ohos-unsigned.hap` from Releases and sideload ([first-device guide](docs/design/harmonyos/first-device.md) · [app/ohos/README.md](app/ohos/README.md)).
+- **Windows (x64):** Download `dsh-go-windows-x64-*.zip`, unzip, and run (includes Node 22 and the VC++ runtime; scan the QR code from your phone to pair over LAN).
+- **Linux (x64):** Download `dsh-go-linux-x64-*.AppImage` (single-file runnable package; `chmod +x` or allow execution and launch directly — bundles Node 22 and tray/secret runtime libs, no `libfuse2` required) or unpack `dsh-go-linux-x64-*.tar.gz` and run `./dsh_go` (optional `./install-linux.sh` for app-menu launcher/icon).
 
 <h3 align="center">主题配色与桌面图标</h3>
 
@@ -336,7 +334,7 @@ bash tooling/build-apk.sh -f arm64 --no-companion
 - **iOS**（macOS + Xcode）：先运行 `tooling/ios/prepare-engine.sh`，再在 `app/` 下签名编译，详见 [app/ios/README.md](app/ios/README.md)。
 - **鸿蒙 / HarmonyOS**：ArkTS 检查、HAP 打包与签名流程见 [app/ohos/README.md](app/ohos/README.md) 与[首次上机指南](docs/design/harmonyos/first-device.md)。
 
-## 目录
+## Community and contributing
 
 | 路径 | 内容 |
 | --- | --- |
@@ -371,7 +369,7 @@ DSH Go 是社区开发的非官方项目，与 DeepSeek 无关联，也不代表
 - **微信群**：扫下方二维码（每周更新，过期请加 QQ 群）
 
 <p align="center">
-  <a href="https://qm.qq.com/q/OEy2RqZnqY"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/qr-qq-zh-dark.webp"><img src="docs/assets/qr-qq-zh-light.webp" width="300" alt="QQ 群 DSH-Go！！，群号 1132118290"></picture></a>&emsp;&emsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/qr-wechat-zh-dark.webp"><img src="docs/assets/qr-wechat-zh-light.webp" width="300" alt="微信群 DSHGo 2群"></picture>
+  <a href="https://qm.qq.com/q/OEy2RqZnqY"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/qr-qq-en-dark.webp"><img src="docs/assets/qr-qq-en-light.webp" width="260" alt="QQ group DSH-Go!!, number 1132118290"></picture></a>&emsp;&emsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/qr-wechat-en-dark.webp"><img src="docs/assets/qr-wechat-en-light.webp" width="260" alt="WeChat group DSHGo 2群"></picture>
 </p>
 
 ## 友情链接

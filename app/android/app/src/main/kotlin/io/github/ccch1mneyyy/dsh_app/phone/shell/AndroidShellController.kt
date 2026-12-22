@@ -3,11 +3,25 @@ package io.github.ccch1mneyyy.dsh_app.phone.shell
 import android.content.Context
 import io.github.ccch1mneyyy.dsh_app.phone.Decision
 import io.github.ccch1mneyyy.dsh_app.phone.PhoneAndroidShell
+import io.github.ccch1mneyyy.dsh_app.root.RootAccessGate
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /** Opt-in shell capability, independent of screen-control configuration and confirmation modes. */
-class AndroidShellController(context: Context, private val onChanged: () -> Unit = {}) {
+class AndroidShellController internal constructor(
+    context: Context,
+    private val rootUnlocked: () -> Boolean,
+    private val refreshRootUnlocked: () -> Boolean,
+    private val includePlatformBackends: Boolean = true,
+    private val onChanged: () -> Unit = {},
+) {
+    constructor(context: Context, onChanged: () -> Unit = {}) : this(
+        context = context,
+        rootUnlocked = { RootAccessGate.get(context).isUnlocked() },
+        refreshRootUnlocked = { RootAccessGate.get(context).refresh().unlocked },
+        includePlatformBackends = true,
+        onChanged = onChanged,
+    )
     private val context = context.applicationContext
     private val preferences = this.context.getSharedPreferences("android-shell-v1", Context.MODE_PRIVATE)
     private val guard = Any()
@@ -38,6 +52,7 @@ class AndroidShellController(context: Context, private val onChanged: () -> Unit
             (config.second != "shizuku" || shizukuStatus["granted"] == true) }
         val reason = when {
             !config.first -> "disabled"
+            config.second == "root" && !unlocked -> "rootPluginRequired"
             link != null -> null
             config.second == "shizuku" && shizukuStatus["installed"] != true -> "shizukuMissing"
             config.second == "shizuku" && shizukuStatus["running"] != true -> "shizukuStopped"
@@ -83,15 +98,15 @@ class AndroidShellController(context: Context, private val onChanged: () -> Unit
         return status() + mapOf("ok" to true, "errorCode" to null)
     }
 
-    fun requestShizukuPermission(): Boolean = shizuku.requestPermission()
-    fun startAdbPairing(): Map<String, Any?> = adb.startPairing()
+    fun requestShizukuPermission(): Boolean = shizuku?.requestPermission() == true
+    fun startAdbPairing(): Map<String, Any?> = adb?.startPairing() ?: mapOf("ok" to false, "errorCode" to "unavailable")
 
     fun pairAdb(code: String, port: Int?): Map<String, Any?> {
         val ticket = synchronized(guard) {
             if (setupBusy || active != null) return mapOf("ok" to false, "errorCode" to "busy")
             setupBusy = true; generation
         }
-        return try { adb.pair(code, port) { synchronized(guard) { generation == ticket } } }
+        return try { adb?.pair(code, port) { synchronized(guard) { generation == ticket } } ?: mapOf("ok" to false, "errorCode" to "unavailable") }
         finally { synchronized(guard) { setupBusy = false }; onChanged() }
     }
 
@@ -104,6 +119,9 @@ class AndroidShellController(context: Context, private val onChanged: () -> Unit
         }
         val wanted = { synchronized(guard) { enabled && generation == selection.first && backend == selection.second } }
         return try {
+            if (selection.second == "root" && !runCatching { refreshRootUnlocked() }.getOrDefault(false)) {
+                return mapOf("ok" to false, "errorCode" to "rootPluginRequired")
+            }
             val connection = connection(selection.second, port, wanted)
             val link = connection.link ?: return mapOf("ok" to false, "errorCode" to connection.errorCode)
             if (!wanted()) { link.close(); return mapOf("ok" to false, "errorCode" to "cancelled") }
@@ -132,6 +150,9 @@ class AndroidShellController(context: Context, private val onChanged: () -> Unit
         var restoreInterrupt = false
         try {
             if (!wanted()) return result(lease, ShellProtocol.failure("cancelled"))
+            if (lease.backend == "root" && !runCatching { refreshRootUnlocked() }.getOrDefault(false)) {
+                return result(lease, ShellProtocol.failure("rootPluginRequired"))
+            }
             val connection = connection(lease.backend, null, ::wanted)
             val link = connection.link ?: return result(lease, ShellProtocol.failure(connection.errorCode ?: "connectFailed"))
             lease.link = link
@@ -199,6 +220,17 @@ class AndroidShellController(context: Context, private val onChanged: () -> Unit
                 else -> shizuku.disconnect()
             }
         } else cancelRemote(lease)
+    }
+
+    fun revokeRoot() {
+        val lease = synchronized(guard) {
+            if (backend == "root") ++generation
+            if (readyLink?.backend == "root") readyLink = null
+            active?.takeIf { it.backend == "root" }?.also { it.cancelled = true }
+        }
+        if (lease != null) cancelRemote(lease)
+        root.disconnect()
+        onChanged()
     }
 
     fun cancelAll() {

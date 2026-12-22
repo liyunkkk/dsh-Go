@@ -860,7 +860,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
      * separately observe its ActivityAware host resumed (some vendors block silently).
      */
     fun reopen(sessionId: String?, host: String?): Boolean {
-        val intent = if (sessionId != null) {
+        val intent = if (sessionId != null && !sessionId.startsWith("ext:")) {
             EntryActivity.openChat(app, sessionId, host)
         } else {
             Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)

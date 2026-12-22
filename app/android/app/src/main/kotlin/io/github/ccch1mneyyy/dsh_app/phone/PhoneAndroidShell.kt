@@ -92,6 +92,7 @@ object PhoneAndroidShell {
         if (!tasks.isCurrent(owner) || tasks.isPaused || Thread.currentThread().isInterrupted) return failure("stopped")
         if (executor == null) return failure("unsupported")
         val result = executor.execute(owner.taskId, request.command, request.timeoutMs, ::live) { backend, uid ->
+            val grantName = "$GRANT:$backend:$uid"
             if (!live()) Decision.STOP
             else if (!(backend == "adb" && uid == 2000 ||
                 backend == "shizuku" && uid in setOf(0, 2000) ||

@@ -4,6 +4,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../desktop/platform.dart';
+import '../../../desktop/ui/desktop_bits.dart';
+import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/drawer_view_state.dart';
 import '../../../state/session_attention_state.dart';
@@ -19,12 +22,16 @@ import '../../theme/theme.dart';
 class DrawerFilterBar extends ConsumerWidget {
   const DrawerFilterBar({super.key});
 
-  /// Gap between capsules.
+  /// Gap between capsules on mobile.
   static const gap = 8.0;
+
+  /// Compact gap on desktop so all four filters fit cleanly inside a 256px sidebar.
+  static const desktopGap = 4.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final desktop = isDesktop;
     final filter = ref.watch(drawerFilterProvider);
     final scope = ref.watch(drawerScopeProvider);
     if (scope == null || (scope.sessions.isEmpty && filter == DrawerFilter.all)) {
@@ -42,6 +49,7 @@ class DrawerFilterBar extends ConsumerWidget {
       _ => f.label,
     };
     final theme = Theme.of(context);
+    final spacing = desktop ? desktopGap : gap;
     // On the drawer's glass the chips' opaque canvas would hide their faint
     // fill (the capsule clears it only in dark mode).
     return Theme(

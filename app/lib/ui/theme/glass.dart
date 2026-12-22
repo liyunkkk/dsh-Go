@@ -325,18 +325,33 @@ class GlassSurface extends StatelessWidget {
     return ClipPath(clipper: ShapeBorderClipper(shape: shape), child: child);
   }
 
-  static final _filters = <(double, double), ImageFilterConfig>{};
+  /// Maximum Gaussian blur sigma used on desktop Skia (20px physical radius at 2x DPR),
+  /// keeping frosted glass crisp while cutting wide-kernel GPU bandwidth.
+  static const double desktopSkiaMaxBlurSigma = 10.0;
+
+  static bool get _useDesktopSkiaFilter => isDesktop && !ui.ImageFilter.isShaderFilterSupported;
+
+  static final _filters = <(double, double, bool), ImageFilterConfig>{};
 
   static ImageFilterConfig _filterFor(double sigma, double saturation) {
-    final key = (sigma, saturation);
+    final desktopSkia = _useDesktopSkiaFilter;
+    final effectiveSigma = desktopSkia ? math.min(sigma, desktopSkiaMaxBlurSigma) : sigma;
+    final effectiveSaturation = desktopSkia ? 1.0 : saturation;
+    final key = (effectiveSigma, effectiveSaturation, desktopSkia);
     final cached = _filters[key];
     if (cached != null) return cached;
     if (_filters.length >= 32) _filters.clear();
-    final blur = ImageFilterConfig.blur(sigmaX: sigma, sigmaY: sigma, bounded: true);
-    final config = saturation == 1
+    // On desktop Skia, bounded per-pill blurs prevent BackdropGroup pass sharing
+    // and the saturation ColorFilter adds a second offscreen FBO pass per surface.
+    final blur = desktopSkia
+        ? ImageFilterConfig(
+            ui.ImageFilter.blur(sigmaX: effectiveSigma, sigmaY: effectiveSigma, tileMode: ui.TileMode.clamp),
+          )
+        : ImageFilterConfig.blur(sigmaX: effectiveSigma, sigmaY: effectiveSigma, bounded: true);
+    final config = effectiveSaturation == 1
         ? blur
         : ImageFilterConfig.compose(
-            outer: ImageFilterConfig(ColorFilter.matrix(_saturate(saturation))),
+            outer: ImageFilterConfig(ColorFilter.matrix(_saturate(effectiveSaturation))),
             inner: blur,
           );
     return _filters[key] = config;
@@ -357,7 +372,38 @@ class GlassSurface extends StatelessWidget {
 }
 
 final _glassPaths = <(ShapeBorder, Rect, TextDirection?), Path>{};
+final _glassShadowClips = <(ShapeBorder, Rect, int, TextDirection?), Path>{};
 const _glassPathCacheLimit = 64;
+
+/// Returns an exact [RRect] for shapes whose outline is a rounded rectangle (so Skia
+/// can run analytic GPU RRect stroke/clip shaders), or null for superellipses/custom paths.
+RRect? _exactRRectFor(ShapeBorder shape, Rect rect, TextDirection? textDirection) {
+  if (shape is CircleBorder) {
+    final diameter = rect.shortestSide;
+    return RRect.fromRectAndRadius(
+      Rect.fromCenter(center: rect.center, width: diameter, height: diameter),
+      Radius.circular(diameter / 2),
+    );
+  }
+  if (shape is StadiumBorder) {
+    return RRect.fromRectAndRadius(rect, Radius.circular(rect.shortestSide / 2));
+  }
+  if (shape is RoundedRectangleBorder) {
+    return shape.borderRadius.resolve(textDirection).toRRect(rect);
+  }
+  return null;
+}
+
+/// Returns an [RRect] suitable for Skia's GPU analytical nine-patch shadow blur shader.
+/// For blurred shadows, approximating a superellipse with its matching RRect avoids CPU
+/// software path-blur rasterization and is visually indistinguishable under MaskFilter.blur.
+RRect? _shadowRRectFor(ShapeBorder shape, Rect rect, TextDirection? textDirection) {
+  if (_exactRRectFor(shape, rect, textDirection) case final rrect?) return rrect;
+  if (shape is RoundedSuperellipseBorder) {
+    return shape.borderRadius.resolve(textDirection).toRRect(rect);
+  }
+  return null;
+}
 
 Path _cachedOuterPath(ShapeBorder shape, Rect rect, TextDirection? textDirection) {
   final key = (shape, rect, textDirection);
@@ -448,13 +494,15 @@ class _GlassEdgePainter extends CustomPainter {
 
     // 2. Structural hairline border.
     if (hairline.a > 0) {
-      canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = width
-          ..color = hairline,
-      );
+      final stroke = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..color = hairline;
+      if (exactRRect != null) {
+        canvas.drawRRect(exactRRect, stroke);
+      } else {
+        canvas.drawPath(path!, stroke);
+      }
     }
 
     // 3. Directional Fresnel specular rim (dual-lobe 45° for Liquid Glass,
@@ -522,13 +570,23 @@ class _GlassEdgePainter extends CustomPainter {
       final highlight = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = math.max(width, 0.8)
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [rim, rim.withValues(alpha: 0)],
-          stops: const [0, 0.45],
-        ).createShader(rect);
-      canvas.drawPath(path, highlight);
+        ..shader = desktopSkia
+            ? ui.Gradient.linear(
+                Offset(0, rect.top),
+                Offset(0, rect.top + rect.height * 0.45),
+                [rim, rim.withValues(alpha: 0)],
+              )
+            : LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [rim, rim.withValues(alpha: 0)],
+                stops: const [0, 0.45],
+              ).createShader(rect);
+      if (exactRRect != null) {
+        canvas.drawRRect(exactRRect, highlight);
+      } else {
+        canvas.drawPath(path!, highlight);
+      }
     }
   }
 
@@ -562,17 +620,24 @@ class _GlassShadowPainter extends CustomPainter {
     for (final s in shadows) {
       extent = math.max(extent, s.blurRadius * 2 + s.spreadRadius.abs() + s.offset.distance);
     }
-    final outside = Path()
-      ..fillType = PathFillType.evenOdd
-      ..addRect(rect.inflate(extent + 2))
-      ..addPath(_cachedOuterPath(shape, rect, textDirection), Offset.zero);
+    final desktopSkia = GlassSurface._useDesktopSkiaFilter;
+    final outside = desktopSkia
+        ? _cachedShadowClipPath(shape, rect, extent, textDirection)
+        : (Path()
+            ..fillType = PathFillType.evenOdd
+            ..addRect(rect.inflate(extent + 2))
+            ..addPath(_cachedOuterPath(shape, rect, textDirection), Offset.zero));
     canvas.save();
     canvas.clipPath(outside);
     for (final s in shadows) {
-      canvas.drawPath(
-        _cachedOuterPath(shape, rect.shift(s.offset).inflate(s.spreadRadius), textDirection),
-        s.toPaint(),
-      );
+      final shadowRect = rect.shift(s.offset).inflate(s.spreadRadius);
+      final paint = s.toPaint();
+      final rrect = desktopSkia ? _shadowRRectFor(shape, shadowRect, textDirection) : null;
+      if (rrect != null) {
+        canvas.drawRRect(rrect, paint);
+      } else {
+        canvas.drawPath(_cachedOuterPath(shape, shadowRect, textDirection), paint);
+      }
     }
     canvas.restore();
   }

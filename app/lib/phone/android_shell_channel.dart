@@ -62,6 +62,21 @@ class AndroidShellAdbStatus {
   final bool connected;
 }
 
+/// Older native builds send no `root`: unavailable.
+class AndroidShellRootStatus {
+  const AndroidShellRootStatus({this.available = false, this.connected = false, this.starting = false});
+
+  factory AndroidShellRootStatus.fromMap(Map<Object?, Object?> value) => AndroidShellRootStatus(
+    available: value['available'] == true,
+    connected: value['connected'] == true,
+    starting: value['starting'] == true,
+  );
+
+  final bool available;
+  final bool connected;
+  final bool starting;
+}
+
 /// Independent of the screen-control/background-display status and permissions.
 /// `status()['root']`: whether a root shell is reachable, and whether one is connected now.
 class AndroidShellRootStatus {

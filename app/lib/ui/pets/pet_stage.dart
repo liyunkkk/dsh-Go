@@ -19,6 +19,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../desktop/platform.dart';
 import '../../feel/feel.dart';
 import '../../pets/pet_mood.dart';
 import '../../pets/pet_overlay_bridge.dart';
@@ -188,17 +189,25 @@ class _PetStageState extends ConsumerState<PetStage> {
             if (n is ScrollEndNotification) _scrolling.value = false;
             return false;
           },
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              _FocusReporter(
-                sessionId: widget.sessionId,
-                child: KeyedSubtree(key: _content, child: widget.child),
+          child: NotificationListener<SizeChangedLayoutNotification>(
+            onNotification: (_) {
+              _registry.notifyGeometryChanged();
+              return false;
+            },
+            child: SizeChangedLayoutNotifier(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _FocusReporter(
+                    sessionId: widget.sessionId,
+                    child: KeyedSubtree(key: _content, child: widget.child),
+                  ),
+                  Positioned.fill(
+                    child: PetLayer(registry: _registry, aside: widget.aside, scrolling: _scrolling, onReveal: _reveal),
+                  ),
+                ],
               ),
-              Positioned.fill(
-                child: PetLayer(registry: _registry, aside: widget.aside, scrolling: _scrolling, onReveal: _reveal),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -307,6 +316,14 @@ class PetLayerState extends ConsumerState<PetLayer> with TickerProviderStateMixi
   /// Its foot point at the last check, in stage coordinates (a hop starts there).
   Offset? _lastFoot;
   bool _polling = false;
+  int _settleRemaining = 0;
+  static const _settleFrames = 3;
+  bool? _lastPublishedShown;
+  double? _lastPublishedHeadroom;
+
+  /// Number of settled frames remaining in the geometry poll (tests).
+  @visibleForTesting
+  bool get isPolling => _polling;
 
   late final AnimationController _hop = AnimationController(vsync: this, value: 1, duration: PetMetrics.hop)
     ..addListener(_tick);
@@ -491,7 +508,9 @@ class PetLayerState extends ConsumerState<PetLayer> with TickerProviderStateMixi
     if (!needsClear && (!_appVisible || !_tickerEnabled)) return;
     _polling = true;
     SchedulerBinding.instance.addPostFrameCallback(_poll);
-    SchedulerBinding.instance.ensureVisualUpdate();
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+      SchedulerBinding.instance.ensureVisualUpdate();
+    }
   }
 
   /// After every frame that happens: which perch is topmost, how wide it
@@ -1027,6 +1046,20 @@ class PetLayerState extends ConsumerState<PetLayer> with TickerProviderStateMixi
     // Resume before the first visible fade-in frame; a reversed fade keeps running.
     if (shown) _bodyFullyHidden = false;
     final pauseSprite = !visible && (_bodyFullyHidden || fadeDuration == Duration.zero);
+    // On desktop Skia, stride high-rate ambient idle/sleeping loops to preserve exact
+    // real-time cycle duration without presenting 20 full-window frames per second.
+    final ambientIdle =
+        isDesktop &&
+        !_dragging &&
+        !_walking &&
+        _reaction == null &&
+        _variant == null &&
+        (pet.state == PetStateName.idle || pet.state == PetStateName.sleeping);
+    final spriteMinFrameMs = !ambientIdle
+        ? 0
+        : pet.state == PetStateName.sleeping
+        ? 200
+        : 120;
 
     final body = CompositedTransformFollower(
       link: spot.link,
@@ -1072,6 +1105,7 @@ class PetLayerState extends ConsumerState<PetLayer> with TickerProviderStateMixi
                       scale: s,
                       flip: flip,
                       paused: pauseSprite,
+                      minFrameMs: spriteMinFrameMs,
                       onShown: () {
                         if (_ready) return;
                         // Shown during a frame: ready right after it.
