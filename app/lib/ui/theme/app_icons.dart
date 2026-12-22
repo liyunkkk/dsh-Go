@@ -450,6 +450,7 @@ abstract final class AppIcons {
   static const askPerTask = DshGlyphs.circleHalf;
   static const noConfirm = DshGlyphs.lightning;
   static const appRules = DshGlyphs.listChecks;
+  static const modes = DshGlyphs.stack;
   static const dndMode = DshGlyphs.stack;
   static const keepAlive = DshGlyphs.batteryPlus;
   static const operate = DshGlyphs.handPointing;

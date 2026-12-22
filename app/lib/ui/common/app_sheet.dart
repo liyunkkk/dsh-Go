@@ -9,6 +9,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
+import '../../desktop/platform.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../shell/adaptive/adaptive_layout.dart' show WindowClass;

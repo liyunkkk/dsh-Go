@@ -26,9 +26,9 @@ import 'support/harness.dart';
 /// A Host with three presets (one hidden from new chats) and three
 /// permission presets; commands succeed unless [failPermission] says not.
 class _Host {
-  _Host({bool internalDefault = false})
+  _Host({bool internalDefault = false, bool defaultGone = false})
     : presets = [
-        {'id': 'standard', 'isDefault': !internalDefault},
+        {'id': 'standard', 'isDefault': !internalDefault && !defaultGone},
         {'id': 'minimal'},
         {'id': 'dsh-go-diagnostics', 'name': 'Diagnostics', 'isDefault': internalDefault},
       ];
@@ -320,6 +320,12 @@ void main() {
     expect(newChatPresetToApply([standard, broken], 'broken'), isNull);
     expect(newChatPresetToApply(null, 'minimal'), 'minimal', reason: 'nothing known to check against');
     expect(newChatPresetToApply([const AgentPresetInfo(id: 'standard'), minimal, diagnostics], null), 'standard');
+    expect(
+      newChatPresetToApply([const AgentPresetInfo(id: 'standard'), minimal], null),
+      'standard',
+      reason: 'no listed preset is the Host default: it went with its plugin',
+    );
+    expect(newChatPresetToApply(const [], null), isNull, reason: 'a Host without presets');
 
     const state = PermissionState(
       options: [PermissionOption('read-only', 'Read only')],

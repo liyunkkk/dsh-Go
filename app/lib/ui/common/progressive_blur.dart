@@ -201,6 +201,47 @@ class ProgressiveBlur extends StatelessWidget {
     );
   }
 
+  Widget _buildDesktopSoftVeil(BuildContext context, double clampedIntensity) {
+    final trim = occludedEdge.clamp(0.0, height);
+    if (trim >= height) return const SizedBox.shrink();
+    final surfaces = DshSurfaces.maybeOf(context);
+    final base = switch (direction) {
+      AxisDirection.up => surfaces?.backdropTop ?? Theme.of(context).colorScheme.surface,
+      AxisDirection.down => surfaces?.backdropBottom ?? Theme.of(context).colorScheme.surface,
+      AxisDirection.left || AxisDirection.right =>
+        surfaces != null
+            ? Color.lerp(surfaces.backdropTop, surfaces.backdropBottom, 0.5)!
+            : Theme.of(context).colorScheme.surface,
+    };
+    final (begin, end) = switch (direction) {
+      AxisDirection.up => (Alignment.bottomCenter, Alignment.topCenter),
+      AxisDirection.down => (Alignment.topCenter, Alignment.bottomCenter),
+      AxisDirection.left => (Alignment.centerRight, Alignment.centerLeft),
+      AxisDirection.right => (Alignment.centerLeft, Alignment.centerRight),
+    };
+    final maxAlpha = 0.36 * clampedIntensity;
+    final veil = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: begin,
+          end: end,
+          // Follows the same t^2.2 ease-in curve as the shader/stepped ramp so
+          // scrolling text dissolves into the bar without a hard boundary.
+          colors: [
+            base.withValues(alpha: 0),
+            base.withValues(alpha: maxAlpha * 0.10),
+            base.withValues(alpha: maxAlpha * 0.46),
+            base.withValues(alpha: maxAlpha),
+          ],
+          stops: const [0.0, 0.35, 0.70, 1.0],
+        ),
+      ),
+      child: const SizedBox.expand(),
+    );
+    if (trim <= 0) return veil;
+    return ClipRect(clipper: _OccludedEdgeClipper(direction, trim), child: veil);
+  }
+
   Widget _positionLayer({required double extent, required Widget child}) => switch (direction) {
     AxisDirection.up => Positioned(top: 0, left: 0, right: 0, height: extent, child: child),
     AxisDirection.down => Positioned(bottom: 0, left: 0, right: 0, height: extent, child: child),

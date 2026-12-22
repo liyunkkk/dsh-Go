@@ -1892,7 +1892,8 @@ class ChatController extends Notifier<ChatState> {
         : 'unknown';
     appErrorLog.record(
       AppErrorSource.session,
-      'chat_send_failure stage=$stage host=$host category=$category outcome_unknown=$unknown',
+      'chat_send_failure stage=$stage host=$host category=${chatFailureCategory(cause)} '
+      'outcome_unknown=$unknown${chatFailureCode(cause)}',
       StackTrace.empty,
     );
   }

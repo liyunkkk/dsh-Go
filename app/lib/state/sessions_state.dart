@@ -326,8 +326,8 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
       _all = rows.where((s) => !_deleted.contains(s.sessionId)).toList();
       if (filter != SessionArchiveFilter.archived) {
         final cache = r.read(readListCacheProvider);
-        cache.stamp(sessions, identity, client);
-        _origin = cache.origin(sessions);
+        cache.stamp(_all, identity, client);
+        _origin = cache.origin(_all);
         _readTitles(r, client);
       }
     }
@@ -657,7 +657,9 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
   /// Creates a session in the workspace the drawer shows (else the default
   /// directory) and returns its id. [autoApprove] false keeps the host's
   /// permission preset even when 自动批准命令 is on.
-  Future<String> create({bool autoApprove = true}) async {
+  /// [agentPreset] (null: the Host's default) and [onPresetFallback]: see
+  /// createSessionInWorkspace.
+  Future<String> create({bool autoApprove = true, String? agentPreset, PresetFallback? onPresetFallback}) async {
     final conn = ref.read(activeConnectionProvider).value;
     if (conn == null || !conn.hasDsh) throw StateError('not connected');
     return createForConnection(

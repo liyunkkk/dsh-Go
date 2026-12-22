@@ -68,6 +68,9 @@ import 'drawer/selection_bars.dart';
 import 'drawer/session_deletion.dart';
 import 'page_frame.dart' show GlassIconButton;
 import 'session_search_page.dart';
+import '../../state/read_list_cache.dart';
+import '../plugins/native/native_taps.dart' show nativeControlKey, nativeWorkOfProvider, runNativeAction;
+import '../plugins/native/native_drawer_seams.dart' show NativeDrawerShortcuts;
 
 export '../../state/drawer_view_state.dart' show SessionDay, sessionDayOf;
 export 'drawer/drawer_destination.dart';
@@ -226,6 +229,9 @@ class SessionsDrawer extends ConsumerWidget {
         onClose: onClose,
         trailing: switcher ? null : _ViewOptionsKey(onClose: onClose, besideSearch: true),
       ),
+      // Whose conversations the list below is.
+      AgentEngineBar(onLeave: onClose),
+      if (!selecting) NativeDrawerShortcuts(onClose: onClose),
       // The workspace switcher (once the host's workspace list has
       // arrived) and the list's options, then the status filters. With no
       // switcher the options sit beside the search bar instead of alone on an

@@ -1,3 +1,4 @@
+import '../../desktop/platform.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -418,6 +419,28 @@ Path _cachedOuterPath(ShapeBorder shape, Rect rect, TextDirection? textDirection
   return path;
 }
 
+Path _cachedShadowClipPath(ShapeBorder shape, Rect rect, double extent, TextDirection? textDirection) {
+  final extentKey = (extent * 4).ceil();
+  final key = (shape, rect, extentKey, textDirection);
+  final cached = _glassShadowClips.remove(key);
+  if (cached != null) {
+    _glassShadowClips[key] = cached;
+    return cached;
+  }
+  final outer = rect.inflate(extentKey / 4 + 2);
+  final path = Path()
+    ..fillType = PathFillType.evenOdd
+    ..addRect(outer);
+  if (_exactRRectFor(shape, rect, textDirection) case final rrect?) {
+    path.addRRect(rrect);
+  } else {
+    path.addPath(_cachedOuterPath(shape, rect, textDirection), Offset.zero);
+  }
+  if (_glassShadowClips.length >= _glassPathCacheLimit) _glassShadowClips.remove(_glassShadowClips.keys.first);
+  _glassShadowClips[key] = path;
+  return path;
+}
+
 /// 发丝描边 + 菲涅尔高光(液态玻璃双轴 45° 主/回弹高光 + 焦散光晕 + 棱镜色散边微光;柔雾模式顶边高光)。
 class _GlassEdgePainter extends CustomPainter {
   _GlassEdgePainter({
@@ -451,7 +474,10 @@ class _GlassEdgePainter extends CustomPainter {
     if (size.isEmpty) return;
     final rect = Offset.zero & size;
     final width = math.max(hairlineWidth, 0.5);
-    final path = _cachedOuterPath(shape, rect.deflate(width / 2), textDirection);
+    final insetRect = rect.deflate(width / 2);
+    final desktopSkia = GlassSurface._useDesktopSkiaFilter;
+    final exactRRect = desktopSkia ? _exactRRectFor(shape, insetRect, textDirection) : null;
+    final path = _cachedOuterPath(shape, insetRect, textDirection);
     final gain = intensity.clamp(0.5, 1.4);
 
     // 1. Interior glass crown caustic glow + subtle bottom bevel thickness shadow.
@@ -501,7 +527,7 @@ class _GlassEdgePainter extends CustomPainter {
       if (exactRRect != null) {
         canvas.drawRRect(exactRRect, stroke);
       } else {
-        canvas.drawPath(path!, stroke);
+        canvas.drawPath(path, stroke);
       }
     }
 
@@ -585,7 +611,7 @@ class _GlassEdgePainter extends CustomPainter {
       if (exactRRect != null) {
         canvas.drawRRect(exactRRect, highlight);
       } else {
-        canvas.drawPath(path!, highlight);
+        canvas.drawPath(path, highlight);
       }
     }
   }

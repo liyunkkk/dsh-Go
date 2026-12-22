@@ -62,37 +62,37 @@ class AndroidShellAdbStatus {
   final bool connected;
 }
 
-/// Older native builds send no `root`: unavailable.
+/// Independent of the screen-control/background-display status and permissions.
+/// `status()['root']`: whether a root shell is reachable, and whether one is connected now.
+///
+/// 兼容两套原生返回：工作版 main 发 `suAvailable`/`connected`（三档 shell 的 su 探测），
+/// 上游 Root 基建发 `available`/`connected`/`starting`（插件门控的 Root 后端）。
 class AndroidShellRootStatus {
-  const AndroidShellRootStatus({this.available = false, this.connected = false, this.starting = false});
+  const AndroidShellRootStatus({
+    this.suAvailable = false,
+    this.available = false,
+    this.connected = false,
+    this.starting = false,
+  });
 
   factory AndroidShellRootStatus.fromMap(Map<Object?, Object?> value) => AndroidShellRootStatus(
+    suAvailable: value['suAvailable'] == true,
     available: value['available'] == true,
     connected: value['connected'] == true,
     starting: value['starting'] == true,
   );
 
-  final bool available;
-  final bool connected;
-  final bool starting;
-}
-
-/// Independent of the screen-control/background-display status and permissions.
-/// `status()['root']`: whether a root shell is reachable, and whether one is connected now.
-class AndroidShellRootStatus {
-  const AndroidShellRootStatus({this.suAvailable = false, this.connected = false});
-
-  factory AndroidShellRootStatus.fromMap(Map<Object?, Object?> value) =>
-      AndroidShellRootStatus(
-        suAvailable: value['suAvailable'] == true,
-        connected: value['connected'] == true,
-      );
-
   /// `su -c id -u` answered 0. False covers "no su", "denied" and "manager silent".
   final bool suAvailable;
 
+  /// 上游 Root 基建字段：插件门控的 Root 后端是否可用。
+  final bool available;
+
   /// A root shell is already started and answering on the wire.
   final bool connected;
+
+  /// 上游 Root 基建字段：Root 通道是否正在启动。
+  final bool starting;
 }
 
 class AndroidShellStatus {

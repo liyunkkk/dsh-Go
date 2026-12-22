@@ -9,6 +9,7 @@ import '../l10n/l10n.dart';
 import '../plugins/native/native_model.dart' show NativeTheme;
 import '../plugins/native/native_state.dart' show nativeRawContributionsProvider, nativeThemesProvider;
 import '../themes/accent.dart';
+import '../themes/plugin_theme_mapper.dart';
 import '../themes/surfaces.dart' show GlassMaterialStyle;
 import '../themes/theme_library.dart';
 import '../themes/theme_pack.dart';
@@ -40,6 +41,7 @@ class AppearanceSettings {
     this.liquidDispersion = false,
     this.liquidIntensity = 0.7,
     this.prismAurora = true,
+    this.pluginThemeCache,
     this.loaded = false,
   });
 
@@ -69,6 +71,9 @@ class AppearanceSettings {
   /// 无壁纸主页内置 Prism Aurora 流动地平线体积极光与半调点阵波浪背景。
   final bool prismAurora;
 
+  /// 冷启动期间的插件主题轻量 JSON 快照，避免首帧闪烁。
+  final String? pluginThemeCache;
+
   final bool loaded;
 
   /// 自定义色的初值:一抹灰调的苔绿(色相 140°),第一次打开时和六套预设
@@ -86,6 +91,8 @@ class AppearanceSettings {
     bool? liquidDispersion,
     double? liquidIntensity,
     bool? prismAurora,
+    String? pluginThemeCache,
+    bool clearPluginThemeCache = false,
     bool? loaded,
   }) => AppearanceSettings(
     source: source ?? this.source,
@@ -97,6 +104,7 @@ class AppearanceSettings {
     liquidDispersion: liquidDispersion ?? this.liquidDispersion,
     liquidIntensity: liquidIntensity ?? this.liquidIntensity,
     prismAurora: prismAurora ?? this.prismAurora,
+    pluginThemeCache: clearPluginThemeCache ? null : (pluginThemeCache ?? this.pluginThemeCache),
     loaded: loaded ?? this.loaded,
   );
 }
@@ -138,6 +146,7 @@ class AppearanceController extends Notifier<AppearanceSettings> {
         liquidDispersion: prefs.getBool(_liquidDispersionKey) ?? false,
         liquidIntensity: (prefs.getDouble(_liquidIntensityKey) ?? 0.7).clamp(0.4, 1.6),
         prismAurora: prefs.getBool(_prismAuroraKey) ?? true,
+        pluginThemeCache: prefs.getString(pluginThemeCacheKey),
         loaded: true,
       );
     } catch (_) {

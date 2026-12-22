@@ -27,6 +27,7 @@ import '../theme/theme.dart';
 import '../web/dsh_web_launcher.dart';
 import 'quick_panel_items_sheet.dart';
 import 'settings_widgets.dart';
+import 'slim_mode_section.dart';
 
 SchemaFieldSpec _field(String ns, String key) => SchemaFieldSpec(ns, [key], copy: copyOf(ns, [key]));
 
@@ -60,7 +61,7 @@ class InterfacePage extends ConsumerWidget {
     return AppPage.list(
       title: l10n.hubSettingsInterface,
       children: [
-
+        const SlimModeSection(),
         SettingsSection(
           title: l10n.hubInterfaceHome,
           spot: Spots.uiMode,
@@ -194,15 +195,13 @@ class InterfacePage extends ConsumerWidget {
                 value: quickPanel.swipe,
                 onChanged: (v) => unawaited(ref.read(quickPanelProvider.notifier).setSwipe(v)),
               ),
-              // A rotor motor plays none of the faint, quick beats: say why the row is off.
-              ValueListenableBuilder<bool>(
-                valueListenable: Feel.fineMotor,
-                builder: (context, fine, _) => SettingsSwitchTile(
-                  spot: Spots.feelStreamHaptics,
-                  subtitle: fine ? l10n.feelStreamHapticsHint : l10n.feelStreamHapticsCoarse,
-                  value: feel.haptics && feel.streamHaptics && fine,
-                  onChanged: feel.haptics && fine ? (v) => unawaited(Feel.set(feel.copyWith(streamHaptics: v))) : null,
-                ),
+              SettingsTile(
+                key: const ValueKey('quick-panel-items'),
+                title: l10n.hubQuickPanelItems,
+                subtitle: quickPanel.items.isEmpty
+                    ? l10n.hubQuickPanelItemsNone
+                    : quickPanel.items.map((d) => d.label(l10n)).join(l10n.shellListSeparator),
+                onTap: () => unawaited(showQuickPanelItems(context)),
               ),
             ],
           ),

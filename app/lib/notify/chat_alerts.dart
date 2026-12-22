@@ -90,6 +90,11 @@ class ChatAlert {
     this.petToken,
     this.choices,
     this.reply,
+    this.endSeq,
+    this.turn,
+    this.sourceSessionId,
+    this.signalProvenance,
+    this.signalFreshness = 'reconciled',
   });
 
   final HostRef host;
@@ -133,6 +138,12 @@ class ChatAlert {
 
   /// A finished turn's reply, masked, on one line: 问一句's answer.
   final String? reply;
+
+  /// Metadata projection keeps the actual source distinct from navigation.
+  final int? endSeq, turn;
+  final String? sourceSessionId;
+  final MuxEventProvenance? signalProvenance;
+  final String signalFreshness;
 
   @override
   String toString() => 'ChatAlert(${kind.name} $sessionId "$title" / "$text")';
@@ -488,6 +499,7 @@ class HostAlertTracker {
     this.skipApproval,
     this.onReannounce,
     this.onRequestEpochChanged,
+    this.onRunningEdge,
     this.announceDelay = const Duration(milliseconds: 800),
     this.reconcileDelay = const Duration(seconds: 3),
     Duration? externalPollInterval,
@@ -520,6 +532,8 @@ class HostAlertTracker {
   /// native card identity, without duplicating ordinary chat alerts.
   final void Function(ChatAlert alert)? onReannounce;
   final void Function(HostRef host)? onRequestEpochChanged;
+  final void Function(String sessionId)? onRunningEdge;
+
   /// Requests wait this long before alerting, so one that is answered at once
   /// (auto-approve on this or another device) never pops up.
   final Duration announceDelay;
@@ -543,6 +557,14 @@ class HostAlertTracker {
 
   final Map<String, _AlertSession> _sessions = {};
   final Map<String, bool> _running = {};
+  final Map<String, DateTime> _lastUpdatedAt = {};
+  bool _seeded = false;
+  /// Pre-existing external cold sessions discovered at initial seed that have
+  /// not yet had their baseline `lastTurn` seq recorded in [_turnsSeen].
+  final Set<String> _unseededHistoricalExternal = {};
+  final Set<String> _awaitingTurn = {};
+  final Map<Timer, Completer<bool>> _retryTimers = {};
+  final Map<String, MuxGeneration> _liveRunning = {};
   MuxEventProvenance? _readyProvenance;
   final Map<String, int> _statusRevision = {};
   final Set<String> _pendingIdle = {};
@@ -660,6 +682,7 @@ class HostAlertTracker {
       case HostReadyEvent():
         _cancelRetryTimers();
         _generation++;
+        _liveRunning.clear();
         _readyProvenance = provenance;
         _requestScopes.clear();
         _phoneApprovals.clear();
@@ -702,6 +725,9 @@ class HostAlertTracker {
         if (session != null) onWithdraw(host, session, eventId);
       case SessionStatusEvent(:final sessionId, :final running):
         final was = _running[sessionId];
+        final wasLive = provenance != null && identical(_liveRunning[sessionId], provenance.generation);
+        if (running && provenance != null) _liveRunning[sessionId] = provenance.generation;
+        if (!running) _liveRunning.remove(sessionId);
         _running[sessionId] = running;
         final awaiting = !running && _awaitingTurn.remove(sessionId);
         if (running) {
@@ -712,7 +738,7 @@ class HostAlertTracker {
         if (running) _pendingIdle.remove(sessionId);
         if (!running && (was != false || awaiting)) {
           _pendingIdle.add(sessionId);
-          unawaited(_onIdle(sessionId, provenance: provenance));
+          unawaited(_onIdle(sessionId, provenance: provenance, freshness: wasLive ? 'live' : 'reconciled'));
         }
       case SessionAddedEvent(:final summary):
         _sessions[summary.sessionId] = _alertSession(summary);
@@ -720,6 +746,10 @@ class HostAlertTracker {
       case SessionRemovedEvent(:final sessionId):
         _sessions.remove(sessionId);
         _running.remove(sessionId);
+        _lastUpdatedAt.remove(sessionId);
+        _unseededHistoricalExternal.remove(sessionId);
+        _awaitingTurn.remove(sessionId);
+        _liveRunning.remove(sessionId);
         _statusRevision[sessionId] = ++_revision;
         _pendingIdle.remove(sessionId);
         _requests.removeWhere((_, s) => s == sessionId);
@@ -813,6 +843,9 @@ class HostAlertTracker {
         petText: petText,
         petToken: scope.petToken,
         choices: choices,
+        sourceSessionId: agentId,
+        signalProvenance: provenance,
+        signalFreshness: 'live',
       );
       _requestAlerts[eventId] = alert;
       if (!current()) return;
@@ -820,7 +853,7 @@ class HostAlertTracker {
     }());
   }
 
-  Future<void> _onIdle(String sessionId, {MuxEventProvenance? provenance}) async {
+  Future<void> _onIdle(String sessionId, {MuxEventProvenance? provenance, String freshness = 'reconciled'}) async {
     final revision = _statusRevision[sessionId];
     final generation = _generation;
     bool current() =>
@@ -880,6 +913,11 @@ class HostAlertTracker {
       turnEndKind: outcome.reason.kind,
       cancelCause: outcome.reason.cancelCause,
       reply: _clipSnippet(reply, 200),
+      endSeq: outcome.seq,
+      turn: outcome.turn,
+      sourceSessionId: sessionId,
+      signalProvenance: provenance,
+      signalFreshness: freshness,
     );
     if (!current()) return;
     onAlert(alert);
@@ -908,13 +946,89 @@ class HostAlertTracker {
       } catch (_) {
         return;
       }
-      _running[s.sessionId] = s.running;
-      _statusRevision[s.sessionId] = ++_revision;
-      if (s.running) _pendingIdle.remove(s.sessionId);
-    }
-    for (final id in missed) {
-      _pendingIdle.add(id);
-      unawaited(_onIdle(id, provenance: provenance));
+      if (_disposed || generation != _generation) return;
+      final seedExternal = seedOnly || !_seeded;
+      final missed = <String>{};
+      final externalCold = <SessionSummary>[];
+      for (final s in list) {
+        // Live events received while listing are newer than this snapshot.
+        if ((_statusRevision[s.sessionId] ?? 0) > revision) continue;
+        // On a live periodic poll, never disturb an active live turn or an in-flight idle read.
+        if (periodic && (_pendingIdle.contains(s.sessionId) || _running[s.sessionId] == true)) continue;
+        final prevUpdatedAt = _lastUpdatedAt[s.sessionId];
+        _lastUpdatedAt[s.sessionId] = s.updatedAt;
+        _sessions[s.sessionId] = _alertSession(s);
+        if (!s.running && !s.isSubagent && !s.blank && _isExternalCold(s)) {
+          externalCold.add(s);
+        }
+        final updatedWhileAway =
+            !seedOnly &&
+            !s.running &&
+            !s.isSubagent &&
+            !s.blank &&
+            (prevUpdatedAt != null ? s.updatedAt.isAfter(prevUpdatedAt) : _seeded);
+        final awaiting = !seedOnly && !s.running && _awaitingTurn.remove(s.sessionId);
+        final becameMissed =
+            !seedOnly &&
+            !s.running &&
+            (_running[s.sessionId] == true ||
+                (!periodic && _pendingIdle.contains(s.sessionId)) ||
+                awaiting ||
+                updatedWhileAway);
+        if (becameMissed) {
+          missed.add(s.sessionId);
+        }
+        final runningChanged = _running[s.sessionId] != s.running;
+        _running[s.sessionId] = s.running;
+        if (!periodic || runningChanged || becameMissed) {
+          _statusRevision[s.sessionId] = ++_revision;
+        }
+        if (s.running) {
+          _pendingIdle.remove(s.sessionId);
+          _awaitingTurn.remove(s.sessionId);
+        }
+      }
+      if (externalCold.length > 1) {
+        externalCold.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      }
+      if (seedExternal) {
+        for (final s in externalCold) {
+          _unseededHistoricalExternal.add(s.sessionId);
+        }
+      }
+      final probedExternal = [for (final s in externalCold.take(_maxExternalProbes)) s.sessionId];
+      final toSeed = <String>[];
+      for (final id in probedExternal) {
+        if (missed.contains(id)) {
+          _unseededHistoricalExternal.remove(id);
+        } else if (seedExternal || _unseededHistoricalExternal.contains(id)) {
+          toSeed.add(id);
+        } else if (missed.add(id) && periodic) {
+          _statusRevision[id] = ++_revision;
+        }
+      }
+      for (final id in missed) {
+        _pendingIdle.add(id);
+        unawaited(_onIdle(id, provenance: provenance, freshness: 'reconciled'));
+      }
+      if (toSeed.isNotEmpty) {
+        await Future.wait([
+          for (final id in toSeed)
+            () async {
+              try {
+                final outcome = await source.lastTurn(id).timeout(const Duration(seconds: 3));
+                if (!_disposed && generation == _generation) {
+                  if (outcome != null) _turnsSeen.add('$id@${outcome.seq}');
+                  _unseededHistoricalExternal.remove(id);
+                }
+              } catch (_) {}
+            }(),
+        ]);
+      }
+      if (_disposed || generation != _generation) return;
+      _seeded = true;
+    } finally {
+      if (generation == _generation) _resyncInFlight = false;
     }
   }
 

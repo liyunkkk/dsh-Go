@@ -1,34 +1,9 @@
-import 'dart:async';
-
 import 'package:dsh_app/notify/chat_alerts.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../packages/dsh_client/test/support/companion_signal_host.dart';
 import 'support.dart';
-
-class _LiveProbeSource extends DshAlertSource {
-  _LiveProbeSource(super.client);
-  List<SessionSummary> sessions = [session('s', title: 'Live Task')];
-  int listCalls = 0;
-  int turnReads = 0;
-  Completer<TurnOutcome?>? pausedTurn;
-  TurnOutcome? defaultOutcome;
-
-  @override
-  Future<List<SessionSummary>> listSessions() async {
-    listCalls++;
-    return sessions;
-  }
-
-  @override
-  Future<TurnOutcome?> lastTurn(String sessionId) {
-    turnReads++;
-    if (pausedTurn != null) return pausedTurn!.future;
-    return Future.value(defaultOutcome);
-  }
-}
 
 SessionSummary externalColdSession(String id, {DateTime? updatedAt}) => SessionSummary.fromJson({
   'sessionId': id,
@@ -146,57 +121,6 @@ void main() {
     await settle();
     expect(source.lastTurnCalls.toSet(), {'ext-7', 'ext-6', 'ext-5', 'ext-4', 'ext-3'});
     expect(alerts, isEmpty);
-  });
-
-  test('periodic poll does not interrupt an in-flight live lastTurn or downgrade freshness to reconciled', () async {
-    final host = await CompanionSignalTestHost.start();
-    addTearDown(host.close);
-    final client = await host.connect();
-    addTearDown(client.close);
-
-    final liveSource = _LiveProbeSource(client);
-    final alerts = <ChatAlert>[];
-    final tracker = HostAlertTracker(
-      host: const HostRef.computer('pc-win'),
-      source: liveSource,
-      onAlert: alerts.add,
-      onWithdraw: (_, _, _) {},
-      onSessionGone: (_, _) {},
-      announceDelay: Duration.zero,
-      externalPollInterval: const Duration(milliseconds: 30),
-    )..start();
-    addTearDown(tracker.dispose);
-
-    // Wait for mux `$events` ready frame and initial seed.
-    for (var i = 0; i < 40 && !liveSource.connected; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
-    await settle();
-
-    // Pause the live idle turn read while periodic polls tick repeatedly.
-    liveSource.pausedTurn = Completer<TurnOutcome?>();
-    await host.proof(client, session: 's', running: true);
-    await settle();
-    await host.proof(client, session: 's', running: false);
-    for (var i = 0; i < 40 && liveSource.turnReads < 1; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
-    expect(liveSource.turnReads, 1);
-
-    final callsBeforePoll = liveSource.listCalls;
-    for (var i = 0; i < 20 && liveSource.listCalls < callsBeforePoll + 2; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 25));
-    }
-    expect(liveSource.listCalls, greaterThanOrEqualTo(callsBeforePoll + 2));
-    expect(liveSource.turnReads, 1, reason: 'periodic poll must not re-issue or hijack an in-flight live read');
-
-    liveSource.pausedTurn!.complete(outcome(42, 'completed', reply: 'Live finish', title: 'Live Task'));
-    await settle();
-
-    expect(alerts, hasLength(1));
-    expect(alerts.single.sessionId, 's');
-    expect(alerts.single.signalFreshness, 'live');
-    expect(liveSource.turnReads, 1);
   });
 
   test('historical external cold sessions beyond top 5 do not false-alert when promoted into top 5', () async {

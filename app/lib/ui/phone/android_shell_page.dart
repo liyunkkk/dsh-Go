@@ -134,10 +134,13 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
         return const AndroidShellResult(false, errorCode: 'disabled');
       }
     }
-    // Turning off a Root selection left behind by a removed plugin falls back
-    // to Shizuku so the switch always shuts cleanly even while Root is locked.
-    final rootUnlocked = ref.read(localRootUnlockedProvider) && _status.root.available;
-    final backend = !enabled && _status.backend == AndroidShellBackend.root && !rootUnlocked
+    // 上游 Root 插件被移除后遗留的 Root 选择：关开关时回落到 Shizuku；
+    // 工作版 main 的 su 直连 Root（suAvailable）不受插件门控影响。
+    final rootUnlocked = ref.read(localRootUnlockedProvider);
+    final backend = !enabled &&
+            _status.backend == AndroidShellBackend.root &&
+            !rootUnlocked &&
+            !_status.root.suAvailable
         ? AndroidShellBackend.shizuku
         : _status.backend;
     return _channel.configure(enabled: enabled, backend: backend);
@@ -191,6 +194,8 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
   @override
   Widget build(BuildContext context) {
     ref.watch(phoneSettingsObservingProvider);
+    // Root 插件启用/停用/卸载后原生侧可用后端会变，重新读一次状态。
+    ref.listen(localRootUnlockedProvider, (_, _) => unawaited(_refresh()));
     final l10n = context.l10n;
     final phone = ref.watch(phoneProvider);
     final canSetup = !_loading && _status.supported && !_busy && !_stopping;
@@ -198,13 +203,22 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     final reasonCode = _status.reasonCode;
     final timeout = _status.limits['maxTimeoutMs'];
     final output = _status.limits['maxOutputBytes'];
-    final shizuku = _status.backend == AndroidShellBackend.shizuku;
-    final rootBackend = _status.backend == AndroidShellBackend.root;
-    // 每种后端「还差什么」不一样：Shizuku 要授权，ADB 要配对，root 只要有 su。
+    final backend = _status.backend;
+    final shizuku = backend == AndroidShellBackend.shizuku;
+    final rootBackend = backend == AndroidShellBackend.root;
+    final rootUnlocked = ref.watch(localRootUnlockedProvider);
+    // 工作版 main：su 探测可用就能选 Root（三档）；上游 Root 基建：Root 插件解锁后可用。
+    final rootAvailable = _status.root.suAvailable || (rootUnlocked && _status.root.available);
+    final backends = [
+      AndroidShellBackend.shizuku,
+      AndroidShellBackend.adb,
+      if (rootAvailable) AndroidShellBackend.root,
+    ];
+    // 每种后端「还差什么」不一样：Shizuku 要授权，ADB 要配对，root 要 su 或插件解锁。
     final prerequisiteMet = shizuku
         ? _status.shizuku.granted
         : rootBackend
-        ? _status.root.suAvailable
+        ? rootAvailable
         : _status.adb.paired;
     final authorize = ListPageRow(
       key: const ValueKey('android-shell-authorize'),
@@ -284,20 +298,24 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
                 selected: backend == option,
                 inMutuallyExclusiveGroup: true,
                 child: ListPageRow(
-                  key: ValueKey('android-shell-backend-${backend.name}'),
-                  leading: Icon(_status.backend == backend ? AppIcons.radioOn : AppIcons.radioOff),
-                  title: switch (backend) {
+                  key: ValueKey('android-shell-backend-${option.name}'),
+                  leading: Icon(backend == option ? AppIcons.radioOn : AppIcons.radioOff),
+                  title: switch (option) {
                     AndroidShellBackend.shizuku => 'Shizuku',
                     AndroidShellBackend.adb => l10n.androidShellAdb,
                     AndroidShellBackend.root => 'Root（su）',
                   },
-                  onTap: !canSetup || _status.backend == backend
-                      ? null
-                      : () => unawaited(_run(() => _channel.configure(enabled: _status.enabled, backend: backend))),
+                  onTap: !canSetup || backend == option ? null : () => unawaited(_selectBackend(option)),
                 ),
               ),
           ],
         ),
+        if (rootBackend && !rootUnlocked && !_status.root.suAvailable)
+          PhoneNote(
+            key: const ValueKey('android-shell-root-locked'),
+            tone: NoteTone.warn,
+            text: l10n.androidShellErrorRootPluginRequired,
+          ),
         ListPageCard(
           margin: _margin,
           title: '命令确认',
@@ -410,7 +428,7 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
                   _fact(l10n.androidShellGranted, _status.shizuku.granted),
                   if (_status.shizuku.granted) authorize,
                 ] else if (rootBackend) ...[
-                  _fact('su 可用', _status.root.suAvailable),
+                  _fact('su 可用', rootAvailable),
                   _fact(l10n.androidShellConnected, _status.root.connected),
                 ] else ...[
                   _fact(l10n.androidShellPaired, _status.adb.paired),

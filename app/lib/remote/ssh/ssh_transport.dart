@@ -123,7 +123,7 @@ abstract interface class SshExecChannel {
 }
 
 /// dartssh2-backed transport.
-class DartSshTransport implements SshTransport, RemoteBootstrapShell, SshExecTransport {
+class DartSshTransport implements SshTransport, RemoteBootstrapShell, RemotePlatformShell, SshExecTransport {
   /// Takes ownership of an authenticated client, including closing it.
   DartSshTransport.fromClient(this._client);
 
@@ -504,28 +504,6 @@ class DartSshTransport implements SshTransport, RemoteBootstrapShell, SshExecTra
   static void _sendScript(SSHSession session, String script) {
     session.stdin.add(windowsGitBashInput(script));
     unawaited(session.stdin.close());
-  }
-
-  @override
-  Future<SshExecChannel> execute(String command, {Duration timeout = const Duration(seconds: 30)}) async {
-    var abandoned = false;
-    final opening = _client.execute(command).then((session) {
-      if (abandoned) {
-        session.channel.destroy();
-        throw const SshExecClosed();
-      }
-      return _DartExecChannel(session);
-    });
-    try {
-      return await opening.timeout(timeout);
-    } on TimeoutException {
-      abandoned = true;
-      // execute exposes no channel until the exec reply. Closing this SSH
-      // connection also releases an open request whose peer never replies.
-      close();
-      await done;
-      rethrow;
-    }
   }
 
   @override

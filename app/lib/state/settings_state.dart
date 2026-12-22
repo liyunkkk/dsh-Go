@@ -32,6 +32,9 @@ class AppSettings {
     this.hiveAcross = true,
     this.hiveSeen = false,
     this.customProviderIds = const {},
+    this.companionLightModel = 'deepseek-flash',
+    this.companionPicked,
+    this.companionTyped,
     this.loaded = false,
   });
 
@@ -91,6 +94,19 @@ class AppSettings {
 
   bool get hasApiKey => apiKey.trim().isNotEmpty;
 
+  /// The DeepSeek model the companion uses in light mode (伙伴小屋 → 她的模型).
+  final String companionLightModel;
+
+  /// Another service's model picked for her instead; null for DeepSeek's own.
+  final CompanionMind? companionPicked;
+
+  /// The last one typed by hand (别的模型), there to come back to.
+  final CompanionMind? companionTyped;
+
+  /// What she thinks with on the phone.
+  CompanionMind get companionMind =>
+      companionPicked ?? CompanionMind.deepseek(apiKey: apiKey, model: companionLightModel);
+
   /// A DeepSeek key or a custom provider on the local engine.
   bool get hasModelAccess => hasApiKey || customProviderIds.isNotEmpty;
 
@@ -111,6 +127,9 @@ class AppSettings {
     bool? hiveAcross,
     bool? hiveSeen,
     Set<String>? customProviderIds,
+    String? companionLightModel,
+    CompanionMind? Function()? companionPicked,
+    CompanionMind? companionTyped,
     bool? loaded,
   }) => AppSettings(
     apiKey: apiKey ?? this.apiKey,
@@ -129,6 +148,9 @@ class AppSettings {
     hiveAcross: hiveAcross ?? this.hiveAcross,
     hiveSeen: hiveSeen ?? this.hiveSeen,
     customProviderIds: customProviderIds ?? this.customProviderIds,
+    companionLightModel: companionLightModel ?? this.companionLightModel,
+    companionPicked: companionPicked == null ? this.companionPicked : companionPicked(),
+    companionTyped: companionTyped ?? this.companionTyped,
     loaded: loaded ?? this.loaded,
   );
 }
@@ -157,6 +179,12 @@ class SettingsController extends Notifier<AppSettings> {
   static const _chatTextScaleKey = 'chat_text_scale';
   static const _foldTurnsKey = 'fold_completed_turns';
   static const _visualRepliesKey = 'visual_replies';
+  static const _hiveAcrossKey = 'hive_across';
+  static const _hiveSeenKey = 'hive_seen';
+  static const _companionLightModelKey = 'companion_light_model';
+  // In the secure storage whole: they carry a key or a service's own headers.
+  static const _companionPickedKey = 'companion_mind';
+  static const _companionTypedKey = 'companion_mind_typed';
   static const _secure = AppSecureStorage();
   late Future<void> _loaded;
 
@@ -246,6 +274,9 @@ class SettingsController extends Notifier<AppSettings> {
       hiveAcross: prefs?.getBool(_hiveAcrossKey) ?? true,
       hiveSeen: prefs?.getBool(_hiveSeenKey) ?? false,
       customProviderIds: creds.providerIds,
+      companionLightModel: prefs?.getString(_companionLightModelKey) ?? const AppSettings().companionLightModel,
+      companionPicked: creds.picked,
+      companionTyped: creds.typed,
       loaded: true,
     );
   }
@@ -357,6 +388,22 @@ class SettingsController extends Notifier<AppSettings> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble(_chatTextScaleKey, value);
     if (ref.mounted) state = state.copyWith(chatTextScale: value);
+  }
+
+  /// Back to DeepSeek's own [model].
+  Future<void> setCompanionLightModel(String model) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_companionLightModelKey, model);
+    if (state.companionPicked != null) await _secure.delete(key: _companionPickedKey);
+    state = state.copyWith(companionLightModel: model, companionPicked: () => null);
+  }
+
+  /// She thinks with [mind] from her next round on; one [typed] by hand is kept to come back to.
+  Future<void> setCompanionMind(CompanionMind mind, {bool typed = false}) async {
+    final stored = jsonEncode(mind.toJson());
+    await _secure.write(key: _companionPickedKey, value: stored);
+    if (typed) await _secure.write(key: _companionTypedKey, value: stored);
+    state = state.copyWith(companionPicked: () => mind, companionTyped: typed ? mind : null);
   }
 
   Future<void> setFoldCompletedTurns(bool value) async {

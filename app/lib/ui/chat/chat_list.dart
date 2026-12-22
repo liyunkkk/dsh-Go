@@ -1303,7 +1303,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       onRegenerate: prompt == null ? null : () => _regenerate(item, prompt),
       regenerating: _regeneratingId == item.id,
       onQuote: widget.onQuote == null ? null : _quote,
-      onSecondLook: prompt == null || _hers || ref.read(secondLookProvider('dsh')).isEmpty
+      onSecondLook: prompt == null || ref.read(secondLookProvider('dsh')).isEmpty
           ? null
           : () => _secondLook(chat),
       footnote: footnote == null ? null : _footnote(footnote),
