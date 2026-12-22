@@ -105,19 +105,46 @@ internal class ShellLink private constructor(
             }, { !stream.isClosed }, { stream.close() })
         }
 
-        /**
-         * Root path: `su -c` starts the same AndroidShellMain the ADB path starts, so the frames
-         * are identical; only the two pipes differ from an AdbStream.
-         */
-        fun root(process: Process): ShellLink {
+        fun root(process: Process, initialProbeTimeoutMs: Long = ShellRootBackend.INITIAL_PROBE_TIMEOUT_MS): ShellLink {
+            // Drain su / root-manager stderr without exposing it or letting the pipe block.
+            thread(isDaemon = true, name = "dsh-shell-root-stderr") {
+                runCatching {
+                    val err = process.errorStream
+                    val buf = ByteArray(4096)
+                    while (err.read(buf) >= 0) {
+                    }
+                }
+            }
             var synced = false
             val input = process.inputStream
             val output = process.outputStream
-            return ShellLink("root", { request ->
-                if (!synced) { ShellWire.sync(input); synced = true }
-                ShellWire.write(output, Bundles.marshal(request))
-                Bundles.unmarshal(ShellWire.read(input) ?: throw IOException("transportLost"))
-            }, { process.isAlive }, { process.destroyForcibly() })
+            return ShellLink(
+                backend = "root",
+                exchangeMap = MapExchange { body ->
+                    if (!synced) {
+                        ShellWire.sync(input)
+                        synced = true
+                    }
+                    ShellWire.write(output, Bundles.marshal(shellBundle(body)))
+                    Bundles.unmarshal(ShellWire.read(input) ?: throw IOException("transportLost")).shellMap()
+                },
+                transportAlive = { process.isAlive },
+                retire = {
+                    if (synced) {
+                        runCatching {
+                            ShellWire.write(
+                                output,
+                                Bundles.marshal(shellBundle(mapOf("revision" to ShellProtocol.REVISION, "op" to "destroy"))),
+                            )
+                        }
+                    }
+                    runCatching { output.close() }
+                    runCatching { process.destroyForcibly() }
+                    runCatching { input.close() }
+                    runCatching { process.errorStream.close() }
+                },
+                initialProbeTimeoutMs = initialProbeTimeoutMs,
+            )
         }
     }
 }
