@@ -41160,4 +41160,709 @@ class L10nEn extends L10n {
   @override
   String get workspaceRecoveryFailed =>
       'Operation didn’t finish. Check engine status and logs; this page reflects the active mode.';
+
+  @override
+  String get macAutoStartHint => 'Launch at sign-in without opening a window so this host stays ready';
+
+
+  @override
+  String get macCloseToMenuBar => 'Keep running when the window is closed';
+
+
+  @override
+  String get macCloseToMenuBarHint =>
+      'The host stays in the background;
+
+
+  @override
+  String get macMenuAbout => 'About DSH Go';
+
+
+  @override
+  String get macMenuBringAllToFront => 'Bring All to Front';
+
+
+  @override
+  String get macMenuCloseWindow => 'Close Window';
+
+
+  @override
+  String get macMenuCopy => 'Copy';
+
+
+  @override
+  String get macMenuCut => 'Cut';
+
+
+  @override
+  String get macMenuEdit => 'Edit';
+
+
+  @override
+  String get macMenuFile => 'File';
+
+
+  @override
+  String get macMenuFullScreen => 'Enter Full Screen';
+
+
+  @override
+  String get macMenuHelp => 'Help';
+
+
+  @override
+  String get macMenuHide => 'Hide DSH Go';
+
+
+  @override
+  String get macMenuHideOthers => 'Hide Others';
+
+
+  @override
+  String get macMenuMinimize => 'Minimize';
+
+
+  @override
+  String get macMenuPaste => 'Paste';
+
+
+  @override
+  String get macMenuQuit => 'Quit DSH Go';
+
+
+  @override
+  String get macMenuRedo => 'Redo';
+
+
+  @override
+  String get macMenuSelectAll => 'Select All';
+
+
+  @override
+  String get macMenuServices => 'Services';
+
+
+  @override
+  String get macMenuSettings => 'Settings…';
+
+
+  @override
+  String get macMenuShowAll => 'Show All';
+
+
+  @override
+  String get macMenuUndo => 'Undo';
+
+
+  @override
+  String get macMenuView => 'View';
+
+
+  @override
+  String get macMenuWindow => 'Window';
+
+
+  @override
+  String get macMenuZoom => 'Zoom';
+
+
+  @override
+  String get hiveDesktopChat => 'Open the chat in DSH Desktop or send a message in the hive room.';
+
+
+  @override
+  String get hiveUseCurrentDsh => 'Use the current DSH chat';
+
+
+  @override
+  String get hiveUseCurrentDshAbout =>
+      'Keep its context and settings. Other members can read new messages after you join.';
+
+
+  @override
+  String roomAsks(String who, String to) {
+    return '$who asks $to';
+  }
+
+
+  @override
+  String roomReplies(String who, String to) {
+    return '$who replies to $to';
+  }
+
+
+  @override
+  String roomTells(String who, String to) {
+    return '$who to $to';
+  }
+
+
+  @override
+  String roomAsksYou(String who) {
+    return '$who asks you';
+  }
+
+
+  @override
+  String roomRepliesYou(String who) {
+    return '$who replies to you';
+  }
+
+
+  @override
+  String roomTellsYou(String who) {
+    return '$who to you';
+  }
+
+
+  @override
+  String get roomLatest => 'Latest';
+
+  @override
+  String roomMadeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count files', one: '1 file');
+    return '$_temp0';
+  }
+
+
+  @override
+  String roomMadeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count files', one: '1 file');
+    return '$_temp0';
+  }
+
+
+  @override
+  String get skydiveTitle => 'Skydive';
+
+
+  @override
+  String get skydiveSignIn => 'Sign in to ChatGPT';
+
+
+  @override
+  String get skydiveLoginHint => 'Needs a plan with Skydive. Credentials stay encrypted on this device.';
+
+
+  @override
+  String get skydiveLoginWaiting => 'Waiting for your browser';
+
+
+  @override
+  String get skydiveLoginOk => 'Signed in to ChatGPT';
+
+
+  @override
+  String get skydiveLoginFailed => 'Sign-in failed';
+
+
+  @override
+  String get skydiveLoggedOut => 'Signed out of ChatGPT';
+
+  @override
+  String get skydiveAccount => 'ChatGPT account';
+
+  @override
+  String skydiveAccountId(String id) {
+    return 'Account $id';
+  }
+
+
+  @override
+  String get skydiveAccount => 'ChatGPT account';
+
+  @override
+  String skydiveAccountId(String id) {
+    return 'Account $id';
+  }
+
+
+  @override
+  String skydiveAccountId(String id) {
+    return 'Account $id';
+  }
+
+
+  @override
+  String skydiveExpires(String date) {
+    return 'Access until $date';
+  }
+
+
+  @override
+  String get skydiveExpiring => 'Expiring soon';
+
+
+  @override
+  String get skydiveFree => 'The free plan may not include Skydive';
+
+
+  @override
+  String get skydiveLoginAgain => 'Sign in again in a browser';
+
+
+  @override
+  String get skydivePasteCallback => 'Paste callback link';
+
+
+  @override
+  String get skydivePasteCallbackHint => 'For when the browser does not return here';
+
+
+  @override
+  String get skydiveCopyAuth => 'Copy sign-in link';
+
+
+  @override
+  String get skydiveCopyAuthHint => 'Use another browser';
+
+
+  @override
+  String get skydiveCopySuccess => 'Sign-in link copied';
+
+
+  @override
+  String get skydivePasteHelp => 'After signing in, copy the localhost:1455 link from the address bar';
+
+
+  @override
+  String get skydivePaste => 'Paste';
+
+
+  @override
+  String get skydivePasteEmpty => 'Paste a callback link first.';
+
+
+  @override
+  String get skydiveLoginFinish => 'Finish sign-in';
+
+
+  @override
+  String get skydivePickScreen => 'Where it works';
+
+
+  @override
+  String get skydiveBackground => 'Background screen';
+
+
+  @override
+  String get skydivePrivileged => 'Main screen';
+
+
+  @override
+  String get skydiveAccessibility => 'Main · Accessibility';
+
+
+  @override
+  String get skydiveBackgroundHint => 'Works on a screen of its own while you use the phone';
+
+
+  @override
+  String get skydiveMainHint => 'Works on the screen in front of you';
+
+
+  @override
+  String get skydiveAccessHint => 'The same screen, without Shizuku';
+
+
+  @override
+  String get skydiveNeedsChannel => 'Connect Shizuku, wireless ADB or root first';
+
+
+  @override
+  String get skydiveNeedsAccess => 'Turn on the accessibility service first';
+
+
+  @override
+  String get skydiveConnect => 'Connect';
+
+
+  @override
+  String get skydiveEnable => 'Enable';
+
+
+  @override
+  String get skydiveOpenSettings => 'Settings';
+
+
+  @override
+  String get skydiveTaskHint => 'What would you like Skydive to do?';
+
+
+  @override
+  String get skydiveVoiceHintText => 'Type a task or leave this blank to speak';
+
+
+  @override
+  String get skydivePromptBattery => 'Check the battery in Settings';
+
+
+  @override
+  String get skydiveBrowser => 'Browser';
+
+
+  @override
+  String get skydivePromptBrowser => 'Go home and open the browser';
+
+
+  @override
+  String get skydiveVersion => 'OS version';
+
+
+  @override
+  String get skydivePromptVersion => 'Find the system version in Settings';
+
+
+  @override
+  String get skydiveVoice => 'Live voice';
+
+
+  @override
+  String get skydiveMicBlocked => 'Microphone access is blocked';
+
+
+  @override
+  String get skydiveMicDenied => 'Microphone access denied';
+
+
+  @override
+  String get skydiveStart => 'Start';
+
+
+  @override
+  String get skydiveSubtitle => 'Starting shares the selected screen with ChatGPT';
+
+
+  @override
+  String get skydiveVoiceSubtitle => 'Starting shares the screen and microphone audio with ChatGPT';
+
+
+  @override
+  String get skydiveSharing => 'Sharing the selected screen with ChatGPT';
+
+
+  @override
+  String get skydiveVoiceSharing => 'Sharing the screen and microphone audio with ChatGPT';
+
+
+  @override
+  String get skydiveConnecting => 'Connecting';
+
+
+  @override
+  String get skydiveReconnecting => 'Reconnecting';
+
+
+  @override
+  String get skydiveApproval => 'Needs your OK';
+
+
+  @override
+  String get skydivePaused => 'Paused';
+
+
+  @override
+  String get skydiveMic => 'Microphone';
+
+
+  @override
+  String get skydiveSpeaker => 'Speaker';
+
+
+  @override
+  String get skydiveListening => 'Just say what you need';
+
+  @override
+  String get skydiveInterrupt => 'Interrupt speech';
+
+  @override
+  String skydiveClearDrawings(int count) {
+    return 'Clear marks $count';
+  }
+
+
+  @override
+  String get skydiveInterrupt => 'Interrupt speech';
+
+  @override
+  String skydiveClearDrawings(int count) {
+    return 'Clear marks $count';
+  }
+
+
+  @override
+  String skydiveClearDrawings(int count) {
+    return 'Clear marks $count';
+  }
+
+
+  @override
+  String get skydiveFollowUp => 'Follow up…';
+
+
+  @override
+  String get skydiveResume => 'Send a request to resume…';
+
+
+  @override
+  String get skydiveDraft => 'Send when connected…';
+
+
+  @override
+  String get skydiveBlocked => 'Blocked';
+
+
+  @override
+  String get skydiveHandoff => 'Take over on main screen';
+
+
+  @override
+  String get skydiveDeny => 'Decline';
+
+  @override
+  String get skydiveApprove => 'Allow';
+
+  @override
+  String skydiveLastStop(String reason) {
+    return 'Stopped · $reason';
+  }
+
+
+  @override
+  String get skydiveApprove => 'Allow';
+
+  @override
+  String skydiveLastStop(String reason) {
+    return 'Stopped · $reason';
+  }
+
+
+  @override
+  String skydiveLastStop(String reason) {
+    return 'Stopped · $reason';
+  }
+
+
+  @override
+  String get skydiveSendFailed => 'Could not send. Your draft is saved.';
+
+
+  @override
+  String get skydiveStopFailed => 'Could not stop the session. Try again.';
+
+
+  @override
+  String get skydiveHandoffFailed => 'Could not move to the main screen. Try again.';
+
+
+  @override
+  String get skydiveTranscript => 'Transcript';
+
+  @override
+  String skydiveHistory(int count) {
+    return 'History · $count';
+  }
+
+
+  @override
+  String skydiveHistory(int count) {
+    return 'History · $count';
+  }
+
+
+  @override
+  String get skydiveLatest => 'Jump to latest';
+
+
+  @override
+  String get skydiveSpeed => 'Speed';
+
+
+  @override
+  String get skydiveStandard => 'Standard';
+
+
+  @override
+  String get skydiveFast => 'Fast';
+
+
+  @override
+  String get skydiveCost => 'Fast uses more of your quota';
+
+
+  @override
+  String get skydiveReasoning => 'Reasoning';
+
+
+  @override
+  String get skydiveLow => 'Low';
+
+
+  @override
+  String get skydiveMedium => 'Mid';
+
+
+  @override
+  String get skydiveHigh => 'High';
+
+
+  @override
+  String get skydiveDraw => 'Marks';
+
+
+  @override
+  String get skydiveOverlay => 'Capsule';
+
+
+  @override
+  String get skydivePointer => 'Pointer';
+
+
+  @override
+  String get skydivePointerFast => 'Speed first';
+
+
+  @override
+  String get skydivePointerSmooth => 'Smooth first';
+
+
+  @override
+  String get skydiveGlow => 'Glow';
+
+
+  @override
+  String get skydiveSketchCaption => 'Battery saver is on';
+
+
+  @override
+  String get skydiveOverlayMissing => 'Without Accessibility or overlay access, this shows only inside the app';
+
+
+  @override
+  String get skydiveLocked => 'Stop the session to change this';
+
+
+  @override
+  String get skydivePlayback => 'Play spoken replies';
+
+
+  @override
+  String get skydiveExperiment => 'Prefer Skydive for phone tasks';
+
+
+  @override
+  String get skydiveOptions => 'Advanced options';
+
+
+  @override
+  String get skydiveSettings => 'Allow actions in Settings';
+
+
+  @override
+  String get skydiveSettingsHint => 'Settings only. Financial and security screens stay protected.';
+
+
+  @override
+  String get skydiveContext => 'Smart UI assistance';
+
+
+  @override
+  String get skydiveContextHint =>
+      'Finds and checks controls from what is on screen. Sent only with your typed requests.';
+
+
+  @override
+  String get skydiveInitialApp => 'Opens first on the background screen';
+
+
+  @override
+  String get skydiveInitialAppHint => 'Example: com.android.settings';
+
+
+  @override
+  String get skydiveTest => 'Connection test';
+
+
+  @override
+  String get skydiveTesting => 'Testing';
+
+
+  @override
+  String get skydiveCheck => 'Test';
+
+
+  @override
+  String get skydivePassed => 'Connected';
+
+  @override
+  String get skydiveFailed => 'Test failed';
+
+  @override
+  String skydiveHandshake(int time) {
+    return 'Handshake $time ms';
+  }
+
+
+  @override
+  String get skydiveFailed => 'Test failed';
+
+  @override
+  String skydiveHandshake(int time) {
+    return 'Handshake $time ms';
+  }
+
+
+  @override
+  String skydiveHandshake(int time) {
+    return 'Handshake $time ms';
+  }
+
+
+  @override
+  String skydiveReady(int time) {
+    return 'Ready $time ms';
+  }
+
+
+  @override
+  String get skydiveUnknownError => 'Unknown error';
+
+
+  @override
+  String get skydiveHintPlan => 'Check whether your plan and region support Skydive.';
+
+
+  @override
+  String get skydiveHintAuth => 'Your session expired. Sign in again in a browser.';
+
+
+  @override
+  String get skydiveHintRtc => 'Could not establish WebRTC. If you use a proxy, check UDP forwarding.';
+
+  @override
+  String skydiveFrames(int count) {
+    return '$count frames';
+  }
+
+
+  @override
+  String skydiveFrames(int count) {
+    return '$count frames';
+  }
+
+
+  @override
+  String skydiveForeground(String name) {
+    return 'Foreground · $name';
+  }
+
+
+  @override
+  String get skydiveActions => 'Recent actions';
+
+
+  @override
+  String get skydiveClearActions => 'Clear';
+
+
 }

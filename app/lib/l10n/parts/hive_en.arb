@@ -562,5 +562,67 @@
         "type": "int"
       }
     }
-  }
+  },
+  "hiveDesktopChat": "Open the chat in DSH Desktop or send a message in the hive room.",
+  "hiveUseCurrentDsh": "Use the current DSH chat",
+  "hiveUseCurrentDshAbout": "Keep its context and settings. Other members can read new messages after you join.",
+  "roomAsks": "{who} asks {to}",
+  "@roomAsks": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "roomReplies": "{who} replies to {to}",
+  "@roomReplies": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "roomTells": "{who} to {to}",
+  "@roomTells": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "roomAsksYou": "{who} asks you",
+  "@roomAsksYou": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "roomRepliesYou": "{who} replies to you",
+  "@roomRepliesYou": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "roomTellsYou": "{who} to you",
+  "@roomTellsYou": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "roomLatest": "Latest",
+  "roomMadeCount": "{count, plural, =1{1 file} other{{count} files}}"
 }

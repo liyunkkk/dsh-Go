@@ -71473,6 +71473,307 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'操作未完成，请查看引擎状态和日志；当前模式以本页为准。'**
   String get workspaceRecoveryFailed;
+
+  String get macAutoStartHint;
+
+  String get macCloseToMenuBar;
+
+  String get macCloseToMenuBarHint;
+
+  String get macMenuAbout;
+
+  String get macMenuBringAllToFront;
+
+  String get macMenuCloseWindow;
+
+  String get macMenuCopy;
+
+  String get macMenuCut;
+
+  String get macMenuEdit;
+
+  String get macMenuFile;
+
+  String get macMenuFullScreen;
+
+  String get macMenuHelp;
+
+  String get macMenuHide;
+
+  String get macMenuHideOthers;
+
+  String get macMenuMinimize;
+
+  String get macMenuPaste;
+
+  String get macMenuQuit;
+
+  String get macMenuRedo;
+
+  String get macMenuSelectAll;
+
+  String get macMenuServices;
+
+  String get macMenuSettings;
+
+  String get macMenuShowAll;
+
+  String get macMenuUndo;
+
+  String get macMenuView;
+
+  String get macMenuWindow;
+
+  String get macMenuZoom;
+
+  String get hiveDesktopChat;
+
+  String get hiveUseCurrentDsh;
+
+  String get hiveUseCurrentDshAbout;
+
+  String roomAsks(String who, String to);
+
+  String roomReplies(String who, String to);
+
+  String roomTells(String who, String to);
+
+  String roomAsksYou(String who);
+
+  String roomRepliesYou(String who);
+
+  String roomTellsYou(String who);
+
+  String get roomLatest;
+
+  String roomMadeCount(int count);
+
+  String get skydiveTitle;
+
+  String get skydiveSignIn;
+
+  String get skydiveLoginHint;
+
+  String get skydiveLoginWaiting;
+
+  String get skydiveLoginOk;
+
+  String get skydiveLoginFailed;
+
+  String get skydiveLoggedOut;
+
+  String get skydiveAccount;
+
+  String skydiveAccountId(String id);
+
+  String skydiveExpires(String date);
+
+  String get skydiveExpiring;
+
+  String get skydiveFree;
+
+  String get skydiveLoginAgain;
+
+  String get skydivePasteCallback;
+
+  String get skydivePasteCallbackHint;
+
+  String get skydiveCopyAuth;
+
+  String get skydiveCopyAuthHint;
+
+  String get skydiveCopySuccess;
+
+  String get skydivePasteHelp;
+
+  String get skydivePaste;
+
+  String get skydivePasteEmpty;
+
+  String get skydiveLoginFinish;
+
+  String get skydivePickScreen;
+
+  String get skydiveBackground;
+
+  String get skydivePrivileged;
+
+  String get skydiveAccessibility;
+
+  String get skydiveBackgroundHint;
+
+  String get skydiveMainHint;
+
+  String get skydiveAccessHint;
+
+  String get skydiveNeedsChannel;
+
+  String get skydiveNeedsAccess;
+
+  String get skydiveConnect;
+
+  String get skydiveEnable;
+
+  String get skydiveOpenSettings;
+
+  String get skydiveTaskHint;
+
+  String get skydiveVoiceHintText;
+
+  String get skydivePromptBattery;
+
+  String get skydiveBrowser;
+
+  String get skydivePromptBrowser;
+
+  String get skydiveVersion;
+
+  String get skydivePromptVersion;
+
+  String get skydiveVoice;
+
+  String get skydiveMicBlocked;
+
+  String get skydiveMicDenied;
+
+  String get skydiveStart;
+
+  String get skydiveSubtitle;
+
+  String get skydiveVoiceSubtitle;
+
+  String get skydiveSharing;
+
+  String get skydiveVoiceSharing;
+
+  String get skydiveConnecting;
+
+  String get skydiveReconnecting;
+
+  String get skydiveApproval;
+
+  String get skydivePaused;
+
+  String get skydiveMic;
+
+  String get skydiveSpeaker;
+
+  String get skydiveListening;
+
+  String get skydiveInterrupt;
+
+  String skydiveClearDrawings(int count);
+
+  String get skydiveFollowUp;
+
+  String get skydiveResume;
+
+  String get skydiveDraft;
+
+  String get skydiveBlocked;
+
+  String get skydiveHandoff;
+
+  String get skydiveDeny;
+
+  String get skydiveApprove;
+
+  String skydiveLastStop(String reason);
+
+  String get skydiveSendFailed;
+
+  String get skydiveStopFailed;
+
+  String get skydiveHandoffFailed;
+
+  String get skydiveTranscript;
+
+  String skydiveHistory(int count);
+
+  String get skydiveLatest;
+
+  String get skydiveSpeed;
+
+  String get skydiveStandard;
+
+  String get skydiveFast;
+
+  String get skydiveCost;
+
+  String get skydiveReasoning;
+
+  String get skydiveLow;
+
+  String get skydiveMedium;
+
+  String get skydiveHigh;
+
+  String get skydiveDraw;
+
+  String get skydiveOverlay;
+
+  String get skydivePointer;
+
+  String get skydivePointerFast;
+
+  String get skydivePointerSmooth;
+
+  String get skydiveGlow;
+
+  String get skydiveSketchCaption;
+
+  String get skydiveOverlayMissing;
+
+  String get skydiveLocked;
+
+  String get skydivePlayback;
+
+  String get skydiveExperiment;
+
+  String get skydiveOptions;
+
+  String get skydiveSettings;
+
+  String get skydiveSettingsHint;
+
+  String get skydiveContext;
+
+  String get skydiveContextHint;
+
+  String get skydiveInitialApp;
+
+  String get skydiveInitialAppHint;
+
+  String get skydiveTest;
+
+  String get skydiveTesting;
+
+  String get skydiveCheck;
+
+  String get skydivePassed;
+
+  String get skydiveFailed;
+
+  String skydiveHandshake(int time);
+
+  String skydiveReady(int time);
+
+  String get skydiveUnknownError;
+
+  String get skydiveHintPlan;
+
+  String get skydiveHintAuth;
+
+  String get skydiveHintRtc;
+
+  String skydiveFrames(int count);
+
+  String skydiveForeground(String name);
+
+  String get skydiveActions;
+
+  String get skydiveClearActions;
+
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
