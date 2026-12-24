@@ -10654,6 +10654,15 @@ class L10nZh extends L10n {
   String get companionBindSessionFailed => '没绑上，稍后再试一次。';
 
   @override
+  String get companionAppearanceTalk => '聊天样式';
+
+  @override
+  String get companionTalkBubbles => '气泡';
+
+  @override
+  String get companionTalkPage => '纯文字';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '「$room」那边等你拿个主意：$question';
   }
@@ -11434,10 +11443,14 @@ class L10nZh extends L10n {
   String get desktopTipCopyPath => '改动卡里右键某个文件，可以复制它的路径';
 
   @override
-  String get desktopTipShortcuts => 'Enter 发送、Shift+Enter 换行，按 Ctrl+/ 查看全部快捷键';
+  String desktopTipShortcuts(String keys) {
+    return 'Enter 发送、Shift+Enter 换行，按 $keys 查看全部快捷键';
+  }
 
   @override
-  String get desktopTipSearch => '按 Ctrl+K 搜索对话，方向键选中后回车直接打开';
+  String desktopTipSearch(String keys) {
+    return '按 $keys 搜索对话，方向键选中后回车直接打开';
+  }
 
   @override
   String get desktopAgentRunningHintBusy => '生成中 · 右键发送可打断';
@@ -11455,10 +11468,14 @@ class L10nZh extends L10n {
   String get desktopActivityTipEditResend => '右键已发消息，可编辑后重发';
 
   @override
-  String get desktopActivityTipSearch => '按 Ctrl+K 快速搜索历史对话';
+  String desktopActivityTipSearch(String keys) {
+    return '按 $keys 快速搜索历史对话';
+  }
 
   @override
-  String get desktopActivityTipShortcuts => '按 Ctrl+/ 查看全部快捷键';
+  String desktopActivityTipShortcuts(String keys) {
+    return '按 $keys 查看全部快捷键';
+  }
 
   @override
   String get desktopFirewallMissingTitle => '允许局域网访问';
@@ -11779,6 +11796,84 @@ class L10nZh extends L10n {
 
   @override
   String get desktopPairScopeLanWithRemote => '二维码仅局域网 · 已通过 DSH Remote 支持跨网';
+
+  @override
+  String get macAutoStartHint => '登录时自动启动，不弹出窗口，保持本机主机随时在线';
+
+  @override
+  String get macCloseToMenuBar => '关闭窗口后继续运行';
+
+  @override
+  String get macCloseToMenuBarHint => '主机留在后台，点程序坞或菜单栏图标重新打开；关闭此项后，关窗会直接退出';
+
+  @override
+  String get macMenuAbout => '关于 DSH Go';
+
+  @override
+  String get macMenuBringAllToFront => '前置全部窗口';
+
+  @override
+  String get macMenuCloseWindow => '关闭窗口';
+
+  @override
+  String get macMenuCopy => '拷贝';
+
+  @override
+  String get macMenuCut => '剪切';
+
+  @override
+  String get macMenuEdit => '编辑';
+
+  @override
+  String get macMenuFile => '文件';
+
+  @override
+  String get macMenuFullScreen => '进入全屏幕';
+
+  @override
+  String get macMenuHelp => '帮助';
+
+  @override
+  String get macMenuHide => '隐藏 DSH Go';
+
+  @override
+  String get macMenuHideOthers => '隐藏其他';
+
+  @override
+  String get macMenuMinimize => '最小化';
+
+  @override
+  String get macMenuPaste => '粘贴';
+
+  @override
+  String get macMenuQuit => '退出 DSH Go';
+
+  @override
+  String get macMenuRedo => '重做';
+
+  @override
+  String get macMenuSelectAll => '全选';
+
+  @override
+  String get macMenuServices => '服务';
+
+  @override
+  String get macMenuSettings => '设置…';
+
+  @override
+  String get macMenuShowAll => '全部显示';
+
+  @override
+  String get macMenuUndo => '撤销';
+
+  @override
+  String get macMenuView => '显示';
+
+  @override
+  String get macMenuWindow => '窗口';
+
+  @override
+  String get macMenuZoom => '缩放';
 
   @override
   String get desktopWindowTrayHardwareRender => '恢复硬件渲染并重启';
@@ -15786,6 +15881,53 @@ class L10nZh extends L10n {
   @override
   String hiveRoomSeatLimitReached(int count) {
     return '每个群最多 $count 位成员';
+  }
+
+  @override
+  String get hiveDesktopChat => '请在官方 DSH Desktop 中查看对话，或在蜂巢群里给它发消息。';
+
+  @override
+  String get hiveUseCurrentDsh => '使用当前 DSH 对话';
+
+  @override
+  String get hiveUseCurrentDshAbout => '沿用这段对话的上下文和设置。加入后，其他成员可以读取后续消息。';
+
+  @override
+  String roomAsks(String who, String to) {
+    return '$who 问 $to';
+  }
+
+  @override
+  String roomReplies(String who, String to) {
+    return '$who 回复 $to';
+  }
+
+  @override
+  String roomTells(String who, String to) {
+    return '$who 对 $to 说';
+  }
+
+  @override
+  String roomAsksYou(String who) {
+    return '$who 问你';
+  }
+
+  @override
+  String roomRepliesYou(String who) {
+    return '$who 回复你';
+  }
+
+  @override
+  String roomTellsYou(String who) {
+    return '$who 对你说';
+  }
+
+  @override
+  String get roomLatest => '回到最新';
+
+  @override
+  String roomMadeCount(int count) {
+    return '$count 个文件';
   }
 
   @override
@@ -28604,6 +28746,363 @@ class L10nZh extends L10n {
   String get autoResumeUntitled => '未命名会话';
 
   @override
+  String get skydiveTitle => 'Skydive';
+
+  @override
+  String get skydiveSignIn => '登录 ChatGPT';
+
+  @override
+  String get skydiveLoginHint => '需要支持 Skydive 的订阅，登录凭据加密保存在本机';
+
+  @override
+  String get skydiveLoginWaiting => '等待浏览器授权';
+
+  @override
+  String get skydiveLoginOk => 'ChatGPT 登录成功';
+
+  @override
+  String get skydiveLoginFailed => '登录失败';
+
+  @override
+  String get skydiveLoggedOut => '已退出 ChatGPT 账号';
+
+  @override
+  String get skydiveAccount => 'ChatGPT 账号';
+
+  @override
+  String skydiveAccountId(String id) {
+    return '账号 $id';
+  }
+
+  @override
+  String skydiveExpires(String date) {
+    return '授权到 $date';
+  }
+
+  @override
+  String get skydiveExpiring => '即将过期';
+
+  @override
+  String get skydiveFree => '免费套餐可能用不了 Skydive';
+
+  @override
+  String get skydiveLoginAgain => '用浏览器重新登录';
+
+  @override
+  String get skydivePasteCallback => '粘贴回调链接';
+
+  @override
+  String get skydivePasteCallbackHint => '浏览器没有自动跳回时用';
+
+  @override
+  String get skydiveCopyAuth => '复制授权链接';
+
+  @override
+  String get skydiveCopyAuthHint => '换一个浏览器登录';
+
+  @override
+  String get skydiveCopySuccess => '已复制授权链接';
+
+  @override
+  String get skydivePasteHelp => '登录后，复制浏览器地址栏里 localhost:1455 开头的链接';
+
+  @override
+  String get skydivePaste => '粘贴';
+
+  @override
+  String get skydivePasteEmpty => '请先粘贴回调链接';
+
+  @override
+  String get skydiveLoginFinish => '完成登录';
+
+  @override
+  String get skydivePickScreen => '操控方式';
+
+  @override
+  String get skydiveBackground => '后台屏';
+
+  @override
+  String get skydivePrivileged => '主屏';
+
+  @override
+  String get skydiveAccessibility => '主屏 · 无障碍';
+
+  @override
+  String get skydiveBackgroundHint => '在另一块屏幕上操作，你照常用手机';
+
+  @override
+  String get skydiveMainHint => '操作你眼前的屏幕';
+
+  @override
+  String get skydiveAccessHint => '也是眼前的屏幕，不用 Shizuku';
+
+  @override
+  String get skydiveNeedsChannel => '先连接 Shizuku、无线 ADB 或 Root';
+
+  @override
+  String get skydiveNeedsAccess => '先开启无障碍服务';
+
+  @override
+  String get skydiveConnect => '去连接';
+
+  @override
+  String get skydiveEnable => '去开启';
+
+  @override
+  String get skydiveOpenSettings => '去设置';
+
+  @override
+  String get skydiveTaskHint => '想让 Skydive 帮你做什么？';
+
+  @override
+  String get skydiveVoiceHintText => '写下任务，或留空后直接说话';
+
+  @override
+  String get skydivePromptBattery => '打开设置查看电池';
+
+  @override
+  String get skydiveBrowser => '浏览器';
+
+  @override
+  String get skydivePromptBrowser => '返回桌面并打开浏览器';
+
+  @override
+  String get skydiveVersion => '系统版本';
+
+  @override
+  String get skydivePromptVersion => '打开设置查看系统版本';
+
+  @override
+  String get skydiveVoice => '实时语音';
+
+  @override
+  String get skydiveMicBlocked => '麦克风权限被拒绝了';
+
+  @override
+  String get skydiveMicDenied => '未授予麦克风权限';
+
+  @override
+  String get skydiveStart => '开始';
+
+  @override
+  String get skydiveSubtitle => '开始后，所选屏幕将共享给 ChatGPT';
+
+  @override
+  String get skydiveVoiceSubtitle => '开始后，屏幕和麦克风声音将共享给 ChatGPT';
+
+  @override
+  String get skydiveSharing => '正在与 ChatGPT 共享所选屏幕';
+
+  @override
+  String get skydiveVoiceSharing => '正在与 ChatGPT 共享屏幕和麦克风声音';
+
+  @override
+  String get skydiveConnecting => '连接中';
+
+  @override
+  String get skydiveReconnecting => '重连中';
+
+  @override
+  String get skydiveApproval => '等你确认';
+
+  @override
+  String get skydivePaused => '安全暂停';
+
+  @override
+  String get skydiveMic => '麦克风';
+
+  @override
+  String get skydiveSpeaker => '外放';
+
+  @override
+  String get skydiveListening => '直接说出你想做的事';
+
+  @override
+  String get skydiveInterrupt => '打断播报';
+
+  @override
+  String skydiveClearDrawings(int count) {
+    return '清除标注 $count';
+  }
+
+  @override
+  String get skydiveFollowUp => '追加指令…';
+
+  @override
+  String get skydiveResume => '输入指令以恢复操作…';
+
+  @override
+  String get skydiveDraft => '连接后即可发送…';
+
+  @override
+  String get skydiveBlocked => '已拦截';
+
+  @override
+  String get skydiveHandoff => '移到主屏接管';
+
+  @override
+  String get skydiveDeny => '拒绝';
+
+  @override
+  String get skydiveApprove => '允许';
+
+  @override
+  String skydiveLastStop(String reason) {
+    return '已停止 · $reason';
+  }
+
+  @override
+  String get skydiveSendFailed => '未能发送，已保留输入内容';
+
+  @override
+  String get skydiveStopFailed => '未能停止会话，请重试';
+
+  @override
+  String get skydiveHandoffFailed => '未能移到主屏，请重试';
+
+  @override
+  String get skydiveTranscript => '会话记录';
+
+  @override
+  String skydiveHistory(int count) {
+    return '记录 · $count';
+  }
+
+  @override
+  String get skydiveLatest => '回到最新';
+
+  @override
+  String get skydiveSpeed => '速度';
+
+  @override
+  String get skydiveStandard => '标准';
+
+  @override
+  String get skydiveFast => '极速';
+
+  @override
+  String get skydiveCost => '极速会多用额度';
+
+  @override
+  String get skydiveReasoning => '推理';
+
+  @override
+  String get skydiveLow => '低';
+
+  @override
+  String get skydiveMedium => '中';
+
+  @override
+  String get skydiveHigh => '高';
+
+  @override
+  String get skydiveDraw => '标注';
+
+  @override
+  String get skydiveOverlay => '胶囊';
+
+  @override
+  String get skydivePointer => '指针';
+
+  @override
+  String get skydivePointerFast => '速度优先';
+
+  @override
+  String get skydivePointerSmooth => '丝滑优先';
+
+  @override
+  String get skydiveGlow => '边缘光';
+
+  @override
+  String get skydiveSketchCaption => '省电模式已打开';
+
+  @override
+  String get skydiveOverlayMissing => '未开启无障碍或悬浮窗，只在本应用内显示';
+
+  @override
+  String get skydiveLocked => '会话进行中，停止后可以改';
+
+  @override
+  String get skydivePlayback => '播放语音回复';
+
+  @override
+  String get skydiveExperiment => '手机任务优先用 Skydive';
+
+  @override
+  String get skydiveOptions => '高级选项';
+
+  @override
+  String get skydiveSettings => '允许操作系统设置';
+
+  @override
+  String get skydiveSettingsHint => '只放行系统设置，金融和安全页面仍受保护';
+
+  @override
+  String get skydiveContext => '智能界面辅助';
+
+  @override
+  String get skydiveContextHint => '用屏幕上的控件信息定位和核对操作，只随你的文字指令附上';
+
+  @override
+  String get skydiveInitialApp => '后台屏先打开的应用';
+
+  @override
+  String get skydiveInitialAppHint => '例如 com.android.settings';
+
+  @override
+  String get skydiveTest => '连接自检';
+
+  @override
+  String get skydiveTesting => '检测中';
+
+  @override
+  String get skydiveCheck => '自检';
+
+  @override
+  String get skydivePassed => '连接正常';
+
+  @override
+  String get skydiveFailed => '自检失败';
+
+  @override
+  String skydiveHandshake(int time) {
+    return '握手 $time ms';
+  }
+
+  @override
+  String skydiveReady(int time) {
+    return '就绪 $time ms';
+  }
+
+  @override
+  String get skydiveUnknownError => '未知错误';
+
+  @override
+  String get skydiveHintPlan => '请检查套餐和地区是否支持 Skydive。';
+
+  @override
+  String get skydiveHintAuth => '登录已失效，请通过浏览器重新登录。';
+
+  @override
+  String get skydiveHintRtc => '实时通道连接失败，如使用代理，请检查 UDP 转发。';
+
+  @override
+  String skydiveFrames(int count) {
+    return '$count 帧';
+  }
+
+  @override
+  String skydiveForeground(String name) {
+    return '前台应用 · $name';
+  }
+
+  @override
+  String get skydiveActions => '最近操作';
+
+  @override
+  String get skydiveClearActions => '清空';
+
+  @override
   String get slimTitle => '精简模式';
 
   @override
@@ -39247,731 +39746,4 @@ class L10nZh extends L10n {
 
   @override
   String get workspaceRecoveryFailed => '操作未完成，请查看引擎状态和日志；当前模式以本页为准。';
-
-  @override
-  String get macAutoStartHint => '登录时自动启动，不弹出窗口，保持本机主机随时在线';
-
-
-  @override
-  String get macCloseToMenuBar => '关闭窗口后继续运行';
-
-
-  @override
-  String get macCloseToMenuBarHint => '主机留在后台，点程序坞或菜单栏图标重新打开；关闭此项后，关窗会直接退出';
-
-
-  @override
-  String get macMenuAbout => '关于 DSH Go';
-
-
-  @override
-  String get macMenuBringAllToFront => '前置全部窗口';
-
-
-  @override
-  String get macMenuCloseWindow => '关闭窗口';
-
-
-  @override
-  String get macMenuCopy => '拷贝';
-
-
-  @override
-  String get macMenuCut => '剪切';
-
-
-  @override
-  String get macMenuEdit => '编辑';
-
-
-  @override
-  String get macMenuFile => '文件';
-
-
-  @override
-  String get macMenuFullScreen => '进入全屏幕';
-
-
-  @override
-  String get macMenuHelp => '帮助';
-
-
-  @override
-  String get macMenuHide => '隐藏 DSH Go';
-
-
-  @override
-  String get macMenuHideOthers => '隐藏其他';
-
-
-  @override
-  String get macMenuMinimize => '最小化';
-
-
-  @override
-  String get macMenuPaste => '粘贴';
-
-
-  @override
-  String get macMenuQuit => '退出 DSH Go';
-
-
-  @override
-  String get macMenuRedo => '重做';
-
-
-  @override
-  String get macMenuSelectAll => '全选';
-
-
-  @override
-  String get macMenuServices => '服务';
-
-
-  @override
-  String get macMenuSettings => '设置…';
-
-
-  @override
-  String get macMenuShowAll => '全部显示';
-
-
-  @override
-  String get macMenuUndo => '撤销';
-
-
-  @override
-  String get macMenuView => '显示';
-
-
-  @override
-  String get macMenuWindow => '窗口';
-
-
-  @override
-  String get macMenuZoom => '缩放';
-
-
-  @override
-  String get hiveDesktopChat => '请在官方 DSH Desktop 中查看对话，或在蜂巢群里给它发消息。';
-
-
-  @override
-  String get hiveUseCurrentDsh => '使用当前 DSH 对话';
-
-
-  @override
-  String get hiveUseCurrentDshAbout => '沿用这段对话的上下文和设置。加入后，其他成员可以读取后续消息。';
-
-
-  @override
-  String roomAsks(String who, String to) {
-    return '$who 问 $to';
-  }
-
-
-  @override
-  String roomReplies(String who, String to) {
-    return '$who 回复 $to';
-  }
-
-
-  @override
-  String roomTells(String who, String to) {
-    return '$who 对 $to 说';
-  }
-
-
-  @override
-  String roomAsksYou(String who) {
-    return '$who 问你';
-  }
-
-
-  @override
-  String roomRepliesYou(String who) {
-    return '$who 回复你';
-  }
-
-
-  @override
-  String roomTellsYou(String who) {
-    return '$who 对你说';
-  }
-
-
-  @override
-  String get roomLatest => '回到最新';
-
-  @override
-  String roomMadeCount(int count) {
-    return '$count 个文件';
-  }
-
-
-  @override
-  String roomMadeCount(int count) {
-    return '$count 个文件';
-  }
-
-
-  @override
-  String get skydiveTitle => 'Skydive';
-
-
-  @override
-  String get skydiveSignIn => '登录 ChatGPT';
-
-
-  @override
-  String get skydiveLoginHint => '需要支持 Skydive 的订阅，登录凭据加密保存在本机';
-
-
-  @override
-  String get skydiveLoginWaiting => '等待浏览器授权';
-
-
-  @override
-  String get skydiveLoginOk => 'ChatGPT 登录成功';
-
-
-  @override
-  String get skydiveLoginFailed => '登录失败';
-
-
-  @override
-  String get skydiveLoggedOut => '已退出 ChatGPT 账号';
-
-  @override
-  String get skydiveAccount => 'ChatGPT 账号';
-
-  @override
-  String skydiveAccountId(String id) {
-    return '账号 $id';
-  }
-
-
-  @override
-  String get skydiveAccount => 'ChatGPT 账号';
-
-  @override
-  String skydiveAccountId(String id) {
-    return '账号 $id';
-  }
-
-
-  @override
-  String skydiveAccountId(String id) {
-    return '账号 $id';
-  }
-
-
-  @override
-  String skydiveExpires(String date) {
-    return '授权到 $date';
-  }
-
-
-  @override
-  String get skydiveExpiring => '即将过期';
-
-
-  @override
-  String get skydiveFree => '免费套餐可能用不了 Skydive';
-
-
-  @override
-  String get skydiveLoginAgain => '用浏览器重新登录';
-
-
-  @override
-  String get skydivePasteCallback => '粘贴回调链接';
-
-
-  @override
-  String get skydivePasteCallbackHint => '浏览器没有自动跳回时用';
-
-
-  @override
-  String get skydiveCopyAuth => '复制授权链接';
-
-
-  @override
-  String get skydiveCopyAuthHint => '换一个浏览器登录';
-
-
-  @override
-  String get skydiveCopySuccess => '已复制授权链接';
-
-
-  @override
-  String get skydivePasteHelp => '登录后，复制浏览器地址栏里 localhost:1455 开头的链接';
-
-
-  @override
-  String get skydivePaste => '粘贴';
-
-
-  @override
-  String get skydivePasteEmpty => '请先粘贴回调链接';
-
-
-  @override
-  String get skydiveLoginFinish => '完成登录';
-
-
-  @override
-  String get skydivePickScreen => '操控方式';
-
-
-  @override
-  String get skydiveBackground => '后台屏';
-
-
-  @override
-  String get skydivePrivileged => '主屏';
-
-
-  @override
-  String get skydiveAccessibility => '主屏 · 无障碍';
-
-
-  @override
-  String get skydiveBackgroundHint => '在另一块屏幕上操作，你照常用手机';
-
-
-  @override
-  String get skydiveMainHint => '操作你眼前的屏幕';
-
-
-  @override
-  String get skydiveAccessHint => '也是眼前的屏幕，不用 Shizuku';
-
-
-  @override
-  String get skydiveNeedsChannel => '先连接 Shizuku、无线 ADB 或 Root';
-
-
-  @override
-  String get skydiveNeedsAccess => '先开启无障碍服务';
-
-
-  @override
-  String get skydiveConnect => '去连接';
-
-
-  @override
-  String get skydiveEnable => '去开启';
-
-
-  @override
-  String get skydiveOpenSettings => '去设置';
-
-
-  @override
-  String get skydiveTaskHint => '想让 Skydive 帮你做什么？';
-
-
-  @override
-  String get skydiveVoiceHintText => '写下任务，或留空后直接说话';
-
-
-  @override
-  String get skydivePromptBattery => '打开设置查看电池';
-
-
-  @override
-  String get skydiveBrowser => '浏览器';
-
-
-  @override
-  String get skydivePromptBrowser => '返回桌面并打开浏览器';
-
-
-  @override
-  String get skydiveVersion => '系统版本';
-
-
-  @override
-  String get skydivePromptVersion => '打开设置查看系统版本';
-
-
-  @override
-  String get skydiveVoice => '实时语音';
-
-
-  @override
-  String get skydiveMicBlocked => '麦克风权限被拒绝了';
-
-
-  @override
-  String get skydiveMicDenied => '未授予麦克风权限';
-
-
-  @override
-  String get skydiveStart => '开始';
-
-
-  @override
-  String get skydiveSubtitle => '开始后，所选屏幕将共享给 ChatGPT';
-
-
-  @override
-  String get skydiveVoiceSubtitle => '开始后，屏幕和麦克风声音将共享给 ChatGPT';
-
-
-  @override
-  String get skydiveSharing => '正在与 ChatGPT 共享所选屏幕';
-
-
-  @override
-  String get skydiveVoiceSharing => '正在与 ChatGPT 共享屏幕和麦克风声音';
-
-
-  @override
-  String get skydiveConnecting => '连接中';
-
-
-  @override
-  String get skydiveReconnecting => '重连中';
-
-
-  @override
-  String get skydiveApproval => '等你确认';
-
-
-  @override
-  String get skydivePaused => '安全暂停';
-
-
-  @override
-  String get skydiveMic => '麦克风';
-
-
-  @override
-  String get skydiveSpeaker => '外放';
-
-
-  @override
-  String get skydiveListening => '直接说出你想做的事';
-
-  @override
-  String get skydiveInterrupt => '打断播报';
-
-  @override
-  String skydiveClearDrawings(int count) {
-    return '清除标注 $count';
-  }
-
-
-  @override
-  String get skydiveInterrupt => '打断播报';
-
-  @override
-  String skydiveClearDrawings(int count) {
-    return '清除标注 $count';
-  }
-
-
-  @override
-  String skydiveClearDrawings(int count) {
-    return '清除标注 $count';
-  }
-
-
-  @override
-  String get skydiveFollowUp => '追加指令…';
-
-
-  @override
-  String get skydiveResume => '输入指令以恢复操作…';
-
-
-  @override
-  String get skydiveDraft => '连接后即可发送…';
-
-
-  @override
-  String get skydiveBlocked => '已拦截';
-
-
-  @override
-  String get skydiveHandoff => '移到主屏接管';
-
-
-  @override
-  String get skydiveDeny => '拒绝';
-
-  @override
-  String get skydiveApprove => '允许';
-
-  @override
-  String skydiveLastStop(String reason) {
-    return '已停止 · $reason';
-  }
-
-
-  @override
-  String get skydiveApprove => '允许';
-
-  @override
-  String skydiveLastStop(String reason) {
-    return '已停止 · $reason';
-  }
-
-
-  @override
-  String skydiveLastStop(String reason) {
-    return '已停止 · $reason';
-  }
-
-
-  @override
-  String get skydiveSendFailed => '未能发送，已保留输入内容';
-
-
-  @override
-  String get skydiveStopFailed => '未能停止会话，请重试';
-
-
-  @override
-  String get skydiveHandoffFailed => '未能移到主屏，请重试';
-
-  @override
-  String get skydiveTranscript => '会话记录';
-
-  @override
-  String skydiveHistory(int count) {
-    return '记录 · $count';
-  }
-
-
-  @override
-  String get skydiveTranscript => '会话记录';
-
-  @override
-  String skydiveHistory(int count) {
-    return '记录 · $count';
-  }
-
-
-  @override
-  String skydiveHistory(int count) {
-    return '记录 · $count';
-  }
-
-
-  @override
-  String get skydiveLatest => '回到最新';
-
-
-  @override
-  String get skydiveSpeed => '速度';
-
-
-  @override
-  String get skydiveStandard => '标准';
-
-
-  @override
-  String get skydiveFast => '极速';
-
-
-  @override
-  String get skydiveCost => '极速会多用额度';
-
-
-  @override
-  String get skydiveReasoning => '推理';
-
-
-  @override
-  String get skydiveLow => '低';
-
-
-  @override
-  String get skydiveMedium => '中';
-
-
-  @override
-  String get skydiveHigh => '高';
-
-
-  @override
-  String get skydiveDraw => '标注';
-
-
-  @override
-  String get skydiveOverlay => '胶囊';
-
-
-  @override
-  String get skydivePointer => '指针';
-
-
-  @override
-  String get skydivePointerFast => '速度优先';
-
-
-  @override
-  String get skydivePointerSmooth => '丝滑优先';
-
-
-  @override
-  String get skydiveGlow => '边缘光';
-
-
-  @override
-  String get skydiveSketchCaption => '省电模式已打开';
-
-
-  @override
-  String get skydiveOverlayMissing => '未开启无障碍或悬浮窗，只在本应用内显示';
-
-
-  @override
-  String get skydiveLocked => '会话进行中，停止后可以改';
-
-
-  @override
-  String get skydivePlayback => '播放语音回复';
-
-
-  @override
-  String get skydiveExperiment => '手机任务优先用 Skydive';
-
-
-  @override
-  String get skydiveOptions => '高级选项';
-
-
-  @override
-  String get skydiveSettings => '允许操作系统设置';
-
-
-  @override
-  String get skydiveSettingsHint => '只放行系统设置，金融和安全页面仍受保护';
-
-
-  @override
-  String get skydiveContext => '智能界面辅助';
-
-
-  @override
-  String get skydiveContextHint => '用屏幕上的控件信息定位和核对操作，只随你的文字指令附上';
-
-
-  @override
-  String get skydiveInitialApp => '后台屏先打开的应用';
-
-
-  @override
-  String get skydiveInitialAppHint => '例如 com.android.settings';
-
-
-  @override
-  String get skydiveTest => '连接自检';
-
-
-  @override
-  String get skydiveTesting => '检测中';
-
-
-  @override
-  String get skydiveCheck => '自检';
-
-  @override
-  String get skydivePassed => '连接正常';
-
-  @override
-  String get skydiveFailed => '自检失败';
-
-  @override
-  String skydiveHandshake(int time) {
-    return '握手 $time ms';
-  }
-
-
-  @override
-  String get skydivePassed => '连接正常';
-
-  @override
-  String get skydiveFailed => '自检失败';
-
-  @override
-  String skydiveHandshake(int time) {
-    return '握手 $time ms';
-  }
-
-
-  @override
-  String get skydiveFailed => '自检失败';
-
-  @override
-  String skydiveHandshake(int time) {
-    return '握手 $time ms';
-  }
-
-
-  @override
-  String skydiveHandshake(int time) {
-    return '握手 $time ms';
-  }
-
-
-  @override
-  String skydiveReady(int time) {
-    return '就绪 $time ms';
-  }
-
-
-  @override
-  String get skydiveUnknownError => '未知错误';
-
-
-  @override
-  String get skydiveHintPlan => '请检查套餐和地区是否支持 Skydive。';
-
-
-  @override
-  String get skydiveHintAuth => '登录已失效，请通过浏览器重新登录。';
-
-  @override
-  String get skydiveHintRtc => '实时通道连接失败，如使用代理，请检查 UDP 转发。';
-
-  @override
-  String skydiveFrames(int count) {
-    return '$count 帧';
-  }
-
-
-  @override
-  String get skydiveHintRtc => '实时通道连接失败，如使用代理，请检查 UDP 转发。';
-
-  @override
-  String skydiveFrames(int count) {
-    return '$count 帧';
-  }
-
-
-  @override
-  String skydiveFrames(int count) {
-    return '$count 帧';
-  }
-
-
-  @override
-  String skydiveForeground(String name) {
-    return '前台应用 · $name';
-  }
-
-
-  @override
-  String get skydiveActions => '最近操作';
-
-
-  @override
-  String get skydiveClearActions => '清空';
-
-
 }
