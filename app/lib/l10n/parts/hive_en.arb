@@ -9,7 +9,7 @@
   "hiveCounts": "{devices} devices · {agents} agents · {busy} working",
   "hiveCountsQuiet": "{devices} devices · {agents} agents",
   "hiveLastHour": "Last hour",
-  "hiveBackToNow": "{time} · Back to now",
+  "hiveBackToNow": "Back to now",
   "hiveJustNow": "Just now",
   "hiveSecondsAgo": "{count}s ago",
   "hiveMinutesAgo": "{count}m ago",

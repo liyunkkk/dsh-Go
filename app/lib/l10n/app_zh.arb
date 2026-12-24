@@ -6462,6 +6462,9 @@
   "companionBindSessionUnsupported": "这台主机的引擎版本太旧，先升级主机再绑定旧会话吧。",
   "companionBindSessionInUse": "这段对话正绑在另一位伙伴身上。",
   "companionBindSessionFailed": "没绑上，稍后再试一次。",
+  "companionAppearanceTalk": "聊天样式",
+  "companionTalkBubbles": "气泡",
+  "companionTalkPage": "纯文字",
   "companionHiveLineDecide": "「{room}」那边等你拿个主意：{question}",
   "@companionHiveLineDecide": {
     "placeholders": {
@@ -9149,14 +9152,7 @@
     }
   },
   "hiveLastHour": "最近 1 小时",
-  "hiveBackToNow": "{time} · 回到现在",
-  "@hiveBackToNow": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "hiveBackToNow": "回到现在",
   "hiveJustNow": "刚刚",
   "hiveSecondsAgo": "{count} 秒前",
   "@hiveSecondsAgo": {

@@ -27634,7 +27634,7 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'{time} · 回到现在'**
-  String hiveBackToNow(String time);
+  String get hiveBackToNow;
 
   /// No description provided for @hiveJustNow.
   ///

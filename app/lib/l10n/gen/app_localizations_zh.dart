@@ -14982,9 +14982,7 @@ class L10nZh extends L10n {
   String get hiveLastHour => '最近 1 小时';
 
   @override
-  String hiveBackToNow(String time) {
-    return '$time · 回到现在';
-  }
+  String get hiveBackToNow => '回到现在';
 
   @override
   String get hiveJustNow => '刚刚';

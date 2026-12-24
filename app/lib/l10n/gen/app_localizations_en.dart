@@ -15701,9 +15701,7 @@ class L10nEn extends L10n {
   String get hiveLastHour => 'Last hour';
 
   @override
-  String hiveBackToNow(String time) {
-    return '$time · Back to now';
-  }
+  String get hiveBackToNow => 'Back to now';
 
   @override
   String get hiveJustNow => 'Just now';

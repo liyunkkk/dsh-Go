@@ -1475,5 +1475,8 @@
   "companionBindSessionDone": "已经切回这段对话啦。",
   "companionBindSessionUnsupported": "这台主机的引擎版本太旧，先升级主机再绑定旧会话吧。",
   "companionBindSessionInUse": "这段对话正绑在另一位伙伴身上。",
-  "companionBindSessionFailed": "没绑上，稍后再试一次。"
+  "companionBindSessionFailed": "没绑上，稍后再试一次。",
+  "companionAppearanceTalk": "聊天样式",
+  "companionTalkBubbles": "气泡",
+  "companionTalkPage": "纯文字"
 }
