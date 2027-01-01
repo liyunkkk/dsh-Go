@@ -63,6 +63,7 @@ const s = JSON.parse(scenarioJson);
 const target = s.target || 'view';
 const session = s.session || 's1';
 const out = { messages: [], clicks: [] };
+const settingsObservers = new Set();
 
 // ---- a virtual clock --------------------------------------------------------
 
@@ -492,8 +493,10 @@ if (target === 'settings') {
       if (b.sectionId === activeId) b.setAttribute('aria-current', 'true');
       else b.removeAttribute('aria-current');
     }
+    if (s.mutations) for (const fn of settingsObservers) fn();
     const id = sections.find((x) => x.id === activeId)?.id ?? sections[0]?.id;
     if (slot.firstElementChild?.model === id) return;
+    if (slot.firstElementChild && s.ariaOnly) return;
     const box = draw(slot, id);
     if (s.innerNav) {
       const inner = new El('nav');
@@ -667,6 +670,14 @@ const window = {
   DshGoIsland: {
     postMessage: (raw) => {
       const msg = JSON.parse(raw);
+      if (msg.t === 'progress') {
+        (out.progress ||= []).push(msg);
+        return;
+      }
+      if (['ready', 'empty', 'error'].includes(msg.t)) {
+        out.terminalMs = now - 1000;
+        out.waitObservers = settingsObservers.size;
+      }
       if (msg.t !== 'size' && msg.t !== 'hit') out.messages.push(msg);
     },
   },
@@ -724,7 +735,13 @@ const context = vm.createContext({
   clearTimeout: clearTimer,
   setInterval: setIntervalV,
   clearInterval: clearTimer,
-  MutationObserver: class { observe() {} disconnect() {} },
+  MutationObserver: class {
+    constructor(fn) { this.fn = fn; }
+    observe(_node, options) {
+      if (options.attributeFilter?.includes('aria-current')) settingsObservers.add(this.fn);
+    }
+    disconnect() { settingsObservers.delete(this.fn); }
+  },
   Date: { now: () => now },
   URL,
 });

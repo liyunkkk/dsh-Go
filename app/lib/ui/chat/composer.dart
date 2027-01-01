@@ -21,6 +21,7 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../common/expand_reveal.dart';
 import '../common/fluid_bits.dart';
+import '../common/keyboard_motion.dart';
 import '../common/smooth_size.dart';
 import '../fx/voice_glow/voice_beam.dart';
 import '../pets/pet_perch.dart';
@@ -208,10 +209,13 @@ class Composer extends StatefulWidget {
   /// Scaffold removes viewInsets below the page. Carry its measurements
   /// to the editor without making the chat rebuild on each keyboard frame.
   static Widget withPageInsets(Widget child) => Builder(
-    builder: (context) => _ComposerViewport(
-      metrics: (inset: MediaQuery.viewInsetsOf(context).bottom, lines: linesFor(context)),
-      child: child,
-    ),
+    builder: (context) {
+      final inset = MediaQuery.viewInsetsOf(context).bottom;
+      return ImeMotion(
+        bottom: inset,
+        child: _ComposerViewport(metrics: (inset: inset, lines: linesFor(context)), child: child),
+      );
+    },
   );
 
   /// Editor lines for a page whose [pageContext] still carries the keyboard
@@ -393,9 +397,10 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
     _syncOpen();
   }
 
-  void _keyboardMoved(double before) {
+  void _keyboardMoved(double before, {bool linesChanged = false}) {
     final inset = _keyboardInset;
     if (inset == before || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    final wasTyping = _typing;
     if (inset > before) {
       _keyboardDown = false;
       if (inset > _keyboardPeak) _keyboardPeak = inset;
@@ -404,7 +409,11 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
       _keyboardDown = true;
       _keyboardPeak = 0;
     }
-    _syncOpen();
+    // Height alone cannot change wrapping. Draft and width changes already
+    // schedule their own dry layout; only recheck at a decision boundary.
+    final height = MediaQuery.sizeOf(context).height;
+    final crossed = (height - before < _rowsMinHeight) != (height - inset < _rowsMinHeight);
+    if (wasTyping != _typing || crossed || linesChanged || before == 0 || inset == 0) _syncOpen();
   }
 
   @override
@@ -417,7 +426,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
     // _keyboardMoved already schedules a wrap measurement when needed. A second
     // dry layout on every IME frame competes with the editor's actual layout.
     if (_keyboardInset != before) {
-      _keyboardMoved(before);
+      _keyboardMoved(before, linesChanged: lines != _maxLines);
     } else {
       _scheduleMeasure();
     }

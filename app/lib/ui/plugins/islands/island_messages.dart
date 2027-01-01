@@ -3,6 +3,8 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../diagnostics/island_metrics.dart';
+
 /// Why an island gave up (`empty` / `error` messages, or the app's own
 /// timers): every one of them falls back to "open in DSH Web".
 enum IslandFailure {
@@ -46,6 +48,12 @@ enum IslandFailure {
 @immutable
 sealed class IslandMessage {
   const IslandMessage();
+}
+
+/// A marker only, not a duration or an instruction to reveal the page.
+final class IslandProgress extends IslandMessage {
+  const IslandProgress(this.stage);
+  final IslandStage stage;
 }
 
 /// The slot is on screen: show the island.
@@ -157,6 +165,15 @@ IslandMessage? parseIslandMessage(String raw) {
 
   final slot = text(json['slot']) ?? '';
   switch (json['t']) {
+    case 'progress':
+      return switch (json['stage']) {
+        'boot' => const IslandProgress(IslandStage.boot),
+        'navigation' => const IslandProgress(IslandStage.navigation),
+        'section' => const IslandProgress(IslandStage.section),
+        'slot' => const IslandProgress(IslandStage.slot),
+        'isolate' => const IslandProgress(IslandStage.isolate),
+        _ => null,
+      };
     case 'ready':
       final found = json['found'];
       return IslandReady(

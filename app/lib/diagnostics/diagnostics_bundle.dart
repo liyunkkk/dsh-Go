@@ -22,6 +22,7 @@ import 'dart:ui' show ViewPadding;
 import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../performance/ime_frame_timings.dart';
 import '../phone/android_shell_channel.dart';
 import '../phone/phone_channel.dart';
 import '../runtime/runtime_bridge.dart';
@@ -39,6 +40,7 @@ import '../state/phone_state.dart' show phoneChannelProvider;
 import '../state/voice_settings.dart';
 import 'diagnostics_channel.dart';
 import 'app_error_log.dart';
+import 'island_metrics.dart' show islandPerformanceSnapshot;
 import 'redact.dart';
 import 'system_ime_diagnostics.dart';
 import 'system_ime_evidence.dart';
@@ -477,6 +479,8 @@ Future<DiagnosticsSnapshot> collectDiagnostics(
     workshop: workshop,
     performance: {
       ...performanceDiagnostics(ref),
+      'imeFrames': imeFrameTimings.snapshot(),
+      'settingsIsland': islandPerformanceSnapshot(),
       if (protection != null && protection.supported)
         'iosBackgroundProtection': {
           'audioEnabled': protection.audioEnabled,

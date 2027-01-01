@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../feel/feel.dart';
+import '../common/keyboard_motion.dart';
 import '../common/pressable.dart';
 import '../common/ui_trace.dart';
 
@@ -183,6 +184,7 @@ class GlassSurface extends StatelessWidget {
     final shape = finish.shape;
     final config = finish.filter;
     final useBlur = config != null;
+    final imeMoving = useBlur && ImeMotion.activeOf(context);
     final tappable = onTap != null || onLongPress != null;
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     final reduce = !surfaces.blurEnabled || highContrast || uiTraceNoBlur;
@@ -247,7 +249,7 @@ class GlassSurface extends StatelessWidget {
           ),
         );
       } else {
-        decoration = ShapeDecoration(shape: shape, color: finish.fill);
+        decoration = ShapeDecoration(shape: shape, color: imeMoving ? s.fallbackFill : finish.fill);
       }
       return CustomPaint(
         foregroundPainter: _GlassEdgePainter(
@@ -268,16 +270,18 @@ class GlassSurface extends StatelessWidget {
 
     Widget content;
     if (config != null) {
-      final sampling = settled != 0;
+      // Keep the same clip, filter and editable subtree while the IME moves.
+      // Replacing a shader with a BackdropFilter here would remount its child.
+      final sampling = settled != 0 && !imeMoving;
       if (canRunShader) {
         content = ValueListenableBuilder<ui.FragmentProgram?>(
           valueListenable: LiquidGlassShader.programListenable,
           builder: (context, program, _) {
-            if (program != null && sampling) {
+            if (program != null && settled != 0) {
               return _clip(
                 LiquidGlassBackdrop(
                   program: program,
-                  enabled: true,
+                  enabled: sampling,
                   optics: s.optics,
                   saturation: s.saturation,
                   tint: finish.fill,
@@ -288,7 +292,7 @@ class GlassSurface extends StatelessWidget {
                   strength: settleFactor * intensity,
                   dispersionEnabled: surfaces.liquidDispersion,
                   repaint: repaint,
-                  child: decorateSurface(inner, shaderProvidesFill: true),
+                  child: decorateSurface(inner, shaderProvidesFill: sampling),
                 ),
                 shape,
               );

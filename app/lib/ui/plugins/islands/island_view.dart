@@ -104,6 +104,7 @@ class _IslandViewState extends ConsumerState<IslandView> {
   /// The renderer died under this view: 「插件界面已关闭」 until reopened.
   bool _closed = false;
   Uri? _url;
+  Object? _connectionScope;
   int _generation = 0;
   bool _readyReported = false;
 
@@ -152,6 +153,7 @@ class _IslandViewState extends ConsumerState<IslandView> {
     final handle = await _host.acquire(
       widget.spec,
       url: url,
+      connectionScope: _connectionScope,
       theme: _theme(context),
       labels: widget.labels,
       visible: _visible(context),
@@ -274,13 +276,15 @@ class _IslandViewState extends ConsumerState<IslandView> {
   @override
   Widget build(BuildContext context) {
     final url = ref.watch(islandHostUrlProvider(widget.spec.host));
-    if (_url != null && url != _url) {
+    final scope = ref.watch(islandConnectionScopeProvider(widget.spec.host));
+    if (_url != null && (url != _url || !identical(scope, _connectionScope))) {
       // Drop the previous connection's view and pending acquisition, including on disconnect.
       _release();
       _none = false;
       _noRoom = false;
     }
     if (url == null) return widget.fallback(context);
+    _connectionScope = scope;
     _url = url;
     if (_closed) {
       return widget.spec.form == IslandForm.overlay ? widget.fallback(context) : _Closed(onReopen: _reopen);

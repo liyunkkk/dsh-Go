@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../common/expand_reveal.dart';
+import '../../common/keyboard_motion.dart';
 import '../../pets/pet_perch.dart';
 import '../../theme/theme.dart';
 
@@ -223,6 +224,7 @@ class DockCardFace extends StatelessWidget {
   Widget build(BuildContext context) {
     final finish = GlassSurface(
       tier: GlassTier.chrome,
+      blur: ImeMotion.activeOf(context) ? false : null,
       borderRadius: DockMetrics.shape,
       stadium: stadium,
       grouped: true,

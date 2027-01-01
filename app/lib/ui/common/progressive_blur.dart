@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import '../../desktop/platform.dart';
 import '../theme/motion.dart';
 import '../theme/surfaces.dart';
+import 'keyboard_motion.dart';
 import 'ui_trace.dart';
 
 /// 边缘渐进模糊原语：
@@ -120,7 +121,8 @@ class ProgressiveBlur extends StatelessWidget {
         !highContrast &&
         !uiTraceNoBlur &&
         !AppMotion.reduced(context) &&
-        AppMotion.progressiveBlur(context);
+        AppMotion.progressiveBlur(context) &&
+        !ImeMotion.activeOf(context);
     final inner = child;
     if (!active) {
       if (inner == null) return const SizedBox.shrink();

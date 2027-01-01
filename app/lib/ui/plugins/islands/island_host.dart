@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../diagnostics/island_metrics.dart';
 import '../../../plugins/seams/seat_models.dart';
 import '../../../state/hosts_state.dart';
 import 'island_assets.dart';
@@ -99,14 +100,24 @@ class IslandHost extends ChangeNotifier {
     IslandSpec spec, {
     required Uri url,
     required IslandTheme theme,
+    Object? connectionScope,
     List<String> labels = const [],
     bool visible = true,
     bool Function()? stillWanted,
   }) async {
+    if (_disposed || _background || _rendererLost || stillWanted?.call() == false) return null;
     final warm = _live[spec.key];
-    if (warm != null && warm.phase != IslandPhase.closed && warm.phase != IslandPhase.failed && warm.url == url) {
+    // The budget key alone does not distinguish mask policy or an SSH
+    // account change on the same saved host and forwarded port.
+    if (warm != null &&
+        warm.spec == spec &&
+        warm.url == url &&
+        identical(warm.connectionScope, connectionScope) &&
+        (warm.phase == IslandPhase.ready || warm.phase == IslandPhase.loading)) {
       // A covered route still owns its Android view. Reuse only after detach.
       if (warm.views == 0) {
+        if (warm.isSettings) SettingsIslandTiming.reused(ready: warm.phase == IslandPhase.ready);
+        warm.setTheme(theme);
         attachView(warm);
         setVisible(warm, visible);
         return warm;
@@ -126,7 +137,15 @@ class IslandHost extends ChangeNotifier {
     // From here on no awaits until the island is in the pool: two views
     // asking at once must see each other.
     if (_live.containsKey(spec.key)) {
-      return acquire(spec, url: url, theme: theme, labels: labels, visible: visible, stillWanted: stillWanted);
+      return acquire(
+        spec,
+        url: url,
+        theme: theme,
+        connectionScope: connectionScope,
+        labels: labels,
+        visible: visible,
+        stillWanted: stillWanted,
+      );
     }
     final evict = evictionsFor(spec.form, _liveView, max, key: spec.key);
     if (evict == null) return null;
@@ -140,6 +159,7 @@ class IslandHost extends ChangeNotifier {
     final handle =
         IslandHandle(
             spec: spec,
+            connectionScope: connectionScope,
             url: url,
             target: target,
             recipe: book.recipeFor(spec.slot),

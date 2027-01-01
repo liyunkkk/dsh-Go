@@ -75,6 +75,11 @@
     return new Promise(function (r) { setTimeout(r, ms); });
   }
 
+  // The app measures time itself, including when a later step never returns.
+  function progress(stage) {
+    if (st.cfg.slot === 'settings.section') post({ t: 'progress', stage: stage });
+  }
+
   // The next frame, or 50 ms when the page draws no frames (a WebView that
   // is laid out but not on screen yet).
   function nextFrame(fn) {
@@ -87,13 +92,31 @@
   function waitFor(find, ms) {
     var until = Date.now() + (ms || 8000);
     return new Promise(function (resolve) {
-      (function tick() {
+      var observer, poll, queued = false, done = false;
+      function tick() {
+        if (done) return;
+        clearTimeout(poll);
         var el = null;
         try { el = find(); } catch (e) {}
-        if (el) return resolve(el);
-        if (Date.now() > until) return resolve(null);
-        setTimeout(tick, 120);
-      })();
+        if (el || Date.now() >= until) {
+          done = true;
+          if (observer) observer.disconnect();
+          return resolve(el || null);
+        }
+        // Layout changes and hidden WebViews need a timer even if no DOM
+        // mutation arrives. Never extend the deadline on a busy page.
+        poll = setTimeout(tick, Math.min(120, until - Date.now()));
+      }
+      tick();
+      if (done || st.cfg.slot !== 'settings.section') return;
+      observer = new MutationObserver(function () {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(function () { queued = false; tick(); });
+      });
+      observer.observe(document.documentElement, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ['aria-current', 'inert'],
+      });
     });
   }
 
@@ -771,6 +794,7 @@
   // other section the bridge reports under that name, then that button
   // current and the section drawn changed. Anything less is a miss.
   async function openSettingsSection(names) {
+    progress('section');
     // Occupancy may have been reported in another locale or before a rename.
     // This WebView's live label belongs to the exact requested package/cell.
     var bridge = window.__dshGoBridge;
@@ -812,7 +836,10 @@
   // already).
   async function pressUntilCurrent(what, control, again, slot) {
     var before = drawnIn(slot);
-    if (isCurrent(control) && before) return hit(what, 'already current');
+    // A retry must not turn an aria-only change into proof that the previous
+    // section's content was replaced.
+    if (isCurrent(control) && before && before !== st.previousSection) return hit(what, 'already current');
+    if (what === 'section') st.previousSection = before;
     control.click();
     var ok = await waitFor(function () {
       var now = again();
@@ -1139,7 +1166,7 @@
   // conversation selected (init starts over on the next load).
   async function navigate(target, attempt) {
     target = target || {};
-    step('navigate#' + attempt + ' ' + JSON.stringify(target).slice(0, 120));
+    step('navigate#' + attempt);
     var web = target.web ? Object.assign({}, target.web) : null;
     var hopId = (st.cfg && st.cfg.slot) + '|' + (target.session || '');
     var hopped = false;
@@ -1457,6 +1484,7 @@
     if (cfg.mode === 'probe') return probe(cfg);
 
     step('init ' + cfg.slot);
+    progress('boot');
     var boot = await waitFor(sidebar, cfg.bootMs || 15000);
     step(boot ? 'booted' : 'no boot');
     if (!boot) {
@@ -1486,15 +1514,26 @@
     // onboarding card, a toast) can swallow a click, so try again twice.
     var opened = true;
     var outlet = null;
+    var settings = cfg.slot === 'settings.section';
     for (var attempt = 0; attempt < 3 && !outlet; attempt++) {
       st.lastMiss = '';
+      progress('navigation');
       try { opened = await navigate(cfg.target, attempt); } catch (e) { opened = false; }
       if (opened === 'hop') return; // the page reloads into the conversation
       // No retry left: a failed navigation cannot accept any outlet.
       if (!opened && attempt === 2) break;
+      if (settings && !opened) {
+        // An outlet after a failed click belongs to the old selection.
+        // Yield for the popup to leave, without waiting for that outlet.
+        await new Promise(nextFrame);
+        continue;
+      }
+      progress('slot');
       // A keyed slot swaps its occupant a render after the click: let it, so
       // the previous one (the conversation in `main`) isn't taken for ours.
-      if (cfg.target && (cfg.target.web || cfg.target.then)) await sleep(cfg.settleMs || 150);
+      // A third-party settings section already proved the swap in pressUntilCurrent.
+      var verified = settings && cfg.target && cfg.target.then && cfg.target.then.settings;
+      if (!verified && cfg.target && (cfg.target.web || cfg.target.then)) await sleep(cfg.settleMs || 150);
       st.phase = 'waiting';
       step('opened ' + opened);
       outlet = await waitFor(function () { return findAny(cfg); }, attempt < 2 ? 1500 : (cfg.slotMs || 3000));
@@ -1514,6 +1553,7 @@
         reason: !opened && st.lastMiss ? st.lastMiss : undefined,
       });
     }
+    progress('isolate');
     if (filtered) {
       var selected = window.__dshGoBridge.occupants(cfg.slot).some(function (o) {
         return o.package === cfg.package && o.cell === cfg.cell && o.active && !o.masked;
@@ -1535,13 +1575,23 @@
       if (collapse) {
         step('collapse sidebar');
         collapse.click();
-        await sleep(300);
+        if (settings) {
+          await waitFor(function () {
+            var current = findAny(cfg);
+            return current && !inertAbove(current);
+          }, 300);
+        } else await sleep(300);
         outlet = findAny(cfg) || outlet;
       }
     }
     // Menus open as new <body> or shell.overlay children; what is there now never shows.
     st.baseline = snapshotLayers();
-    apply();
+    if (!apply()) {
+      st.phase = 'failed';
+      restoreViewPreference();
+      return post({ t: 'empty', slot: cfg.slot, code: 'slot-missing', detail: 'gone' });
+    }
+    st.previousSection = null;
     st.phase = 'ready';
     observe();
     watchContent();

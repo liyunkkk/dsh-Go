@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dsh_app/diagnostics/app_error_log.dart';
+import 'package:dsh_app/diagnostics/island_metrics.dart';
 import 'package:dsh_app/plugins/seams/seat_models.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui/plugins/islands/islands.dart';
@@ -36,7 +37,11 @@ late IslandHost _host;
 Widget _fallback(BuildContext context) => const Text('在网页版打开');
 
 Widget _app(Widget child, {Brightness brightness = Brightness.light}) => ProviderScope(
-  overrides: [islandHostProvider.overrideWith((ref) => _host), islandHostUrlProvider.overrideWith((ref, host) => _url)],
+  overrides: [
+    islandHostProvider.overrideWith((ref) => _host),
+    islandHostUrlProvider.overrideWith((ref, host) => _url),
+    islandConnectionScopeProvider.overrideWith((ref, host) => null),
+  ],
   child: MaterialApp(
     theme: brightness == Brightness.light ? buildLightTheme() : buildDarkTheme(),
     home: Scaffold(body: child),
@@ -281,6 +286,33 @@ void main() {
     await _settle(tester);
     await tester.pump(IslandBudgetRules.transientFailureMemory);
     expect(_host.snapshot(allowHost: (_) => true).canOpen(_schedules), isFalse);
+  });
+
+  _testIsland('settings timeout uses local timings and only known progress for this load', (tester) async {
+    await tester.pumpWidget(_app(IslandView(spec: _models, fallback: _fallback)));
+    await _settle(tester);
+    await _page.finish();
+    await _settle(tester);
+    _page.post('{"t":"progress","stage":"boot","load":1}');
+    _page.post('{"t":"progress","stage":"navigation","load":1}');
+    _page.post('{"t":"progress","stage":"section","load":1,"elapsedMs":-1,"slot":"DO_NOT_LOG"}');
+    _page.post('{"t":"progress","stage":"DO_NOT_LOG","load":1}');
+    _page.post('{"t":"progress","stage":"slot","load":0}');
+    _page.post('{"t":"progress","stage":"isolate"}');
+    expect(_host.live.single.phase, IslandPhase.loading);
+    await tester.pump(IslandTiming.ready);
+    await _settle(tester);
+    expect(find.text('在网页版打开'), findsOneWidget);
+    final message = appErrorLog.snapshot().last.message;
+    expect(message, contains('settings.section timeout stage=section'));
+    expect(message, contains('navigationMs='));
+    expect(message, isNot(contains('DO_NOT_LOG')));
+    final sample = islandPerformanceSnapshot()['lastFailure']! as Map<String, Object>;
+    expect(sample['stage'], 'section');
+    expect(sample['attempts'], 1);
+    expect(sample['elapsedMs'], greaterThanOrEqualTo(0));
+    expect(jsonEncode(sample), isNot(contains('DO_NOT_LOG')));
+    expect(() => sample.clear(), throwsUnsupportedError);
   });
 
   _testIsland('no recipe or no way there: straight to the fallback', (tester) async {
@@ -724,7 +756,45 @@ void main() {
     expect(handle.phase, IslandPhase.closed);
   });
 
+  _testIsland('SSH account changes invalidate a warm page even with the same host and URL', (tester) async {
+    const spec = IslandSpec(host: HostRef.ssh('test'), form: IslandForm.page, slot: 'settings.section', cell: 'models');
+    final theme = IslandTheme.fromTheme(ThemeData.light());
+    await tester.pump();
+    final first = (await _host.acquire(spec, url: _url, theme: theme, connectionScope: Object()))!;
+    await _ready(tester);
+    _host.detachView(first);
+    final second = await _host.acquire(spec, url: _url, theme: theme, connectionScope: Object());
+    expect(first.phase, IslandPhase.closed);
+    expect(second, isNotNull);
+    expect(_web.controllers, hasLength(2));
+  });
+
+  _testIsland('same settings load survives detach and duplicate finishes, including after ready', (tester) async {
+    final before = islandPerformanceSnapshot()['inFlightReuse']! as int;
+    await tester.pumpWidget(_app(IslandView(spec: _models, fallback: _fallback)));
+    await _settle(tester);
+    await Future.wait([_page.finish(), _page.finish()]);
+    await _settle(tester);
+    await tester.pumpWidget(_app(const SizedBox()));
+    await tester.pumpWidget(_app(IslandView(spec: _models, fallback: _fallback)));
+    await _settle(tester);
+    expect(islandPerformanceSnapshot()['inFlightReuse'], before + 1);
+    _page.post('{"t":"progress","stage":"navigation","load":1}');
+    _page.post('{"t":"ready","slot":"settings.section","cell":"DO_NOT_LOG","load":1}');
+    await _page.finish();
+    await _settle(tester);
+    expect(_web.controllers, hasLength(1));
+    expect(_page.loads, hasLength(1));
+    expect(_page.scripts, hasLength(3));
+    expect(_webOpacity(tester), 1);
+    final snapshot = islandPerformanceSnapshot();
+    expect((snapshot['lastReady']! as Map)['attempts'], 1);
+    expect(jsonEncode(snapshot), isNot(contains('DO_NOT_LOG')));
+    expect(() => snapshot.clear(), throwsUnsupportedError);
+  });
+
   _testIsland('warm for 30 s after leaving, then destroyed', (tester) async {
+    final before = islandPerformanceSnapshot()['warm']! as int;
     await tester.pumpWidget(_app(IslandView(spec: _models, fallback: _fallback)));
     await _settle(tester);
     await _ready(tester);
@@ -736,6 +806,8 @@ void main() {
     await _settle(tester);
     expect(_web.controllers, hasLength(1));
     expect(_host.live.single, same(handle));
+    expect(islandPerformanceSnapshot()['warm'], before + 1);
+    expect(_page.loads, hasLength(1));
     expect(_webOpacity(tester), 1);
 
     await tester.pumpWidget(_app(const SizedBox()));
@@ -830,7 +902,8 @@ void main() {
     await _settle(tester);
     await _page.finish(); // injection 1
     await _settle(tester);
-    await _page.finish(); // the page reported finished again: injection 2
+    _page.start(); // A new document, not a duplicate finish of the same one.
+    await _page.finish(); // injection 2
     await _settle(tester);
     expect(_page.scripts.where((s) => s.contains('"load":2')), hasLength(1));
     _page.post('{"t":"empty","slot":"settings.section","code":"slot-missing","load":1}');

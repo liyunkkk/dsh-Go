@@ -127,6 +127,16 @@ final islandHostGateProvider = Provider.family<bool, HostRef>((ref, host) {
   return islandHostAllowed(host.kind, reported: reported, probed: probed, override: islandsWithoutGuard);
 });
 
+// An SSH host may be edited in place and reuse its forwarded port. Key by
+// the live link across view detachments without keeping that link alive.
+final _sshScopes = Expando<Object>();
+final islandConnectionScopeProvider = Provider.autoDispose.family<Object?, HostRef>((ref, host) {
+  if (host.kind != HostKind.ssh) return null;
+  final link = ref.watch(hostLinkProvider(host));
+  if (link == null) return null;
+  return _sshScopes[link] ??= Object();
+});
+
 /// The DSH Web launch URL for [host]'s islands (same as the 网页版's,
 /// `localWebUri`): the on-device engine while it runs, an SSH host through
 /// the app's forward while connected, nothing over the relay.

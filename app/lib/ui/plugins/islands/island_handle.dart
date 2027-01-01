@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../diagnostics/app_error_log.dart';
+import '../../../diagnostics/island_metrics.dart';
 import '../../../plugins/seams/seat_models.dart';
 import '../../web/web_file_chooser.dart';
 import '../../web/web_view_background.dart';
@@ -76,6 +77,7 @@ abstract final class IslandTiming {
 class IslandHandle extends ChangeNotifier {
   IslandHandle({
     required this.spec,
+    this.connectionScope,
     required this.url,
     required this.target,
     required this.recipe,
@@ -90,6 +92,7 @@ class IslandHandle extends ChangeNotifier {
        _initialTheme = theme;
 
   final IslandSpec spec;
+  final Object? connectionScope;
 
   /// The launch URL (`/?token=…`).
   final Uri url;
@@ -167,8 +170,17 @@ class IslandHandle extends ChangeNotifier {
   /// message, so what a document the page already left still says (a
   /// session hop's first half) is dropped.
   int _load = 0;
-  String _stage = 'loading';
+  IslandStage _stage = IslandStage.loading;
+  SettingsIslandTiming? _timing;
+  bool get isSettings => spec.slot == 'settings.section';
+
+  void _enter(IslandStage stage) {
+    _stage = stage;
+    _timing?.enter(stage);
+  }
+
   bool _navigating = false;
+  bool _injected = false;
   Timer? _requestGate;
   Timer? _themeTimer;
   IslandTheme? _sentTheme;
@@ -196,6 +208,14 @@ class IslandHandle extends ChangeNotifier {
   /// Creates the WebView, takes it over on the platform side, loads.
   Future<void> start() async {
     clock.start();
+    if (isSettings) {
+      _timing = SettingsIslandTiming(clock);
+      // Start the shared asset futures while the WebView boots. Injection
+      // awaits these same futures, including any asset errors.
+      _assets.css.ignore();
+      _assets.openBridge.ignore();
+      _assets.runtime.ignore();
+    }
     controller = WebViewController(
       onPermissionRequest: (request) {
         unawaited(request.deny());
@@ -250,6 +270,7 @@ class IslandHandle extends ChangeNotifier {
       }
     }
     if (_phase != IslandPhase.loading) return;
+    _enter(IslandStage.loading);
     _waitForReady();
     await controller.loadRequest(_loadUrl).catchError((Object _) => _fail(IslandFailure.load));
   }
@@ -264,13 +285,17 @@ class IslandHandle extends ChangeNotifier {
   void _pageStarted() {
     _files.invalidate();
     _navigating = true;
-    _stage = 'loading';
+    _injected = false;
+    if (_phase == IslandPhase.ready) {
+      clock.reset();
+      if (isSettings) _timing = SettingsIslandTiming(clock);
+    }
+    _enter(IslandStage.loading);
     _hitRects = const [];
     _contentHeight = null;
     if (_phase != IslandPhase.ready) return;
     _ready = null;
     _readyAfter = null;
-    clock.reset();
     _waitForReady();
     _setPhase(IslandPhase.loading);
   }
@@ -304,18 +329,28 @@ class IslandHandle extends ChangeNotifier {
   /// hop's reload comes back here and picks up where it left off.
   Future<void> _inject() async {
     if (_phase == IslandPhase.closed || _phase == IslandPhase.failed) return;
+    // A second finish for the same document would resend the embedded
+    // font, bootstrap and target, and invalidate messages already in flight.
+    if (isSettings && _injected) return;
+    _injected = true;
     _navigating = false;
-    _stage = 'inject';
+    _enter(IslandStage.inject);
+    final load = ++_load;
+    bool current() => !_navigating && load == _load && _phase != IslandPhase.closed && _phase != IslandPhase.failed;
     try {
-      final load = ++_load;
       final config = await initConfig();
-      await controller.runJavaScript(await _assets.openBridge);
-      await controller.runJavaScript(await _assets.runtime);
-      if (_navigating || load != _load) return;
+      final bridge = await _assets.openBridge;
+      if (!current()) return;
+      await controller.runJavaScript(bridge);
+      final runtime = await _assets.runtime;
+      if (!current()) return;
+      await controller.runJavaScript(runtime);
+      if (!current()) return;
+      _enter(IslandStage.runtime);
       await controller.runJavaScript('window.__dshGoIsland && window.__dshGoIsland.init(${jsonEncode(config)});');
-      if (!_navigating && load == _load) _stage = 'runtime';
     } catch (_) {
       // A page without a DOM (an error page): the load error handles it.
+      if (current()) _injected = false;
     }
   }
 
@@ -345,11 +380,15 @@ class IslandHandle extends ChangeNotifier {
     switch (message) {
       case null:
         return;
+      case IslandProgress(:final stage):
+        if (_phase == IslandPhase.loading && isSettings && _injected) _enter(stage);
       case IslandReady():
         if (_phase != IslandPhase.loading) return;
         _readyTimer?.cancel();
         _ready = message;
         _readyAfter = clock.elapsed;
+        _timing?.finish(ready: true);
+        _timing = null;
         _setPhase(IslandPhase.ready);
       case IslandGaveUp():
         _fail(message.failure, reason: message.diagnostic);
@@ -373,6 +412,7 @@ class IslandHandle extends ChangeNotifier {
     try {
       final json = jsonDecode(raw);
       final load = json is Map ? json['load'] : null;
+      if (json is Map && json['t'] == 'progress') return load is int && load == _load;
       return load is! int || load == _load;
     } on FormatException {
       return false;
@@ -399,19 +439,13 @@ class IslandHandle extends ChangeNotifier {
     _failure = failure;
     if (failure != IslandFailure.evicted) {
       final slot = book.slots.containsKey(spec.slot) ? spec.slot : spec.form.name;
+      final timing = _timing?.finish(ready: false) ?? 'stage=${_stage.name} elapsedMs=${clock.elapsedMilliseconds}';
       appErrorLog.record(
         AppErrorSource.platform,
-        'DSH Web island $slot ${failure.name} stage=$_stage elapsedMs=${clock.elapsedMilliseconds}'
+        'DSH Web island $slot ${failure.name} $timing'
         "${reason.isEmpty ? '' : ' $reason'}",
         StackTrace.empty,
       );
-    }
-    if (kDebugMode) {
-      debugPrint('[island] ${spec.slot} ${spec.cell ?? ''} gave up: ${failure.name}');
-      // What island.js got to before giving up (debug builds only).
-      if (failure != IslandFailure.evicted && failure != IslandFailure.renderer) {
-        unawaited(inspect().then((i) => debugPrint('[island] ${spec.slot} trace: ${jsonEncode(i)}')));
-      }
     }
     _setPhase(IslandPhase.failed);
   }
