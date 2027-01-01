@@ -12,7 +12,7 @@
 // not cached anyway). Symbolic links are followed only into ROOTS; ambiguous path
 // spellings and links outside those trees fall back to node:fs.
 import fs from 'node:fs';
-import { syncBuiltinESMExports } from 'node:module';
+import { syncBuiltinESMExports, flushCompileCache } from 'node:module';
 import { posix } from 'node:path';
 import { isMainThread } from 'node:worker_threads';
 
@@ -132,7 +132,7 @@ const stringResult = (o) => o === undefined || o === 'utf8' || o === 'utf-8' || 
  * Patches fsImpl's realpathSync (and .native), existsSync and readFileSync until the URL line
  * reaches `stdout` (or `maxMs` passes), then puts the originals back. Returns `uninstall`.
  */
-export function install({ roots = ROOTS, fsImpl = fs, stdout = process.stdout, maxMs = 120_000 } = {}) {
+export function install({ roots = ROOTS, fsImpl = fs, stdout = process.stdout, maxMs = 120_000, onReady } = {}) {
   const cache = createBootCache({ roots, fsImpl });
   const original = {
     realpathSync: fsImpl.realpathSync,
@@ -195,7 +195,10 @@ export function install({ roots = ROOTS, fsImpl = fs, stdout = process.stdout, m
     const result = Reflect.apply(original.write, this, [chunk, ...rest]);
     const text = typeof chunk === 'string' ? chunk : ArrayBuffer.isView(chunk) ? Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength).toString() : String(chunk);
     const window = tail + text;
-    if (window.includes('?token=')) uninstall();
+    if (window.includes('?token=')) {
+      uninstall();
+      try { onReady?.(); } catch { /* readiness reporting must not disturb stdout */ }
+    }
     else tail = window.slice(-6);
     return result;
   }
@@ -224,7 +227,19 @@ if (isMainThread && process.argv[2] === 'web' && process.env.DSH_GO_BOOT_CACHE !
         roots.push(`${cleanHome}/profiles/web/node_modules/`);
       }
     }
-    install({ roots });
+    const droidspaces = !root && selfPath.startsWith('/opt/dsh-go-runtime/');
+    const signal = droidspaces && process.env.DSH_GO_BOOST_DIR;
+    if (droidspaces) delete process.env.DSH_GO_BOOST_DIR;
+    install({ roots, onReady: droidspaces ? () => {
+      // Android can terminate the engine without a normal Node exit. Persist new
+      // bytecode once, after the first connection has had time to start.
+      if (process.env.NODE_COMPILE_CACHE) {
+        setTimeout(() => { try { flushCompileCache(); } catch { /* optional */ } }, 1500).unref();
+      }
+      if (signal && signal.startsWith(`/tmp/dsh-boot-${process.pid}.`) && /^[a-zA-Z0-9]{8}$/.test(signal.slice(signal.lastIndexOf('.') + 1)) && posix.dirname(signal) === '/tmp') {
+        fs.mkdirSync(`${signal}/ready`, { mode: 0o700 });
+      }
+    } : undefined });
   } catch {
     // Never in the way of the launch: without the cache DSH just boots slower.
   }

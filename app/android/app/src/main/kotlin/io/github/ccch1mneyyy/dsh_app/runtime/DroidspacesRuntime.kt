@@ -738,7 +738,7 @@ object DroidspacesRuntime {
 
     internal fun buildDshShim(): String = """
         #!/bin/sh
-        CUR=$(readlink -f $RUNTIME_CURRENT 2>/dev/null || echo $RUNTIME_CURRENT)
+        CUR=${'$'}(readlink -f $RUNTIME_CURRENT 2>/dev/null || echo $RUNTIME_CURRENT)
         if [ "${'$'}1" = web ]; then
           if [ -z "${'$'}{NODE_COMPILE_CACHE:-}" ]; then
             CC_DIR="/var/cache/dsh-node-compile-cache"
@@ -752,40 +752,50 @@ object DroidspacesRuntime {
           TARGET="${'$'}${'$'}"
           BIG=""
           ALL=""
+          # The inherited cpuset may be narrower than all CPUs on this device.
+          while read -r field value; do
+            if [ "${'$'}field" = Cpus_allowed_list: ]; then ALL=${'$'}value; break; fi
+          done < /proc/self/status
           if command -v taskset >/dev/null 2>&1; then
             MIN_F=""
             for f in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/cpuinfo_max_freq; do
               [ -r "${'$'}f" ] || continue
-              v=$(cat "${'$'}f" 2>/dev/null) || continue
+              read -r v < "${'$'}f" || continue
               [ -z "${'$'}MIN_F" ] || [ "${'$'}v" -lt "${'$'}MIN_F" ] && MIN_F="${'$'}v"
             done
             for f in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/cpuinfo_max_freq; do
               [ -r "${'$'}f" ] || continue
               d=${'$'}{f%/cpufreq/cpuinfo_max_freq}
               c=${'$'}{d##*cpu}
-              ALL="${'$'}{ALL:+${'$'}ALL,}${'$'}c"
-              v=$(cat "${'$'}f" 2>/dev/null) || continue
+              read -r v < "${'$'}f" || continue
               [ "${'$'}v" -gt "${'$'}MIN_F" ] && BIG="${'$'}{BIG:+${'$'}BIG,}${'$'}c"
             done
           fi
           BOOSTED=0
+          # Do not change nice permanently. Node threads inherit the launch thread's nice level.
           if [ -n "${'$'}BIG" ] && [ -n "${'$'}ALL" ]; then
             taskset -pc "${'$'}BIG" "${'$'}TARGET" >/dev/null 2>&1 && BOOSTED=1 || true
-            renice -n -5 -p "${'$'}TARGET" >/dev/null 2>&1 || true
           fi
           if command -v uclampset >/dev/null 2>&1; then
             uclampset -m 1024 -p "${'$'}TARGET" >/dev/null 2>&1 && BOOSTED=1 || true
           fi
           if [ "${'$'}BOOSTED" = 1 ]; then
+            # The preloader signals readiness inside this private per-launch directory.
+            # A failed or disabled preloader must not leave the process pinned.
+            SIGNAL_DIR=${'$'}(mktemp -d "/tmp/dsh-boot-${'$'}TARGET.XXXXXXXX" 2>/dev/null) || SIGNAL_DIR=''
+            export DSH_GO_BOOST_DIR="${'$'}SIGNAL_DIR"
             ( (
-              sleep 8
-              [ -n "${'$'}ALL" ] && taskset -apc "${'$'}ALL" "${'$'}TARGET" >/dev/null 2>&1 || true
-              command -v uclampset >/dev/null 2>&1 && uclampset -m 0 -p "${'$'}TARGET" >/dev/null 2>&1 || true
-              renice -n 0 -p "${'$'}TARGET" >/dev/null 2>&1 || true
-              for cp in $(pgrep -P "${'$'}TARGET" 2>/dev/null || true); do
+              ticks=0
+              while [ "${'$'}ticks" -lt 32 ] && kill -0 "${'$'}TARGET" 2>/dev/null; do
+                [ -n "${'$'}SIGNAL_DIR" ] && [ -d "${'$'}SIGNAL_DIR/ready" ] && break
+                sleep 0.25 || break
+                ticks=${'$'}((ticks + 1))
+              done
+              if [ -n "${'$'}SIGNAL_DIR" ]; then rmdir "${'$'}SIGNAL_DIR/ready" "${'$'}SIGNAL_DIR" 2>/dev/null || true; fi
+              [ "${'$'}(readlink /proc/"${'$'}TARGET"/exe)" = "${'$'}CUR/opt/node/bin/node" ] || exit 0
+              for cp in "${'$'}TARGET" ${'$'}(pgrep -P "${'$'}TARGET" 2>/dev/null || true); do
                 [ -n "${'$'}ALL" ] && taskset -apc "${'$'}ALL" "${'$'}cp" >/dev/null 2>&1 || true
-                command -v uclampset >/dev/null 2>&1 && uclampset -m 0 -p "${'$'}cp" >/dev/null 2>&1 || true
-                renice -n 0 -p "${'$'}cp" >/dev/null 2>&1 || true
+                command -v uclampset >/dev/null 2>&1 && uclampset -a -m 0 -p "${'$'}cp" >/dev/null 2>&1 || true
               done
             ) </dev/null >/dev/null 2>&1 & )
           fi

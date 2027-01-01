@@ -1191,7 +1191,6 @@ def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridg
                       "      name: %s/lib/index.js\n"
                       "      config:\n"
                       "        appExecHosts: true\n" % DSH_GO_BRIDGE)
-            patch += bridge_shared_rows()
         f(DSH_WEB_PATCH.lstrip("/"), patch)
     d("root/.dsh", 0o700)
     d("root/.l2s", 0o700)          # PROOT_L2S_DIR: hard-link backing files (kept with /root on upgrade)
@@ -1469,36 +1468,13 @@ def layer_descriptor(stats):
             "tarBytes": stats["tarBytes"], "tarSha256": stats["tarSha256"]}
 
 
-def cmd_assemble(args):
-    abi = args.abi
-    layered = args.base_out is not None or args.engine_out is not None
-    if layered:
-        if args.out or not (args.base_out and args.engine_out and args.base_cache):
-            raise SystemExit("use --base-out, --engine-out and --base-cache together, without --out")
-        for kind, out in (("base", args.base_out), ("engine", args.engine_out)):
-            expected = "%s-%s.tar.%s" % (kind, abi, args.compress)
-            if os.path.basename(out) != expected:
-                raise SystemExit("layer output must use basename " + expected)
-    elif not args.out or args.base_cache:
-        raise SystemExit("use --out for a single archive, or the paired layer outputs with --base-cache")
-    machine = ABI[abi]["machine"]
-    entries = {}
-    report = {"abi": abi, "dropped": {}, "droppedSamples": {}, "elf": [], "warnings": [],
-              "convertedHardlinks": [], "relativizedSymlinks": 0, "installScriptsNotRun": []}
-
-    def drop(reason, path, size):
-        report["dropped"][reason] = report["dropped"].get(reason, 0) + size
-        samples = report["droppedSamples"].setdefault(reason, [])
-        if len(samples) < 12:
-            samples.append(path)
-
-    runtime_info = json.loads(args.runtime_info)
+def add_base_entries(args, entries, runtime_info, report, drop):
     def digest(path):
         with open(path, "rb") as source:
             return stream_digest(source)[0]
     sources = {"ubuntu": digest(args.base), "debs": [digest(p) for p in args.deb or []],
                "python": digest(args.python) if args.python else None}
-    upgrade = upgrade_descriptor(abi, runtime_info["ubuntuVersion"], sources["ubuntu"],
+    upgrade = upgrade_descriptor(args.abi, runtime_info["ubuntuVersion"], sources["ubuntu"],
                                  sources["debs"], sources["python"])
     runtime_info["upgrade"] = upgrade
     report["upgrade"] = upgrade
@@ -1617,6 +1593,80 @@ def cmd_assemble(args):
                     src = entries.get("opt/python/" + norm_member(m.linkname)[len("python/"):])
                     entries[dest] = Entry("file", m.mode, data=src.data, origin="python")
         entries["opt/python"] = Entry("dir", 0o755, origin="python")
+    return sources
+
+
+def droidspaces_overlay(overlay, shim, version):
+    # The container supplies its own /etc, /root, Python and PATH. Keep both patches:
+    # existing installers also read the original before relocating the bridge.
+    result = {p: e for p, e in overlay.items() if p.startswith(("opt/", "etc/dsh-app/"))}
+    patch = result[DSH_WEB_PATCH.lstrip("/")].read().replace(
+        DSH_GO_BRIDGE.encode(), ("/opt/dsh-go-runtime/current" + DSH_GO_BRIDGE).encode())
+    result["etc/dsh-app/dsh-web.droidspaces.patch.yml"] = Entry("file", 0o644, data=patch, origin="overlay")
+    result[".dsh-go-version"] = Entry("file", 0o644, data=(version + "\n").encode(), origin="overlay")
+    result["bin/dsh"] = Entry("file", 0o755, path=shim, origin="overlay")
+    for name in ("node", "npm", "npx", "corepack", *PNPM_BINS):
+        target = "usr/local/bin/" + name
+        resolved = posixpath.normpath(posixpath.join("usr/local/bin", overlay[target].link))
+        result["bin/" + name] = Entry("symlink", 0o777, link=posixpath.relpath(resolved, "bin"), origin="overlay")
+    repo = Path(__file__).resolve().parents[2]
+    for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+        result["etc/dsh-app/licenses/" + name] = Entry("file", 0o644, path=repo / name, origin="overlay")
+    return result
+
+
+def check_droidspaces_entries(entries, abi, report):
+    # npm ci can succeed with missing optional native packages, especially on an x64 host.
+    cpu = ABI[abi]["npm_cpu"]
+    scope = "opt/dsh/node_modules/@deepseek-ai/"
+    native = scope + f"node-addon-system-linux-{cpu}/bin/glibc/system.node"
+    audited = {item["path"] for item in report["elf"]}
+    for path in ("opt/node/bin/node", native):
+        if path not in audited:
+            raise SystemExit("missing audited engine ELF: " + path)
+    for name in ("dsh", "node", "npm", "npx", "corepack", *PNPM_BINS):
+        entry = archive_file(entries, "bin/" + name)
+        if not entry or not entry.size() or not entry.mode & 0o111:
+            raise SystemExit("missing executable engine command: bin/" + name)
+    for path in ("opt/node/LICENSE", "usr/local/lib/node_modules/pnpm/LICENSE", scope + "dsh/LICENSE",
+                 scope + "dsh/lib/bin.js", scope + "dsh-session-persistence-jsonl/lib/dsh-go-deletion.mjs",
+                 scope + f"libreoffice-kit-linux-{cpu}-glibc/bin/dsoffice",
+                 *(scope + "dsh-api-terminal-controller/src/" + n for n in ("terminal.ts", "retention.ts", "shells.ts")),
+                 "opt/dsh-go/dsh-go-bridge/lib/index.js", "opt/dsh-go/boot-cache.mjs", "opt/dsh-go/local-web.mjs"):
+        entry = archive_file(entries, path)
+        if not entry or not entry.size():
+            raise SystemExit("missing engine resource: " + path)
+
+
+def cmd_assemble(args):
+    abi = args.abi
+    layered = args.base_out is not None or args.engine_out is not None
+    standalone = args.droidspaces_shim is not None
+    if standalone and (layered or args.python or args.deb or not args.bridge or not args.pnpm_prefix):
+        raise SystemExit("Droidspaces requires --out, --bridge and --pnpm-prefix without system layers")
+    if layered:
+        if args.out or not (args.base_out and args.engine_out and args.base_cache):
+            raise SystemExit("use --base-out, --engine-out and --base-cache together, without --out")
+        for kind, out in (("base", args.base_out), ("engine", args.engine_out)):
+            expected = "%s-%s.tar.%s" % (kind, abi, args.compress)
+            if os.path.basename(out) != expected:
+                raise SystemExit("layer output must use basename " + expected)
+    elif not args.out or args.base_cache:
+        raise SystemExit("use --out for a single archive, or the paired layer outputs with --base-cache")
+    machine = ABI[abi]["machine"]
+    entries = {}
+    report = {"abi": abi, "dropped": {}, "droppedSamples": {}, "elf": [], "warnings": [],
+              "convertedHardlinks": [], "relativizedSymlinks": 0, "installScriptsNotRun": []}
+
+    def drop(reason, path, size):
+        report["dropped"][reason] = report["dropped"].get(reason, 0) + size
+        samples = report["droppedSamples"].setdefault(reason, [])
+        if len(samples) < 12:
+            samples.append(path)
+
+    runtime_info = json.loads(args.runtime_info)
+    if not standalone:
+        sources = add_base_entries(args, entries, runtime_info, report, drop)
 
     # 2. Node.js
     keep_node_top = {"bin", "lib", "LICENSE"}
@@ -1722,9 +1772,11 @@ def cmd_assemble(args):
             entries[DSH_GO_BRIDGE.lstrip('/') + '/' + relative] = Entry('file', 0o644, path=str(source), origin='bridge')
 
     # 4. dsh-app overlay (wins over everything above)
-    for p, e in overlay_entries(runtime_info, with_python=bool(args.python), with_pnpm=bool(args.pnpm_prefix),
-                                with_bridge=bool(args.bridge)).items():
-        entries[p] = e
+    overlay = overlay_entries(runtime_info, with_python=bool(args.python), with_pnpm=bool(args.pnpm_prefix),
+                              with_bridge=bool(args.bridge))
+    if standalone:
+        overlay = droidspaces_overlay(overlay, args.droidspaces_shim, runtime_info["runtimeVersion"])
+    entries.update(overlay)
 
     # 5. ELF audit + arch/libc pruning; Termux-style fixes for node-pty helpers
     for p in sorted(entries):
@@ -1822,7 +1874,9 @@ def cmd_assemble(args):
         elif e.kind == "file":
             e.mode = (e.mode & 0o777) | 0o600
 
-    # 7. The same normalized tree feeds either the legacy archive or both layers.
+    # 7. Check the final tree after pruning, before writing the release archive.
+    if standalone:
+        check_droidspaces_entries(entries, abi, report)
     if layered:
         base, engine = partition_entries(entries)
         compatibility = base_compatibility(base, with_python=bool(args.python))
@@ -1843,8 +1897,8 @@ def cmd_assemble(args):
     with open(args.report, "w") as f:
         json.dump(report, f, indent=2, sort_keys=True)
         f.write("\n")
-    print("rootfs %s: %d files, %d dirs, %d symlinks, %.1f MiB unpacked, %.1f MiB archive" % (
-        (args.base_out + " + " + args.engine_out) if layered else args.out,
+    print("%s %s: %d files, %d dirs, %d symlinks, %.1f MiB unpacked, %.1f MiB archive" % (
+        "engine" if standalone else "rootfs", (args.base_out + " + " + args.engine_out) if layered else args.out,
         counts["file"], counts["dir"], counts["symlink"], file_bytes / 2**20,
         report["archiveBytes"] / 2**20))
     if layered:
@@ -2064,11 +2118,13 @@ def main():
 
     p = sub.add_parser("assemble")
     p.add_argument("--abi", required=True, choices=sorted(ABI))
-    p.add_argument("--base", required=True)
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--base")
+    source.add_argument("--droidspaces-shim", help="standalone container launcher instead of Ubuntu base")
     p.add_argument("--node", required=True)
     p.add_argument("--dsh-prefix", required=True)
     p.add_argument("--pnpm-prefix", help="npm --prefix tree holding node_modules/pnpm -> /usr/local/lib/node_modules/pnpm")
-    p.add_argument("--out", help="legacy single rootfs archive")
+    p.add_argument("--out", help="single rootfs or standalone engine archive")
     p.add_argument("--base-out", help="base-<abi>.tar.xz or .tar.gz; paired with --engine-out")
     p.add_argument("--engine-out", help="engine-<abi>.tar.xz or .tar.gz; paired with --base-out")
     p.add_argument("--base-cache", help="explicit directory for validated base archive reuse")
@@ -2099,4 +2155,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

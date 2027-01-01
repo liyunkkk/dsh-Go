@@ -41,7 +41,7 @@ LOCKS="$HERE/locks"
 PY=(python3 -I "$HERE/lib/rtbuild.py")
 
 # ---- pinned inputs (override via environment; pinned hashes then must be updated too) ----
-RUNTIME_REVISION="${RUNTIME_REVISION:-r17-work}"  # distinct installation identity for the work-only engine; DSH 0.3.0-rc.2 and Node 24.22.3
+RUNTIME_REVISION="${RUNTIME_REVISION:-r18-work}"  # shared with the slim Droidspaces manifest
 DSH_VERSION="${DSH_VERSION:-0.3.0-rc.2}"
 NODE_VERSION="${NODE_VERSION:-24.22.3}"
 # pnpm runs DSH's plugin installs (pluginManager / `dsh plugin`); the version the DSH repo pins.
@@ -168,7 +168,11 @@ node_dist() {  # $1 = node arch (arm64|x64); echoes path
     pin="$(awk -v f="$name" '$2==f {print $1}' "$dir/SHASUMS256.txt")"
     [[ -n "$pin" ]] || die "$name not listed in SHASUMS256.txt"
   fi
-  fetch "$NODE_MIRROR/v$NODE_VERSION/$name" "$dir/$name" "$pin"
+  local fallback=""
+  if [[ "$NODE_MIRROR" == https://nodejs.org/dist ]]; then
+    fallback="https://npmmirror.com/mirrors/node/v$NODE_VERSION/$name"
+  fi
+  fetch "$NODE_MIRROR/v$NODE_VERSION/$name" "$dir/$name" "$pin" "$fallback"
   printf '%s' "$dir/$name"
 }
 
@@ -285,6 +289,10 @@ npm_prefix_flags() {  # $1 = npm cpu, $2 = prefix dir; sets the caller's npm_fla
     --userconfig "$WORK/empty-user-npmrc" --globalconfig "$WORK/empty-global-npmrc"
     --ignore-scripts --no-audit --no-fund --update-notifier=false --loglevel=warn
   )
+  # The pinned locks contain absolute mirror URLs. Keep their integrity values unchanged.
+  if [[ "$NPM_REGISTRY" == https://registry.npmjs.org ]]; then
+    npm_flags+=(--replace-registry-host=registry.npmmirror.com --include=optional)
+  fi
 }
 
 warm_npm_cache() {  # $1 = host npm bin dir, $2 = pinned lock; updates caller's npm_flags
@@ -366,6 +374,25 @@ PYEOF
 # ---------------------------------------------------------------------------
 # per-ABI build
 # ---------------------------------------------------------------------------
+prepare_engine() {
+  local cpu="$1" work="$2"
+  install_dsh "$cpu" "$work/dsh-prefix"
+  log "patching DSH (runtime/patches, pinned for $DSH_VERSION)"
+  "${PY[@]}" patch-dsh --prefix "$work/dsh-prefix" --dsh-version "$DSH_VERSION" --target android --patches "$HERE/patches" \
+    --out "$work/dsh-patches.json" --target-report "$work/dsh-patch-target.json" >&2
+  install_pnpm "$cpu" "$work/pnpm-prefix"
+}
+
+verify_elf() {
+  python3 -I - "$1" "$2" <<'PYEOF'
+import json, sys
+r = json.load(open(sys.argv[1])); want = {"arm64-v8a": "aarch64", "x86_64": "x86-64"}[sys.argv[2]]
+wrong = [e["path"] for e in r["elf"] if e["machine"] != want]
+print("ELF objects: %d, wrong-arch: %d, warnings: %d" % (len(r["elf"]), len(wrong), len(r["warnings"])), file=sys.stderr)
+sys.exit(1 if wrong else 0)
+PYEOF
+}
+
 build_abi() {
   local abi="$1" ubuntu_arch node_arch npm_cpu termux_arch elf_name
   case "$abi" in
@@ -375,11 +402,36 @@ build_abi() {
   esac
   log "=== $abi ==="
   local work="$WORK/$abi" out="$OUT/$abi"
+  local bridge="$HERE/bridge/dsh-go-bridge" bridge_version node runtime_info
+  bridge_version="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$bridge/package.json")"
+  if [[ $# == 3 ]]; then
+    # The container owns the OS. Only pinned Node, npm trees and engine overlays are inputs.
+    work="$work/standalone"
+    mkdir -p "$work"
+    local lock
+    for lock in "$LOCKS/dsh-$DSH_VERSION" "$LOCKS/pnpm-$PNPM_VERSION"; do
+      [[ -s "$lock/package.json" && -s "$lock/package-lock.json" ]] || die "missing pinned inputs in $lock"
+    done
+    [[ -n "$(pin_of "node-v$NODE_VERSION-linux-$node_arch.tar.xz")" && -n "$(pin_of "node-v$NODE_VERSION-linux-x64.tar.xz")" ]] || die "missing Node pins for $NODE_VERSION"
+    node="$(node_dist "$node_arch")"
+    prepare_engine "$npm_cpu" "$work"
+    local version="${RUNTIME_REVISION}-dsh${DSH_VERSION}-node${NODE_VERSION}-droidspaces"
+    runtime_info="$(printf '{"runtimeFlavor":"work-only","runtimeMode":"droidspaces","runtimeVersion":"%s","abi":"%s","dshVersion":"%s","nodeVersion":"%s","pnpmVersion":"%s","dshPatches":%s,"dshGoBridge":"%s"}' \
+      "$version" "$abi" "$DSH_VERSION" "$NODE_VERSION" "$PNPM_VERSION" "$(cat "$work/dsh-patches.json")" "$bridge_version")"
+    local -a standalone_prune=(); [[ "$PRUNE_DEV_METADATA" == 1 ]] && standalone_prune=(--prune-dev-metadata)
+    "${PY[@]}" assemble --abi "$abi" --droidspaces-shim "$2" --node "$node" --bridge "$bridge" \
+      --dsh-prefix "$work/dsh-prefix" --pnpm-prefix "$work/pnpm-prefix" --out "$3" \
+      --report "$work/build-report.json" --runtime-info "$runtime_info" --compress xz \
+      --xz-preset "$XZ_PRESET" --threads "$XZ_THREADS" --epoch "$SOURCE_DATE_EPOCH" "${standalone_prune[@]}"
+    verify_elf "$work/build-report.json" "$abi"
+    log "$abi standalone engine done: $version"
+    return
+  fi
   local assets="$out/assets/runtime" jni="$out/jniLibs/$abi"
   mkdir -p "$work"
   rm -rf "$out"; mkdir -p "$assets/licenses" "$jni"
 
-  local base node proot_deb talloc_deb shmem_deb proot_src
+  local base proot_deb talloc_deb shmem_deb proot_src
   base="$(ubuntu_base "$ubuntu_arch")"
   node="$(node_dist "$node_arch")"
   ubuntu_extra_debs "$ubuntu_arch" "$base" > "$work/extra-debs.txt"   # set -e aborts on any failure inside
@@ -446,16 +498,8 @@ PYEOF
   sed -n '1,/\*\//p' "$tprefix/include/talloc.h" > "$assets/licenses/libtalloc-notice.txt"
 
   # -- DSH --
-  local prefix="$work/dsh-prefix"
-  install_dsh "$npm_cpu" "$prefix"
-  log "patching DSH (runtime/patches, pinned for $DSH_VERSION)"
-  "${PY[@]}" patch-dsh --prefix "$prefix" --dsh-version "$DSH_VERSION" --target android --patches "$HERE/patches" \
-    --out "$work/dsh-patches.json" --target-report "$work/dsh-patch-target.json" >&2
-  local bridge="$HERE/bridge/dsh-go-bridge"
-  local bridge_version
-  bridge_version="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$bridge/package.json")"
-  local pnpm_prefix="$work/pnpm-prefix"
-  install_pnpm "$npm_cpu" "$pnpm_prefix"
+  local prefix="$work/dsh-prefix" pnpm_prefix="$work/pnpm-prefix"
+  prepare_engine "$npm_cpu" "$work"
 
   # -- runtimeVersion: hash of every input + the recipe itself --
   local lockfile="$LOCKS/dsh-$DSH_VERSION/package-lock.json"
@@ -470,7 +514,6 @@ PYEOF
       python3 -I "$HERE/lib/android_recipe.py" --dsh-version "$DSH_VERSION"
     } | sha256sum | cut -c1-12 )"
   local runtime_version="${RUNTIME_REVISION}-dsh${DSH_VERSION}-node${NODE_VERSION}-ubuntu${UBUNTU_VERSION}-${inputs_sha}"
-  local runtime_info
   runtime_info="$(printf '{"runtimeFlavor":"work-only","runtimeVersion":"%s","abi":"%s","dshVersion":"%s","nodeVersion":"%s","pnpmVersion":"%s","ubuntuVersion":"%s","prootVersion":"%s","dshPatches":%s,"dshGoBridge":"%s"}' \
     "$runtime_version" "$abi" "$DSH_VERSION" "$NODE_VERSION" "$PNPM_VERSION" "$UBUNTU_VERSION" "$PROOT_VERSION" \
     "$(cat "$work/dsh-patches.json")" "$bridge_version")"
@@ -502,13 +545,7 @@ PYEOF
   for f in "$jni"/*.so; do
     file -b "$f" | grep -q "$elf_name" || { log "ABI mismatch: $f: $(file -b "$f")"; bad=1; }
   done
-  python3 -I - "$out/build-report.json" "$abi" <<'PYEOF' || bad=1
-import json, sys
-r = json.load(open(sys.argv[1])); want = {"arm64-v8a": "aarch64", "x86_64": "x86-64"}[sys.argv[2]]
-wrong = [e["path"] for e in r["elf"] if e["machine"] != want]
-print("rootfs ELF objects: %d, wrong-arch: %d, warnings: %d" % (len(r["elf"]), len(wrong), len(r["warnings"])), file=sys.stderr)
-sys.exit(1 if wrong else 0)
-PYEOF
+  verify_elf "$out/build-report.json" "$abi" || bad=1
   [[ "$bad" == 0 ]] || die "ABI verification failed for $abi"
   log "$abi done: $(du -ch "${archives[@]}" | tail -n1 | cut -f1) archive total, version $runtime_version"
 }
@@ -538,6 +575,13 @@ PYEOF
 }
 
 main() {
+  if [[ "${1:-}" == --droidspaces ]]; then
+    [[ $# == 4 ]] || die "expected --droidspaces ABI SHIM ARCHIVE"
+    NODE_MIRROR="https://nodejs.org/dist"
+    NPM_REGISTRY="https://registry.npmjs.org"
+    build_abi "$2" "$3" "$4"
+    return
+  fi
   local -a abis=("$@")
   [[ ${#abis[@]} -gt 0 ]] || abis=(x86_64 arm64-v8a)
   mkdir -p "$CACHE" "$WORK" "$OUT"

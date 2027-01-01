@@ -53,6 +53,22 @@ function spyFsCalls(f) {
 
 const fakeStdout = () => ({ written: [], write(chunk) { this.written.push(String(chunk)); return true; } });
 
+test('readiness fires once, after output, without releasing on timeout or breaking the writer', () => {
+  const stdout = fakeStdout();
+  let ready = 0;
+  const stop = install({ fsImpl: spyFs().f, stdout, onReady() { ready++; throw new Error('optional'); } });
+  assert.equal(stdout.write('dsh web: http://127.0.0.1:1/?tok'), true);
+  assert.equal(ready, 0);
+  assert.equal(stdout.write('en=fixture'), true);
+  stdout.write('?token=again');
+  stop();
+  assert.equal(ready, 1);
+  const cancel = install({ fsImpl: spyFs().f, stdout, onReady() { ready++; } });
+  cancel();
+  stdout.write('?token=retired');
+  assert.equal(ready, 1);
+});
+
 function outcome(fn) {
   try {
     return { value: fn() };
