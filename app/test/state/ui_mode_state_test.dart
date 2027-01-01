@@ -13,6 +13,14 @@ Future<UiModeState> _loaded(ProviderContainer c) async {
 }
 
 void main() {
+  test('closing settings before mode preferences return releases the controller', () async {
+    SharedPreferences.setMockInitialValues({});
+    final c = ProviderContainer();
+    expect(c.read(uiModeProvider).loaded, isFalse);
+    c.dispose();
+    await Future<void>.delayed(Duration.zero);
+  });
+
   test('a new install starts native', () async {
     SharedPreferences.setMockInitialValues({});
     final c = ProviderContainer();

@@ -1,5 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.phone.skydive
 
+import io.github.ccch1mneyyy.dsh_app.BuildConfig
 import io.github.ccch1mneyyy.dsh_app.phone.Json
 import org.junit.Assert.*
 import org.junit.Test
@@ -21,6 +22,38 @@ class SkydiveProtocolTest {
         "a=rtpmap:102 H264/90000",
         "m=application 9 UDP/DTLS/SCTP webrtc-datachannel",
     ).joinToString("\r\n", postfix = "\r\n")
+
+    @Test fun customGatewayCannotMixKeysAndOAuthOrUseNonHttps() {
+        val endpoint = "https://example.test/realtime/sd"
+        val gateway = SkydiveGateway(endpoint, "example-key")
+        val creds = SkydiveCredentials("", "", gateway)
+        assertTrue(creds.valid)
+        assertEquals(mapOf("Authorization" to "Bearer example-key"), creds.authHeaders())
+        assertFalse(creds.toString().contains("example-key"))
+        assertFalse(gateway.toString().contains("example-key"))
+        assertThrows(IllegalArgumentException::class.java) {
+            SkydiveCredentials("oauth", "account", gateway).authHeaders()
+        }
+        for (url in listOf("http://example.test", "https://a@b", "$endpoint?k=v", "$endpoint#anchor")) {
+            assertFalse(SkydiveGateway(url, "example-key").valid)
+        }
+        assertFalse(SkydiveGateway(endpoint, "header\r\nX-Other: value").valid)
+    }
+
+    @Test fun gatewayAcceptsSkydiveOnlyAndNeverEchoesRawErrors() {
+        val body = Json.write(mapOf("session" to mapOf("id" to "session1"), "transport" to mapOf("sdp" to validAnswerSdp)))
+        for (code in listOf(200, 201)) {
+            assertEquals("session1", SkydiveHandshakeClient.gatewayResponse(code, body).sessionId)
+        }
+        for (code in listOf(200, 201, 302, 401, 403, 404, 500)) {
+            val error = assertThrows(SkydiveHandshakeException::class.java) {
+                SkydiveHandshakeClient.gatewayResponse(code, "example-key")
+            }
+            assertFalse(error.message.orEmpty().contains("example-key"))
+            if (code == 200) assertEquals("gateway_incompatible", error.code)
+            if (code == 401) assertEquals("gateway_unauthorized", error.code)
+        }
+    }
 
     @Test fun credentialsToStringRedactsToken() {
         val creds = SkydiveCredentials(accessToken = "eyJhbGciOiJSUzI1NiJ9.secret.sig", accountId = "acct-12345")
@@ -188,8 +221,8 @@ class SkydiveProtocolTest {
             val h = capturedHeaders.get()
             assertEquals("Bearer tok-xyz", h["authorization"])
             assertEquals("acct-999", h["chatgpt-account-id"])
-            assertEquals("Skydive/1.0 (macOS) SkydiveEvents/1", h["user-agent"])
-            assertEquals("26.1212.21740", h["oai-client-version"])
+            assertEquals("DSH-Go/${BuildConfig.VERSION_NAME} (Android) SkydiveEvents/1", h["user-agent"])
+            assertFalse(h.containsKey("oai-client-version"))
             assertEquals("1", h["x-skydive-preview"])
             assertEquals("application/json", h["content-type"])
 
@@ -213,6 +246,7 @@ class SkydiveProtocolTest {
             val err403 = assertThrows(SkydiveHandshakeException.Forbidden::class.java) {
                 SkydiveHandshakeClient.createSession(creds, "v=0\r\n", SkydiveSessionConfig(), sdUrl = url)
             }
+            assertEquals("forbidden", err403.code)
             assertEquals(300, err403.detail.length)
 
             // HTTP 500 -> HttpError truncated to 500 chars.

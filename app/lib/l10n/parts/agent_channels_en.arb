@@ -204,5 +204,24 @@
   "channelPairAdd": "Add",
   "channelPairValue": "value",
   "channelUsers": "Use for these agents",
-  "channelUsersNote": "New chats of the agents switched on run on this channel; through the gateway, agents of another protocol can use it too."
+  "channelUsersNote": "New chats of the agents switched on run on this channel; through the gateway, agents of another protocol can use it too.",
+  "channelGatewayUrlInvalid": "Enter an HTTPS URL. The local gateway also accepts HTTP on localhost and private network IPs. Omit credentials, query parameters and keys.",
+  "channelCodexWindow": "Codex input limit (tokens)",
+  "channelCodexWindowHint": "Pick a custom model and enter the input limit confirmed by your provider. Leave it blank for automatic detection. Restart the chat to apply.",
+  "channelCodexWindowInvalid": "Enter a positive whole number or leave blank for automatic detection.",
+  "channelCodexWindowRaw": "Check DSH_GO_CODEX_MODEL_WINDOWS in Extra environment below. Its value must be a JSON object.",
+  "channelCatalogRestartTitle": "Gateway switched, context limit pending",
+  "channelCatalogRestartBody": "New gateway requests now use “{name}”. Running Codex chats still use the context limit from startup. Restart to reload the model catalog and keep your history and working folder.",
+  "@channelCatalogRestartBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "channelCatalogRestartHint": "Gateway switched. Restart Codex chats to update the context limit.",
+  "channelModelDeclared": "Service declaration",
+  "channelModelTools": "Tool calls supported",
+  "channelModelNoTools": "Tool calls unsupported",
+  "channelModelOutputType": "Output type"
 }

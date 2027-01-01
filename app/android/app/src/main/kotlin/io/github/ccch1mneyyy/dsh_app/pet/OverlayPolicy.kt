@@ -18,7 +18,11 @@ data class PetBubble(
     val detail: String? = null,
     /** A request answered on the bubble itself. */
     val ask: PetAsk? = null,
+    val count: Int = 1,
 ) {
+    /** A merged result opens its first chat, but never implies that is where a reply should go. */
+    val canReply: Boolean get() = count == 1 && kind in BubbleSlot.RESULTS && ask == null && sessionId != null && host != null
+
     /** What the bubble shows: Dart composes the line, the overlay only draws it. */
     val line: String get() = text
 }
@@ -71,7 +75,7 @@ data class PetAsk(
 
 /** One button on a bubble. */
 data class BubbleAction(val kind: Kind, val choice: String? = null) {
-    enum class Kind { REJECT, ALLOW, CHOOSE, OPEN }
+    enum class Kind { REJECT, ALLOW, CHOOSE, OPEN, REPLY }
 
     companion object {
         /**
@@ -111,14 +115,24 @@ enum class PetMenuItem {
 
 /** Invalidating an action must not release the visibility gate before the actual capture ends. */
 internal class PetCaptureState {
-    class Request internal constructor() { internal var valid = true }
+    class Request internal constructor() {
+        internal var valid = true
+        // The display has been captured, but a detached engine may never reply.
+        internal var discardWhileWaiting: (() -> Unit)? = null
+    }
     private var pending: Request? = null
     val inFlight: Boolean get() = pending != null
     fun begin(): Request? {
         if (inFlight) return null
         return Request().also { pending = it }
     }
-    fun invalidate() { pending?.valid = false }
+    fun invalidate() {
+        val request = pending ?: return
+        request.valid = false
+        val discard = request.discardWhileWaiting ?: return
+        pending = null
+        discard()
+    }
     fun finish(request: Request): Boolean {
         if (pending !== request) return false
         pending = null
@@ -155,9 +169,14 @@ data class PetPush(
     /** The app's 声音 / 触感 switches: what her result bubble may add when it stands in for the notification. */
     val alertSound: Boolean = true,
     val alertHaptics: Boolean = true,
+    /** Base window opacity, independent of the idle fade animation on the pet view. */
+    val overlayAlpha: Float = 1f,
+    val animateIdle: Boolean = false,
+    val hideDetails: Boolean = false,
+    val autoTuck: Boolean = true,
 ) {
-    /** Idle and asleep play a still frame with an occasional action; the rest plays at full speed. */
-    val calm: Boolean get() = state == PetPack.IDLE || state == SLEEPING || state == ROAM
+    /** Idle normally waits between actions. Sleep always keeps this quieter rhythm. */
+    val calm: Boolean get() = state == SLEEPING || ((state == PetPack.IDLE || state == ROAM) && (!animateIdle || reduceMotion))
 
     /** A result or a request: worth lighting a dimmed pet up again for. */
     val calling: Boolean get() = state in CALLING
@@ -168,7 +187,7 @@ data class PetPush(
         val CALLING = setOf("attention", "error", "notification")
         private const val MAX_TEXT = 48
         private const val MAX_TITLE = 40
-        private const val MAX_DETAIL = 120
+        private const val MAX_DETAIL = 200 // The masked Quick ask preview sent by ChatAlerts.
         private const val MAX_HOSTS = 8
         private const val MAX_ID = 300
         private val ID = Regex("[a-z0-9][a-z0-9._-]*")
@@ -189,6 +208,7 @@ data class PetPush(
                     untilMs = (raw["untilMs"] as? Number)?.toLong()?.coerceIn(now, now + MAX_BUBBLE_MS) ?: (now + DEFAULT_BUBBLE_MS),
                     detail = clean(raw["detail"] as? String, MAX_DETAIL),
                     ask = PetAsk.fromMap(raw["ask"] as? Map<*, *>),
+                    count = (raw["count"] as? Number)?.toInt() ?: 1,
                 )
             }
             // The target conversation: `target {host, sessionId}` (pet_state.dart), or top-level fields.
@@ -220,8 +240,12 @@ data class PetPush(
                     PetHost(ref, clean(h["label"] as? String, MAX_TITLE) ?: return@mapNotNull null, h["current"] == true)
                 },
                 fade = m["fade"] != false,
+                animateIdle = m["animateIdle"] == true,
+                autoTuck = m["autoTuck"] != false,
+                hideDetails = m["hideDetails"] == true,
                 alertSound = m["alertSound"] != false,
                 alertHaptics = m["alertHaptics"] != false,
+                overlayAlpha = ((m["overlayOpacity"] as? Number)?.toInt() ?: 100).coerceIn(5, 100) / 100f,
             )
         }
 
@@ -391,8 +415,9 @@ class OverlayMachine {
         val prev = last
         last = p
         if (prev?.active == true && !p.active) lastCallAt = now
-        // 安静模式 just turned on: a result held past Dart's time goes with the rest.
-        if (p.quiet) bubbles.dismiss()
+        // Only the matching bubble will be replaced by Dart's newly redacted copy.
+        val hiding = p.hideDetails && prev?.hideDetails != true
+        if (p.quiet || (hiding && bubbles.current(now)?.id != p.bubble?.id)) bubbles.dismiss()
         if (bubbles.set(p.bubble, inApp = appForeground, now = now)) {
             lastCallAt = now
             lastActiveAt = now
@@ -445,10 +470,11 @@ class OverlayMachine {
 
     fun decide(now: Long): Decision {
         val d = rule(now)
-        val shown = d.visibility != Visibility.HIDDEN
+        // A screen-off pause keeps the window, but starts no visible idle time.
+        val shown = d.visibility == Visibility.SHOWN
         if (shown && !wasShown) lastCallAt = now
         wasShown = shown
-        return if (shown && d.visibility == Visibility.SHOWN) withDim(d, now) else d
+        return if (shown) withDim(d, now) else d
     }
 
     private fun withDim(d: Decision, now: Long): Decision {

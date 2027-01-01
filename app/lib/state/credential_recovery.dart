@@ -9,6 +9,7 @@ import '../forum/forum_auth.dart';
 import '../secrets/secure_storage.dart';
 import '../share_hosted/hosted_links_state.dart';
 import 'android_features.dart';
+import 'direct_hosts_state.dart';
 import 'hosts_state.dart';
 import 'read_list_epoch.dart';
 import 'settings_state.dart';
@@ -53,7 +54,9 @@ class CredentialRecovery {
     await _ref.read(credentialStorageProvider).recover(confirmed: true);
     _ref.invalidate(credentialsUnreadableProvider);
     // As signing out does: a relay host can't be connected to any more.
-    await _ref.read(activeHostProvider.notifier).forget((host) => host.kind == HostKind.relay);
+    await _ref
+        .read(activeHostProvider.notifier)
+        .forget((host) => host.kind == HostKind.relay || host.kind == HostKind.direct);
     await _ref.read(settingsProvider.notifier).reloadCredentials();
   }
 
@@ -61,6 +64,7 @@ class CredentialRecovery {
     _ref.read(readListCredentialEpochProvider.notifier).advance();
     _ref
       ..invalidate(hostedLinksProvider)
+      ..invalidate(directHostsProvider)
       ..invalidate(relayBackendProvider)
       ..invalidate(forumAuthProvider);
   }

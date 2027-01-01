@@ -5,6 +5,7 @@ import 'package:dsh_app/phone/operator/phone_operator_bridge.dart';
 import 'package:dsh_app/phone/operator/phone_operator_loop.dart';
 import 'package:dsh_app/phone/operator/phone_operator_model.dart';
 import 'package:dsh_app/phone/operator/phone_operator_request_log.dart';
+import 'package:dsh_app/secrets/secure_storage.dart';
 import 'package:dsh_app/state/phone_operator_state.dart';
 import 'package:dsh_app/state/skydive_state.dart';
 import 'package:dsh_app/state/voice_state.dart';
@@ -12,21 +13,31 @@ import 'package:dsh_app/voice/voice_bridge.dart';
 import 'package:dsh_client/dsh_client.dart' show ProviderApi;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _UnavailableGatewayStorage extends AppSecureStorage {
+  @override
+  Future<String?> read({required String key}) async => throw MissingPluginException();
+}
+
 class _MemoryCredStore implements SkydiveCredentialStore {
   _MemoryCredStore([this.current]);
 
   SkydiveCredentials? current;
+  bool writable = true;
 
   @override
   Future<SkydiveCredentials?> read() async => current;
 
   @override
-  Future<void> write(SkydiveCredentials credentials) async => current = credentials;
+  Future<void> write(SkydiveCredentials credentials) async {
+    if (!writable) throw PlatformException(code: 'storage', message: 'private fixture detail');
+    current = credentials;
+  }
 
   @override
   Future<void> clear() async => current = null;
@@ -78,6 +89,7 @@ http.Response _sseResponse(String text) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
   group('SkydiveChannel serialization & SkydiveEvent parsing', () {
     const methods = MethodChannel('test/skydive');
@@ -93,6 +105,7 @@ void main() {
       ) async {
         recorded.add(call);
         return switch (call.method) {
+          'launchableApps' => {'example.maps': '地图'},
           'status' => {
             'privilegedMode': 'shizuku',
             'privilegedReady': true,
@@ -147,7 +160,232 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(methods, null);
     });
 
+    test('custom Skydive uses only its own key and model for probe, live and operator sessions', () async {
+      SharedPreferences.setMockInitialValues({'skydive_allow_settings_v1': true});
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const stream = MethodChannel('test/skydive/events');
+      messenger.setMockMethodCallHandler(stream, (_) async => null);
+      addTearDown(() => messenger.setMockMethodCallHandler(stream, null));
+      final auth = SkydiveAuthService(
+        store: _MemoryCredStore(
+          const SkydiveCredentials(accessToken: 'existing-oauth', accountId: 'existing-account', expiresAt: 9999999999),
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          skydiveChannelProvider.overrideWithValue(channel),
+          skydiveAuthServiceProvider.overrideWithValue(auth),
+        ],
+      );
+      addTearDown(container.dispose);
+      final controller = container.read(skydiveStateProvider.notifier);
+      expect((await controller.ensureLoaded()).allowSettings, isTrue);
+      final gateway = SkydiveGateway.configure(
+        address: 'https://custom.example/realtime/sd',
+        key: 'test-gateway-key',
+        model: 'custom-1',
+      )!;
+      expect(await controller.selectGateway(gateway), isTrue);
+      expect(container.read(skydiveStateProvider).allowSettings, isFalse);
+      expect(recorded, isEmpty);
+      expect((await controller.runProbe()).ok, isTrue);
+      await controller.setUseAsExperimentalChannel(true);
+      final runner = Provider((ref) => runSkydiveExperimentalOperatorTask(
+        ref,
+        goal: 'check the battery',
+        background: true,
+        budget: const Duration(seconds: 30),
+        cancellation: PhoneOperatorCancellation(),
+      ));
+      expect(await container.read(runner), isNotNull);
+      expect(await controller.startSession(prompt: 'read the time'), isTrue);
+      expect(await controller.selectGateway(gateway.disabled()), isFalse);
+      expect(recorded.map((c) => c.method), ['probe', 'runOnceTask', 'startSession']);
+      for (final call in recorded) {
+        final args = call.arguments as Map;
+        expect(args.containsKey('accountId'), isFalse);
+        expect(args.containsKey('accessToken'), isFalse);
+        expect(args['gatewayUrl'], 'https://custom.example/realtime/sd');
+        expect(args['gatewayKey'], 'test-gateway-key');
+        expect(args['model'], 'custom-1');
+        expect(args.toString(), isNot(contains('existing-')));
+      }
+      expect(container.read(skydiveStateProvider).credentials?.accountId, 'existing-account');
+    });
+
+    test('unavailable gateway storage cannot silently select a saved ChatGPT account', () async {
+      SharedPreferences.setMockInitialValues({});
+      final auth = SkydiveAuthService(
+        store: _MemoryCredStore(
+          const SkydiveCredentials(accessToken: 'synthetic', accountId: 'fixture', expiresAt: 9999999999),
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          skydiveAuthServiceProvider.overrideWithValue(auth),
+          skydiveChannelProvider.overrideWithValue(channel),
+          skydiveGatewayStoreProvider.overrideWithValue(SkydiveGatewayStore(_UnavailableGatewayStorage())),
+        ],
+      );
+      addTearDown(container.dispose);
+      final controller = container.read(skydiveStateProvider.notifier);
+      expect((await controller.ensureLoaded()).gatewayUnreadable, isTrue);
+      expect((await controller.runProbe()).errorCode, 'gateway_unreadable');
+      expect(await controller.startSession(prompt: 'test'), isFalse);
+      expect(recorded, isEmpty);
+    });
+
+    for (final active in [false, true]) {
+      test('#4580 deleting a gateway only resets grants if it was active (active=$active)', () async {
+        SharedPreferences.setMockInitialValues({});
+        final gateway = SkydiveGateway.configure(address: 'https://example.test/session', key: 'sample')!;
+        await const SkydiveGatewayStore().save(active ? gateway : gateway.disabled());
+        final auth = SkydiveAuthService(
+          store: _MemoryCredStore(
+            const SkydiveCredentials(accessToken: 'fixture', accountId: 'account', expiresAt: 9999999999),
+          ),
+        );
+        SkydiveController load() {
+          final scope = ProviderContainer(overrides: [
+            skydiveAuthServiceProvider.overrideWithValue(auth),
+            skydiveChannelProvider.overrideWithValue(channel),
+          ]);
+          addTearDown(scope.dispose);
+          return scope.read(skydiveStateProvider.notifier);
+        }
+
+        final live = load();
+        await live.ensureLoaded();
+        await live.setLiveGrants({SkydiveGrant.ownApp});
+        await live.setAllowSettings(true);
+        final probe = await live.runProbe();
+        expect(probe.ok, isTrue);
+        expect(await live.selectGateway(null), isTrue);
+        final now = await live.ensureLoaded();
+        expect(now.probeResult, active ? isNull : same(probe));
+        for (final state in [now, await load().ensureLoaded()]) {
+          expect(state.savedGateway, isNull);
+          expect(state.credentials?.accountId, 'account');
+          expect(state.liveGrants, active ? isEmpty : equals({SkydiveGrant.ownApp}));
+          expect(state.allowSettings, !active);
+        }
+      });
+    }
+
+    test('switching back keeps the account but cannot revive old grants after restart', () async {
+      SharedPreferences.setMockInitialValues({
+        'skydive_allow_settings_v1': true,
+        'skydive_live_grants_v1': ['ownApp'],
+      });
+      final auth = SkydiveAuthService(
+        store: _MemoryCredStore(
+          const SkydiveCredentials(accessToken: 'synthetic', accountId: 'saved-account', expiresAt: 9999999999),
+        ),
+      );
+      SkydiveController load() {
+        final container = ProviderContainer(overrides: [skydiveAuthServiceProvider.overrideWithValue(auth)]);
+        addTearDown(container.dispose);
+        return container.read(skydiveStateProvider.notifier);
+      }
+
+      final c = load();
+      expect((await c.ensureLoaded()).liveGrants, {SkydiveGrant.ownApp});
+      final gateway = SkydiveGateway.configure(address: 'https://example.test/session', key: 'sample')!;
+      expect(await c.selectGateway(gateway), isTrue);
+      await c.setLiveGrants({SkydiveGrant.systemUi});
+      expect(await c.selectGateway(gateway.disabled()), isTrue);
+      final after = await load().ensureLoaded();
+      expect(after.gateway, isNull);
+      expect(after.credentials?.accountId, 'saved-account');
+      expect(after.liveGrants, isEmpty);
+      expect(after.allowSettings, isFalse);
+    });
+
+    test('#4580 logout while a probe is refreshing cannot restore the account or dispatch a probe', () async {
+      SharedPreferences.setMockInitialValues({});
+      final waiting = Completer<void>();
+      final release = Completer<void>();
+      final store = _MemoryCredStore(
+        const SkydiveCredentials(accessToken: 'old', refreshToken: 'sample', accountId: 'fixture', expiresAt: 1),
+      );
+      final auth = SkydiveAuthService(
+        store: store,
+        tokenUrl: 'https://fixture.invalid/token',
+        clientFactory: () => MockClient((_) async {
+          waiting.complete();
+          await release.future;
+          return http.Response('{"access_token":"renewed","expires_in":3600}', 200);
+        }),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          skydiveAuthServiceProvider.overrideWithValue(auth),
+          skydiveChannelProvider.overrideWithValue(channel),
+        ],
+      );
+      addTearDown(container.dispose);
+      final controller = container.read(skydiveStateProvider.notifier);
+      final pending = controller.runProbe();
+      await waiting.future;
+      await controller.logout();
+      release.complete();
+      expect((await pending).ok, isFalse);
+      expect(store.current, isNull);
+      final current = await controller.ensureLoaded();
+      expect(current.credentials, isNull);
+      expect(current.probing, isFalse);
+      expect(recorded, isEmpty);
+    });
+
+    test('a failed credential refresh write releases the probe and permits retry', () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = _MemoryCredStore(
+        const SkydiveCredentials(accessToken: 'old', refreshToken: 'sample', accountId: 'fixture', expiresAt: 1),
+      )..writable = false;
+      final auth = SkydiveAuthService(
+        store: store,
+        tokenUrl: 'https://fixture.invalid/token',
+        clientFactory: () => MockClient((_) async => http.Response('{"access_token":"new","expires_in":3600}', 200)),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          skydiveAuthServiceProvider.overrideWithValue(auth),
+          skydiveChannelProvider.overrideWithValue(channel),
+        ],
+      );
+      addTearDown(container.dispose);
+      final controller = container.read(skydiveStateProvider.notifier);
+      final failed = await controller.runProbe();
+      expect(failed.errorCode, 'credential_save_failed');
+      expect(failed.errorMessage, isNot(contains('private fixture detail')));
+      expect(container.read(skydiveStateProvider).probing, isFalse);
+      expect(recorded, isEmpty);
+      store.writable = true;
+      expect((await controller.runProbe()).ok, isTrue);
+      expect(recorded.single.method, 'probe');
+    });
+
+    test('gateway rejects insecure URLs, hidden credentials and attempts to reuse a key at a new address', () async {
+      for (final url in ['http://local.test', 'https://a@b', 'https://a/?token=t', 'https://a#x', 'https://']) {
+        expect(SkydiveGateway.configure(address: url, key: 'test-key'), isNull);
+      }
+      const endpoint = 'https://example.test/session';
+      expect(SkydiveGateway.configure(address: endpoint, key: 'a\r\nb'), isNull);
+      final saved = SkydiveGateway.configure(address: endpoint, key: 'secret-sample')!;
+      expect(saved.toString(), isNot(contains('secret-sample')));
+      expect(SkydiveGateway.configure(address: '$endpoint/other', key: '', saved: saved), isNull);
+      expect(SkydiveGateway.configure(address: endpoint, key: '', saved: saved), isNotNull);
+      const store = SkydiveGatewayStore();
+      await store.save(saved.disabled());
+      final inactive = (await store.read())!;
+      expect(inactive.enabled, isFalse);
+      expect(inactive.channelFields, saved.channelFields);
+      await store.save(null);
+      expect(await store.read(), isNull);
+    });
+
     test('serializes all method channel calls with exact keys', () async {
+      expect(await channel.launchableApps(), {'example.maps': '地图'});
       final st = await channel.status();
       expect(st.ready, isTrue);
       expect(st.privilegedMode, 'shizuku');
@@ -187,6 +425,7 @@ void main() {
         maxDurationSec: 120,
         initialPackage: 'com.android.settings',
         allowSettings: true,
+        liveGrants: const {SkydiveGrant.ownApp, SkydiveGrant.systemUi},
         uiContext: false,
         voiceEnabled: true,
         voicePlayback: false,
@@ -207,6 +446,7 @@ void main() {
         'maxDurationSec': 120,
         'initialPackage': 'com.android.settings',
         'allowSettings': true,
+        'liveGrants': ['ownApp', 'systemUi'],
         'uiContext': false,
         'voiceEnabled': true,
         'voicePlayback': false,
@@ -264,6 +504,7 @@ void main() {
         'width': 480,
         'height': 1056,
         'framesSent': 120,
+        'previewTextureId': 0,
         'keyFramesSent': 6,
         'rttMs': 38.2,
         'topPackage': 'com.android.settings',
@@ -271,6 +512,12 @@ void main() {
       expect(telemetry, isA<SkydiveTelemetryEvent>());
       expect((telemetry as SkydiveTelemetryEvent).fps, 19.5);
       expect(telemetry.framesSent, 120);
+      expect(telemetry.previewTextureId, 0);
+      expect(telemetry.previewFloating, isFalse);
+      final floating = SkydiveEvent.fromMap({'type': 'telemetry', 'previewFloating': true}) as SkydiveTelemetryEvent;
+      expect(floating.previewFloating, isTrue);
+      expect(floating.previewTextureId, isNull);
+      expect(telemetry.previewFailed, isFalse);
       expect(telemetry.topPackage, 'com.android.settings');
 
       final action = SkydiveEvent.fromMap({
@@ -637,10 +884,13 @@ void main() {
     test('runSkydiveExperimentalOperatorTask falls back on 0-step setup errors and adapts captureMode to background flag', () async {
       const skydiveMethods = MethodChannel('test/skydive/fallback');
       final recordedCaptureModes = <String?>[];
+      Future<void> Function()? duringStatus;
+      Map<Object?, Object?>? lastTask;
       var nextResponse = <Object?, Object?>{};
 
       messenger.setMockMethodCallHandler(skydiveMethods, (call) async {
         if (call.method == 'status') {
+          await duringStatus?.call();
           return {
             'privilegedMode': 'shizuku',
             'privilegedReady': true,
@@ -650,7 +900,8 @@ void main() {
           };
         }
         if (call.method == 'runOnceTask') {
-          recordedCaptureModes.add((call.arguments as Map?)?['captureMode'] as String?);
+          lastTask = call.arguments as Map<Object?, Object?>?;
+          recordedCaptureModes.add(lastTask?['captureMode'] as String?);
           return nextResponse;
         }
         if (call.method == 'stopSession') return true;
@@ -732,6 +983,22 @@ void main() {
       final mainRes = await runTask(background: false);
       expect(mainRes, isNotNull);
       expect(recordedCaptureModes, ['main_privileged']);
+
+      // A permission change or logout while waiting for the display must apply before dispatch.
+      await ctrl.setAllowSettings(true);
+      await ctrl.setUiContext(true);
+      duringStatus = () async {
+        await ctrl.setAllowSettings(false);
+        await ctrl.setUiContext(false);
+      };
+      expect(await runTask(background: false), isNotNull);
+      final revoked = lastTask;
+      recordedCaptureModes.clear();
+      duringStatus = ctrl.logout;
+      expect(await runTask(background: false), isNull);
+      expect(recordedCaptureModes, isEmpty);
+      expect(revoked?['allowSettings'], isFalse);
+      expect(revoked?['uiContext'], isFalse);
     });
   });
 
@@ -855,6 +1122,30 @@ void main() {
       expect(fakeChannel.startCount, 1);
     });
 
+    test('default live voice does not enable the mic or allow blank prompts for a one-shot task', () async {
+      SharedPreferences.setMockInitialValues({});
+      final channel = _CountingStartSkydiveChannel();
+      final container = ProviderContainer(
+        overrides: [
+          skydiveChannelProvider.overrideWithValue(channel),
+          skydiveAuthServiceProvider.overrideWithValue(
+            _DelayedAuthService(
+              Future.value(const SkydiveCredentials(accessToken: 'test', accountId: 'test', expiresAt: 9999999999)),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final ctrl = container.read(skydiveStateProvider.notifier);
+      expect((await ctrl.ensureLoaded()).voiceEnabled, isTrue);
+      ctrl.setLiveGrants(SkydiveGrant.values.toSet());
+      expect(await ctrl.startSession(prompt: '  ', once: true), isFalse);
+      expect(channel.startCount, 0);
+      expect(await ctrl.startSession(prompt: '查看电量', once: true), isTrue);
+      expect(channel.lastVoiceEnabled, isFalse);
+      expect(channel.lastGrants, isEmpty);
+    });
+
     test('voice toggle enforces VoiceBridge permission flow and allows blank prompt in live voice mode', () async {
       SharedPreferences.setMockInitialValues({});
       final fakeVoice = _FakeVoiceBridge(VoicePermission.blocked);
@@ -897,7 +1188,12 @@ void main() {
       expect(st.voiceEnabled, isTrue);
       expect(st.micPermissionBlocked, isFalse);
 
+      await ctrl.setLiveGrants({SkydiveGrant.ownApp});
       expect(await ctrl.startSession(prompt: ''), isTrue);
+      expect(fakeChannel.lastGrants, {SkydiveGrant.ownApp});
+      await ctrl.setLiveGrants(SkydiveGrant.values.toSet());
+      await ctrl.setAllowSettings(true);
+      expect(fakeChannel.lastGrants, {SkydiveGrant.ownApp});
       expect(fakeChannel.lastVoiceEnabled, isTrue);
       expect(fakeChannel.lastVoicePlayback, isTrue);
 
@@ -917,7 +1213,22 @@ void main() {
       await ctrl.stopSession();
       final afterStop = container.read(skydiveStateProvider);
       expect(afterStop.activeVoiceEnabled, isFalse);
+      expect(afterStop.liveGrants, SkydiveGrant.values.toSet());
       expect(afterStop.voiceEnabled, isTrue);
+      container.invalidate(skydiveStateProvider);
+      final restored = container.read(skydiveStateProvider.notifier);
+      final loaded = await restored.ensureLoaded();
+      expect(loaded.liveGrants, SkydiveGrant.values.toSet());
+      expect(loaded.allowSettings, isTrue);
+      expect(await restored.startSession(prompt: '查看电量'), isTrue);
+      expect(fakeChannel.lastGrants, SkydiveGrant.values.toSet());
+      await restored.stopSession();
+      await restored.setLiveGrants({});
+      await restored.setAllowSettings(false);
+      container.invalidate(skydiveStateProvider);
+      final cleared = await container.read(skydiveStateProvider.notifier).ensureLoaded();
+      expect(cleared.liveGrants, isEmpty);
+      expect(cleared.allowSettings, isFalse);
     });
 
     test('live pointer changes only persist after native acceptance, independently of drawing and HUD', () async {
@@ -993,6 +1304,48 @@ void main() {
       expect(fakeChannel.lastMaxDurationSec, 0);
       expect(fakeChannel.lastDrawingEnabled, isTrue);
       expect(fakeChannel.lastOverlayEnabled, isTrue);
+    });
+
+    test('a late mute acknowledgement cannot overwrite a newer native voice state or a stopped session', () async {
+      SharedPreferences.setMockInitialValues({});
+      final events = StreamController<SkydiveEvent>.broadcast(sync: true);
+      addTearDown(events.close);
+      final channel = _StreamSkydiveChannel(events.stream);
+      final container = ProviderContainer(
+        overrides: [
+          skydiveChannelProvider.overrideWithValue(channel),
+          skydiveAuthServiceProvider.overrideWithValue(SkydiveAuthService(store: _MemoryCredStore())),
+        ],
+      );
+      addTearDown(container.dispose);
+      final ctrl = container.read(skydiveStateProvider.notifier);
+      await ctrl.refreshStatus();
+      events.add(const SkydivePhaseEvent(phase: 'streaming'));
+      const unmuted = SkydiveVoiceStateEvent(voiceEnabled: true, micMuted: false, speakerMuted: false);
+      events.add(unmuted);
+      final speaker = ctrl.setSpeakerMuted(true);
+      events.add(const SkydiveVoiceStateEvent(voiceEnabled: true, micMuted: false, speakerMuted: true));
+      events.add(unmuted);
+      channel.speakerReply.complete(true);
+      expect(await speaker, isTrue);
+      expect(container.read(skydiveStateProvider).speakerMuted, isFalse);
+
+      final previousStatus = Completer<SkydiveNativeStatus>();
+      channel.pendingStatus = previousStatus.future;
+      final refresh = ctrl.refreshStatus();
+      await Future<void>.delayed(Duration.zero);
+      events.add(unmuted);
+      previousStatus.complete(
+        const SkydiveNativeStatus(ready: true, active: true, voiceEnabled: true, speakerMuted: true),
+      );
+      await refresh;
+      expect(container.read(skydiveStateProvider).speakerMuted, isFalse);
+
+      final mic = ctrl.setMicMuted(true);
+      events.add(const SkydiveStoppedEvent(reason: 'user_stopped'));
+      channel.micReply.complete(true);
+      expect(await mic, isTrue);
+      expect(container.read(skydiveStateProvider).micMuted, isFalse);
     });
 
     test('handles streaming labels, confirmations, drawing count, and reconnect notices', () async {
@@ -1202,6 +1555,7 @@ class _CountingStartSkydiveChannel extends SkydiveChannel {
   Future<bool> stopSession() async => stopSucceeds;
 
   bool? lastVoiceEnabled;
+  Set<SkydiveGrant>? lastGrants;
   bool? lastVoicePlayback;
   bool? lastDrawingEnabled;
   bool? lastPointerEnabled;
@@ -1219,6 +1573,7 @@ class _CountingStartSkydiveChannel extends SkydiveChannel {
   Future<SkydiveStartResult> startSession({
     required String accessToken,
     String? accountId,
+    SkydiveGateway? gateway,
     required String prompt,
     SkydiveCaptureMode captureMode = SkydiveCaptureMode.backgroundVirtual,
     SkydiveSpeed speed = SkydiveSpeed.standard,
@@ -1228,6 +1583,7 @@ class _CountingStartSkydiveChannel extends SkydiveChannel {
     int? maxDurationSec,
     String? initialPackage,
     bool allowSettings = false,
+    Set<SkydiveGrant> liveGrants = const {},
     bool uiContext = true,
     bool voiceEnabled = false,
     bool voicePlayback = true,
@@ -1238,6 +1594,7 @@ class _CountingStartSkydiveChannel extends SkydiveChannel {
   }) async {
     startCount++;
     lastVoiceEnabled = voiceEnabled;
+    lastGrants = liveGrants;
     lastVoicePlayback = voicePlayback;
     lastDrawingEnabled = drawingEnabled;
     lastPointerEnabled = pointerEnabled;
@@ -1270,6 +1627,9 @@ class _StreamSkydiveChannel extends SkydiveChannel {
 
   final Stream<SkydiveEvent> _stream;
   final Future<bool>? nextResolveFuture;
+  final speakerReply = Completer<bool>();
+  final micReply = Completer<bool>();
+  Future<SkydiveNativeStatus>? pendingStatus;
   final List<(String, bool)> resolvedConfirms = [];
   int clearAnnotationsCount = 0;
 
@@ -1277,13 +1637,21 @@ class _StreamSkydiveChannel extends SkydiveChannel {
   Stream<SkydiveEvent> get events => _stream;
 
   @override
-  Future<SkydiveNativeStatus> status() async => const SkydiveNativeStatus(
-    ready: true,
-    privilegedMode: 'shizuku',
-    privilegedReady: true,
-    overlayMode: 'accessibility',
-    overlayAvailable: true,
-  );
+  Future<bool> setSpeakerMuted(bool muted) => speakerReply.future;
+
+  @override
+  Future<bool> setMicMuted(bool muted) => micReply.future;
+
+  @override
+  Future<SkydiveNativeStatus> status() async =>
+      pendingStatus ??
+      const SkydiveNativeStatus(
+        ready: true,
+        privilegedMode: 'shizuku',
+        privilegedReady: true,
+        overlayMode: 'accessibility',
+        overlayAvailable: true,
+      );
 
   @override
   Future<bool> resolveConfirm({required String commandId, required bool approved}) async {

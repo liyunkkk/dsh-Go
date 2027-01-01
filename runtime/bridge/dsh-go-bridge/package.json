@@ -11,9 +11,11 @@
   },
   "files": [
     "lib/index.js",
+    "lib/tool-access.js",
     "lib/plugin-config.js",
     "lib/web-promise.js",
     "lib/web-array.js",
+    "lib/request-admission.js",
     "lib/session-deletion.js",
     "lib/speech.js",
     "lib/usage.js",
@@ -21,10 +23,12 @@
     "lib/client.js",
     "lib/native/*.js",
     "lib/exec-hosts/*.js",
-    "cordis.patch.yml",
-    "PRESET-NOTICE.txt",
-    "PDF-DEPENDENCY.md",
-    "lib/vendor/receipt-sheet"
+    "lib/agents/*.js",
+    "lib/hive/*.js",
+    "lib/terminals/*.js",
+    "lib/vendor/agent-backends/agent-backends.mjs",
+    "lib/vendor/agent-backends/manifest.json",
+    "cordis.patch.yml"
   ],
   "dsh": {
     "bundle": {

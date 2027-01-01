@@ -5,10 +5,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ScreenFormatTest {
-    private fun format(vararg nodes: UiNode): FormattedScreen {
+    private fun format(vararg nodes: UiNode): FormattedScreen = ScreenFormat.format(input(*nodes))
+
+    private fun input(vararg nodes: UiNode, budget: Int = 3000): ScreenInput {
         val bounds = Box(0, 0, 400, 800)
-        return ScreenFormat.format(ScreenInput("s1", "Example", "example.app", 400, 800, false,
-            listOf(UiWindow(1, WindowKind.APP, "example.app", null, bounds, UiNode(bounds = bounds, children = nodes.toList())))))
+        return ScreenInput("s1", "Example", "example.app", 400, 800, false,
+            listOf(UiWindow(1, WindowKind.APP, "example.app", null, bounds, UiNode(bounds = bounds, children = nodes.toList()))),
+            charBudget = budget)
     }
 
     private fun buttonWindows(viewId: String?): List<UiWindow> {
@@ -51,6 +54,36 @@ class ScreenFormatTest {
         assertTrue(verdict("example.app:id/next_button") is SafetyGate.Verdict.Allow)
         val changed = verdict("example.app:id/pay_button") as SafetyGate.Verdict.Confirm
         assertEquals("sensitive:pay", changed.reason)
+    }
+
+    @Test fun aTruncatedFormStillReportsAnInvalidOrdinaryInputWithoutRevealingItsContent() {
+        val rows = Array(18) { i -> UiNode(text = "条目 $i" + "甲".repeat(40),
+            bounds = Box(0, 100 + 20 * i, 360, 120 + 20 * i)) }
+        fun form(name: String, invalid: Boolean) = input(*rows,
+            UiNode(className = "android.widget.EditText", hint = name, showingHint = true,
+                bounds = Box(0, 470, 360, 525), editable = true, contentInvalid = invalid), budget = 520)
+        val broken = form("邮政编码", true)
+        val screen = ScreenFormat.format(broken)
+        assertTrue(screen.hidden > 0)
+        assertFalse(screen.text.contains("邮政编码"))
+        assertTrue(screen.text.contains("校验失败"))
+        assertTrue(screen.text.length <= 520)
+        assertFalse(ScreenFormat.format(form("邮政编码", false)).text.contains("校验失败"))
+        assertFalse(ScreenFormat.format(form("验证码", true)).text.contains("校验失败"))
+    }
+
+    @Test fun fieldValidationChangesTheObservationWithoutExposingSecretInputErrors() {
+        fun field(name: String, invalid: Boolean, password: Boolean = false) = UiNode(
+            className = "android.widget.EditText", hint = name, showingHint = true,
+            bounds = Box(0, 100, 300, 150), editable = true, contentInvalid = invalid, password = password)
+        val zip = field("邮政编码", invalid = true)
+        val plain = field("邮政编码", invalid = false)
+        assertTrue(format(zip).text.contains("校验失败"))
+        assertFalse(format(plain).text.contains("校验失败"))
+        assertNotEquals(ScreenFormat.observationKeys(input(zip).windows),
+            ScreenFormat.observationKeys(input(plain).windows))
+        assertFalse(format(field("验证码", invalid = true)).text.contains("校验失败"))
+        assertFalse(format(field("密码", invalid = true, password = true)).text.contains("校验失败"))
     }
 
     @Test fun passwordContentsNeverAppearAndCodesAreSecret() {

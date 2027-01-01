@@ -125,6 +125,7 @@ class AppearanceController extends Notifier<AppearanceSettings> {
   static const notifyColorKey = 'appearance.notify_color';
 
   late Future<void> _loaded;
+  Future<void> _writes = Future.value();
 
   @override
   AppearanceSettings build() {
@@ -155,19 +156,28 @@ class AppearanceController extends Notifier<AppearanceSettings> {
     }
   }
 
-  /// 存在读完之后:启动后马上改的值不会被晚到的读取盖掉。
-  Future<void> _save(AppearanceSettings next, Future<void> Function(SharedPreferences prefs) write) async {
+  /// Apply to the loaded palette. Keep multi-key writes in order without delaying the picker.
+  Future<void> _save(
+    AppearanceSettings? Function() change,
+    Future<void> Function(SharedPreferences prefs) write,
+  ) async {
     await _loaded;
-    state = next.copyWith(loaded: true);
-    try {
-      await write(await SharedPreferences.getInstance());
-    } catch (_) {
-      // Kept for this run only.
-    }
+    if (!ref.mounted) return;
+    final next = change();
+    if (next == null) return;
+    state = next;
+    _writes = _writes.then((_) async {
+      try {
+        await write(await SharedPreferences.getInstance());
+      } catch (_) {
+        // Kept for this run only.
+      }
+    });
+    await _writes;
   }
 
   Future<void> selectPreset(String id) => _save(
-    state.copyWith(source: AccentSource.preset, presetId: id, clearThemePack: true, clearPluginThemeCache: true),
+    () => state.copyWith(source: AccentSource.preset, presetId: id, clearThemePack: true, clearPluginThemeCache: true),
     (p) async {
       await p.setString(_sourceKey, AccentSource.preset.name);
       await p.setString(_presetKey, id);
@@ -178,7 +188,12 @@ class AppearanceController extends Notifier<AppearanceSettings> {
 
   /// 选中自定义;[color] 给了就同时换颜色(色相条、推荐色)。
   Future<void> selectCustom([int? color]) => _save(
-    state.copyWith(source: AccentSource.custom, customColor: color, clearThemePack: true, clearPluginThemeCache: true),
+    () => state.copyWith(
+      source: AccentSource.custom,
+      customColor: color,
+      clearThemePack: true,
+      clearPluginThemeCache: true,
+    ),
     (p) async {
       await p.setString(_sourceKey, AccentSource.custom.name);
       if (color != null) await p.setInt(_customKey, color);
@@ -188,7 +203,7 @@ class AppearanceController extends Notifier<AppearanceSettings> {
   );
 
   Future<void> selectWallpaper() => _save(
-    state.copyWith(source: AccentSource.wallpaper, clearThemePack: true, clearPluginThemeCache: true),
+    () => state.copyWith(source: AccentSource.wallpaper, clearThemePack: true, clearPluginThemeCache: true),
     (p) async {
       await p.setString(_sourceKey, AccentSource.wallpaper.name);
       await p.remove(_themePackKey);
@@ -203,9 +218,9 @@ class AppearanceController extends Notifier<AppearanceSettings> {
     final encodedSnapshot = (normalized != null && isPluginThemeId(normalized) && pluginSnapshot != null)
         ? encodePluginThemeSnapshot(pluginSnapshot)
         : null;
-    final keepCache = normalized != null && isPluginThemeId(normalized) && normalized == state.themePackId;
+    late final keepCache = normalized != null && isPluginThemeId(normalized) && normalized == state.themePackId;
     return _save(
-      state.copyWith(
+      () => state.copyWith(
         themePackId: normalized,
         clearThemePack: normalized == null,
         pluginThemeCache: encodedSnapshot,
@@ -229,18 +244,23 @@ class AppearanceController extends Notifier<AppearanceSettings> {
 
   /// 更新已选插件主题的冷启动快照（仅在当前选中的仍是该主题且快照变化时写入）。
   Future<void> cachePluginThemeSnapshot(ThemePack pack) async {
-    if (!isPluginThemeId(pack.id) || state.themePackId != pack.id) return;
+    if (!isPluginThemeId(pack.id)) return;
     final encoded = encodePluginThemeSnapshot(pack);
-    if (encoded == null || encoded == state.pluginThemeCache) return;
-    await _save(state.copyWith(pluginThemeCache: encoded), (p) => p.setString(pluginThemeCacheKey, encoded));
+    if (encoded == null) return;
+    await _save(
+      () => state.themePackId == pack.id && encoded != state.pluginThemeCache
+          ? state.copyWith(pluginThemeCache: encoded)
+          : null,
+      (p) => p.setString(pluginThemeCacheKey, encoded),
+    );
   }
 
   /// 清理失效插件主题的冷启快照；确认插件已卸载时一并清除持久化的选中 ID。
   Future<void> clearStalePluginTheme(String id, {bool clearSelection = false}) async {
-    if (state.themePackId != id) return;
-    if (!clearSelection && state.pluginThemeCache == null) return;
     await _save(
-      state.copyWith(clearThemePack: clearSelection, clearPluginThemeCache: true),
+      () => state.themePackId == id && (clearSelection || state.pluginThemeCache != null)
+          ? state.copyWith(clearThemePack: clearSelection, clearPluginThemeCache: true)
+          : null,
       (p) async {
         await p.remove(pluginThemeCacheKey);
         if (clearSelection) await p.remove(_themePackKey);
@@ -249,10 +269,13 @@ class AppearanceController extends Notifier<AppearanceSettings> {
   }
 
   /// 关掉跟随壁纸:回到上一次的预设。
-  Future<void> leaveWallpaper() => selectPreset(state.presetId);
+  Future<void> leaveWallpaper() async {
+    await _loaded;
+    if (ref.mounted) await selectPreset(state.presetId);
+  }
 
   Future<void> setGlassStyle(GlassMaterialStyle style) =>
-      _save(state.copyWith(glassStyle: style), (p) => p.setString(_glassStyleKey, style.wireValue));
+      _save(() => state.copyWith(glassStyle: style), (p) => p.setString(_glassStyleKey, style.wireValue));
 
   Future<void> setGlassTransparency(double value, {bool persist = true}) async {
     final clamped = value.clamp(0.0, 1.0);
@@ -260,11 +283,11 @@ class AppearanceController extends Notifier<AppearanceSettings> {
       state = state.copyWith(glassTransparency: clamped, loaded: true);
       return;
     }
-    await _save(state.copyWith(glassTransparency: clamped), (p) => p.setDouble(_glassTransparencyKey, clamped));
+    await _save(() => state.copyWith(glassTransparency: clamped), (p) => p.setDouble(_glassTransparencyKey, clamped));
   }
 
   Future<void> setLiquidDispersion(bool enabled) =>
-      _save(state.copyWith(liquidDispersion: enabled), (p) => p.setBool(_liquidDispersionKey, enabled));
+      _save(() => state.copyWith(liquidDispersion: enabled), (p) => p.setBool(_liquidDispersionKey, enabled));
 
   Future<void> setLiquidIntensity(double value, {bool persist = true}) async {
     final clamped = value.clamp(0.4, 1.6);
@@ -272,11 +295,11 @@ class AppearanceController extends Notifier<AppearanceSettings> {
       state = state.copyWith(liquidIntensity: clamped, loaded: true);
       return;
     }
-    await _save(state.copyWith(liquidIntensity: clamped), (p) => p.setDouble(_liquidIntensityKey, clamped));
+    await _save(() => state.copyWith(liquidIntensity: clamped), (p) => p.setDouble(_liquidIntensityKey, clamped));
   }
 
   Future<void> setPrismAurora(bool enabled) =>
-      _save(state.copyWith(prismAurora: enabled), (p) => p.setBool(_prismAuroraKey, enabled));
+      _save(() => state.copyWith(prismAurora: enabled), (p) => p.setBool(_prismAuroraKey, enabled));
 }
 
 final appearanceProvider = NotifierProvider<AppearanceController, AppearanceSettings>(AppearanceController.new);

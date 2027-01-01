@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import io.github.ccch1mneyyy.dsh_app.phone.SystemActions
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -55,6 +56,7 @@ class SkydivePlugin :
             appContext = appContext,
             activityProvider = { currentActivity },
             emitEvent = ::postEvent,
+            textures = binding.textureRegistry,
         )
         methods = MethodChannel(binding.binaryMessenger, METHOD_CHANNEL).also {
             it.setMethodCallHandler(this)
@@ -135,12 +137,16 @@ class SkydivePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "launchableApps" -> runAsync(shortControl = true, result = result) {
+                SystemActions(appContext).apps().associate { it.packageName to it.label }
+            }
             "status" -> runAsync(shortControl = true, result = result) {
                 controller.status()
             }
             "probe" -> {
                 val accessToken = call.argument<String>("accessToken").orEmpty()
                 val accountId = call.argument<String>("accountId").orEmpty()
+                val gateway = parseGateway(call)
                 val speed = call.argument<String>("speed") ?: "default"
                 val model = call.argument<String>("model")
                 val reasoning = call.argument<String>("reasoning") ?: "low"
@@ -148,6 +154,7 @@ class SkydivePlugin :
                     controller.probe(
                         accessToken = accessToken,
                         accountId = accountId,
+                        gateway = gateway,
                         speed = speed,
                         model = model,
                         reasoning = reasoning,
@@ -184,15 +191,11 @@ class SkydivePlugin :
             }
             "setMicMuted" -> {
                 val muted = call.argument<Boolean>("muted") == true
-                runAsync(shortControl = true, result = result) {
-                    controller.setMicMuted(muted)
-                }
+                controller.setMicMuted(muted) { reply(result, it) }
             }
             "setSpeakerMuted" -> {
                 val muted = call.argument<Boolean>("muted") == true
-                runAsync(shortControl = true, result = result) {
-                    controller.setSpeakerMuted(muted)
-                }
+                controller.setSpeakerMuted(muted) { reply(result, it) }
             }
             "setPointerEnabled" -> runAsync(shortControl = true, result = result) {
                 controller.setPointerEnabled(call.argument<Boolean>("enabled") == true)
@@ -210,9 +213,7 @@ class SkydivePlugin :
                     controller.resolveConfirm(commandId, approved)
                 }
             }
-            "sendAudioClear" -> runAsync(shortControl = true, result = result) {
-                controller.sendAudioClear()
-            }
+            "sendAudioClear" -> controller.sendAudioClear { reply(result, it) }
             "openOverlaySettings" -> runAsync(shortControl = true, result = result) {
                 controller.openOverlaySettings()
             }
@@ -229,6 +230,13 @@ class SkydivePlugin :
         }
     }
 
+    private fun parseGateway(call: MethodCall): SkydiveGateway? {
+        val url = call.argument<String>("gatewayUrl")
+        val key = call.argument<String>("gatewayKey")
+        if (url == null && key == null) return null
+        return SkydiveGateway(url.orEmpty(), key.orEmpty())
+    }
+
     private fun parseStartParams(call: MethodCall, forceOnce: Boolean): SkydiveController.StartParams {
         val once = forceOnce || call.argument<Boolean>("once") == true
         val maxDur = when (val raw = call.argument<Any>("maxDurationSec")) {
@@ -240,6 +248,7 @@ class SkydivePlugin :
         return SkydiveController.StartParams(
             accessToken = call.argument<String>("accessToken").orEmpty(),
             accountId = call.argument<String>("accountId").orEmpty(),
+            gateway = parseGateway(call),
             prompt = call.argument<String>("prompt").orEmpty(),
             captureMode = call.argument<String>("captureMode") ?: SkydiveController.MODE_BACKGROUND_VIRTUAL,
             speed = call.argument<String>("speed") ?: "default",
@@ -249,6 +258,7 @@ class SkydivePlugin :
             maxDurationSec = maxDur.coerceIn(0, 3_600),
             initialPackage = call.argument<String>("initialPackage"),
             allowSettings = call.argument<Boolean>("allowSettings") == true,
+            liveGrants = call.argument<List<*>>("liveGrants").orEmpty().filterIsInstance<String>().toSet(),
             uiContext = call.argument<Boolean>("uiContext") != false,
             voiceEnabled = call.argument<Boolean>("voiceEnabled") == true,
             voicePlayback = call.argument<Boolean>("voicePlayback") != false,

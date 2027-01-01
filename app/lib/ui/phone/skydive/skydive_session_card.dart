@@ -12,6 +12,8 @@ class _SessionCard extends ConsumerWidget {
     required this.onSignIn,
     required this.onPasteCallback,
     required this.onPickMode,
+    required this.firstApp,
+    required this.onPickFirstApp,
     required this.onVoice,
     required this.onStart,
     required this.onStop,
@@ -25,6 +27,8 @@ class _SessionCard extends ConsumerWidget {
   final VoidCallback onSignIn;
   final VoidCallback onPasteCallback;
   final VoidCallback onPickMode;
+  final String? firstApp;
+  final VoidCallback onPickFirstApp;
   final ValueChanged<bool> onVoice;
   final VoidCallback onStart;
   final VoidCallback onStop;
@@ -35,7 +39,7 @@ class _SessionCard extends ConsumerWidget {
       skydiveStateProvider.select(
         (s) => (
           active: s.sessionActive,
-          signedIn: s.credentials != null,
+          signedIn: s.hasService,
           authBusy: s.authBusy,
           voice: s.voiceEnabled,
           mode: s.captureMode,
@@ -46,9 +50,9 @@ class _SessionCard extends ConsumerWidget {
         ),
       ),
     );
-    final background = ref.watch(phoneProvider.select((s) => s.status.background));
+    final phone = ref.watch(phoneProvider.select((s) => s.status));
     final l10n = context.l10n;
-    final ready = _modeReady(s.mode, s.native, background);
+    final ready = _modeReady(s.mode, s.native, phone);
     final idle = !s.active;
 
     final setup = Row(
@@ -79,6 +83,7 @@ class _SessionCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ExpandReveal(open: s.active, child: const _SessionHeader()),
+                  if (s.active && s.mode == SkydiveCaptureMode.backgroundVirtual) const _BackgroundPreview(),
                   const _SessionMessages(),
                   const _Attention(),
                   _Reveal(
@@ -93,13 +98,27 @@ class _SessionCard extends ConsumerWidget {
                     open: idle,
                     child: _Composer(controller: task, focus: taskFocus, voice: s.voice),
                   ),
+                  if (idle && s.mode == SkydiveCaptureMode.backgroundVirtual)
+                    ListPageRow(
+                      key: const ValueKey('skydive-first-app'),
+                      title: l10n.skydiveInitialApp,
+                      subtitle: firstApp ?? l10n.skydivePickApp,
+                      onTap: onPickFirstApp,
+                    ),
                   _Reveal(
                     value: idle && !ready ? s.mode : null,
                     builder: (context, mode) => mode == SkydiveCaptureMode.mainA11y
                         ? _FixLine(
-                            text: l10n.skydiveNeedsAccess,
-                            action: l10n.skydiveEnable,
-                            onTap: () => unawaited(ref.read(phoneProvider.notifier).openAccessibilitySettings()),
+                            text: _accessHint(l10n, phone),
+                            action: !phone.ready
+                                ? l10n.commonRetry
+                                : phone.a11y.enabled
+                                ? l10n.skydiveOpenSettings
+                                : l10n.skydiveEnable,
+                            onTap: () {
+                              final ctrl = ref.read(phoneProvider.notifier);
+                              unawaited(phone.ready ? ctrl.openAccessibilitySettings() : ctrl.refreshStatus());
+                            },
                           )
                         : _FixLine(
                             text: l10n.skydiveNeedsChannel,
@@ -601,21 +620,25 @@ class _Footnote extends ConsumerWidget {
       skydiveStateProvider.select(
         (s) => (
           active: s.sessionActive,
-          signedIn: s.credentials != null,
+          signedIn: s.hasService,
           voice: s.voiceEnabled,
           live: s.activeVoiceEnabled && !s.micMuted,
           listening: s.callbackListening,
+          service: s.gateway?.endpoint.authority ?? 'ChatGPT',
+          unreadable: s.gatewayUnreadable,
           notice: s.pendingSession == null ? null : s.authNotice,
         ),
       ),
     );
     final l10n = context.l10n;
     final signsIn = !s.signedIn && !s.active;
-    final text = s.active
-        ? (s.live ? l10n.skydiveVoiceSharing : l10n.skydiveSharing)
+    final text = s.unreadable
+        ? l10n.skydiveGatewayError
+        : s.active
+        ? (s.live ? l10n.skydiveVoiceSharing(s.service) : l10n.skydiveSharing(s.service))
         : signsIn
         ? (s.listening ? l10n.skydiveLoginWaiting : s.notice ?? l10n.skydiveLoginHint)
-        : (s.voice ? l10n.skydiveVoiceSubtitle : l10n.skydiveSubtitle);
+        : (s.voice ? l10n.skydiveVoiceSubtitle(s.service) : l10n.skydiveSubtitle(s.service));
     final style = Theme.of(context).textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary);
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 8, 28, 0),

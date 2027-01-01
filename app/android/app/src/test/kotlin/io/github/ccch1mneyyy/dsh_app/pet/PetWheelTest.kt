@@ -11,6 +11,33 @@ class PetWheelTest {
     private fun fit(count: Int = 7, side: Side = Side.LEFT, y: Float = 460f, a: SafeArea = area, density: Float = 1f, fontScale: Float = 1f) =
         PetWheelGeometry.fit(count, side, if (side == Side.LEFT) 30f else a.screenW - 30f, y, a, density, fontScale)
 
+    @Test fun petOffersScreenshotOnlyWhenSupported() {
+        val busy = PetPush.fromMap(mapOf("packId" to "deepy-whale"), 100).copy(canStop = true)
+        val items = PetMenuItem.of(busy, screenshots = true)
+        val legacy = PetMenuItem.of(busy, screenshots = false)
+        assertEquals(items - PetMenuItem.SCREENSHOT, legacy)
+        assertEquals(listOf(PetMenuItem.ASK, PetMenuItem.NEW_CHAT, PetMenuItem.SCREENSHOT,
+            PetMenuItem.STOP, PetMenuItem.SNOOZE, PetMenuItem.SETTINGS), items)
+        assertFalse(fit(items.size).list)
+    }
+
+    @Test fun extraAppShortcutsSwitchToAListWithoutShrinkingTouchTargets() {
+        val busy = PetPush.fromMap(mapOf("packId" to "deepy-whale"), 100).copy(
+            canStop = true, hosts = listOf(PetHost("a", "A", true), PetHost("b", "B", false)),
+        )
+        val normal = PetMenuItem.of(busy, screenshots = true)
+        assertTrue(PetMenuItem.SWITCH_HOST in normal)
+        assertFalse(fit(normal.size).list)
+        for (count in (normal.size + 1)..(normal.size + 2)) {
+            for (side in Side.entries) {
+                val menu = fit(count, side)
+                assertTrue(menu.list)
+                assertTrue(menu.bounds.height >= count * 52)
+                assertNull(menu.tap(menu.centerX, menu.centerY, 9f) { 100f })
+            }
+        }
+    }
+
     @Test fun everyActionIsReachableAndSidesAreExactMirrors() {
         for (count in 5..7) {
             val left = fit(count)

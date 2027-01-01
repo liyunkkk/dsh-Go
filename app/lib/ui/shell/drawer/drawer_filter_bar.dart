@@ -1,5 +1,5 @@
 // The drawer's status filters (全部 / 运行中 / 待确认 /
-// 未读) as quiet capsules, and the list's options key.
+// 未读 / 已完成 / 未命名对话) as quiet capsules, and the list's options key.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,7 +22,7 @@ class DrawerFilterBar extends ConsumerWidget {
   /// Gap between capsules on mobile.
   static const gap = 8.0;
 
-  /// Compact gap on desktop so all four filters fit cleanly inside a 256px sidebar.
+  /// Compact gap on desktop so the filters fit cleanly inside a 256px sidebar.
   static const desktopGap = 4.0;
 
   @override
@@ -37,25 +37,40 @@ class DrawerFilterBar extends ConsumerWidget {
     final pending = scope.readOnly
         ? 0
         : ref.watch(pendingInteractionsProvider).keys.where((id) => listed.contains(id)).length;
-    final unread = scope.readOnly ? 0 : ref.watch(unreadSessionIdsProvider).where((id) => listed.contains(id)).length;
+    final unread = scope.readOnly
+        ? 0
+        : drawerRowsForFilter(
+            scope.sessions,
+            DrawerFilter.unread,
+            versions: ref.watch(drawerReplyVersionsProvider),
+            unread: ref.watch(unreadSessionIdsProvider),
+          ).length;
+    final snapshot = scope.snapshotAt;
     String label(DrawerFilter f) => switch (f) {
+      _ when f == filter && scope.readOnly && snapshot != null =>
+        '${readListHeading(f.label, scope.status)} · ${TimeOfDay.fromDateTime(snapshot.toLocal()).format(context)}',
       _ when f == filter && scope.readOnly => readListHeading(f.label, scope.status),
       DrawerFilter.pending when pending > 0 => '${f.label} $pending',
       DrawerFilter.unread when unread > 0 => '${f.label} $unread',
       _ => f.label,
     };
     final theme = Theme.of(context);
+    final showUntitled = filter == DrawerFilter.untitled || scope.sessions.any(isUntitledChat);
+    final filters = DrawerFilter.values.where((f) => f != DrawerFilter.untitled || showUntitled);
     // On the drawer's glass the chips' opaque canvas would hide their faint
     // fill (the capsule clears it only in dark mode).
     return Theme(
-      data: theme.copyWith(canvasColor: Colors.transparent),
+      data: theme.copyWith(
+        canvasColor: Colors.transparent,
+        chipTheme: theme.chipTheme.copyWith(labelPadding: const EdgeInsets.symmetric(horizontal: 1)),
+      ),
       child: HorizontalEdgeFade(
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.fromLTRB(10, 2, 10, 4),
           child: Row(
             children: [
-              for (final (i, f) in DrawerFilter.values.indexed) ...[
+              for (final (i, f) in filters.indexed) ...[
                 if (i > 0) const SizedBox(width: gap),
                 Semantics(
                   label: l10n.shellFilterLabel(label(f)),

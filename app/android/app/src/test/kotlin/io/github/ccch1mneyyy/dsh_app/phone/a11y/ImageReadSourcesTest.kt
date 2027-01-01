@@ -14,7 +14,7 @@ class ImageReadSourcesTest {
     private val overlay = AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY
     private val box = Box(0, 0, 100, 200)
     private fun cap(metadata: List<CapturedImageWindow>, windows: List<UiWindow> = emptyList()) = Capture(
-        windows, emptyList(), false, box, "example.a", false, false, false,
+        windows, emptyList(), false, box, "example.a", false, false, null,
         takenAt = 0L, imageWindows = metadata,
     )
     private fun shot(windowId: Int? = null, hidden: Set<Int> = emptySet(), bytes: ByteArray? = byteArrayOf(1)) =

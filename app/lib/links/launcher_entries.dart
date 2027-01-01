@@ -19,7 +19,10 @@ import 'native_inbox.dart';
 
 /// Where a launcher shortcut or the tile asked to go.
 sealed class LauncherEntry {
-  const LauncherEntry();
+  const LauncherEntry({this.phoneReturn = false});
+
+  /// Automatic return after a phone task, never a notification tap or shortcut.
+  final bool phoneReturn;
 
   /// One `entry` call's arguments; null for anything malformed.
   static LauncherEntry? parse(Object? raw) {
@@ -39,6 +42,7 @@ sealed class LauncherEntry {
         HostRef.decode(host is String ? host : null),
         sessionId,
         draftId: draftId as String?,
+        phoneReturn: raw['phoneReturn'] == true,
       ),
       _ => null,
     };
@@ -66,7 +70,7 @@ class ScreenshotEntry extends LauncherEntry {
 
 /// One of the recent conversations.
 class OpenChatEntry extends LauncherEntry {
-  const OpenChatEntry(this.host, this.sessionId, {this.draftId});
+  const OpenChatEntry(this.host, this.sessionId, {this.draftId, super.phoneReturn});
 
   final HostRef host;
   final String sessionId;

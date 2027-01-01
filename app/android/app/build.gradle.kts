@@ -119,6 +119,11 @@ android {
     }
 
     defaultConfig {
+        // The device suite uses the platform test libraries declared above.
+        testInstrumentationRunner = "android.test.InstrumentationTestRunner"
+        // Work-only always includes the local engine and the full native plugin set.
+        buildConfigField("boolean", "DSH_REMOTE_ONLY", "false")
+        buildConfigField("boolean", "DSH_REMOTE_CHAT", "false")
         applicationId = "io.github.ccch1mneyyy.dsh_app"
         if (variantSuffix.isNotEmpty()) applicationIdSuffix = variantSuffix
         manifestPlaceholders["appLabel"] = when {

@@ -2,9 +2,11 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show HttpDate, HttpException;
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:clock/clock.dart';
 import 'package:dsh_client/dsh_client.dart' show DshHttpAbort;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -14,6 +16,8 @@ import 'deepseek_speech.dart';
 /// The order the voice page lists them in. [deepseek] is DeepSeek's own speech
 /// API, paid by the signed-in account or the API key (deepseek_speech.dart).
 enum SpeechVoiceSource { deepseek, system, preset, openai, custom }
+
+enum SpeechAudioFormat { wav, mp3 }
 
 /// Default speaking style for providers that accept instructions.
 const speechVoiceStyleDefault = '用自然、温柔、带一点俏皮的少女语气说，像在陪朋友聊天。';
@@ -106,6 +110,7 @@ final speechVoicePresets = <SpeechVoicePreset>[
     ],
     build: (base, key, voice, style) => base.copyWith(
       source: SpeechVoiceSource.openai,
+      openaiFormat: SpeechAudioFormat.wav,
       openaiBase: 'https://api.openai.com/v1',
       openaiKey: key,
       openaiModel: 'gpt-4o-mini-tts',
@@ -129,6 +134,7 @@ final speechVoicePresets = <SpeechVoicePreset>[
     ],
     build: (base, key, voice, style) => base.copyWith(
       source: SpeechVoiceSource.openai,
+      openaiFormat: SpeechAudioFormat.wav,
       openaiBase: 'https://api.siliconflow.cn/v1',
       openaiKey: key,
       openaiModel: 'FunAudioLLM/CosyVoice2-0.5B',
@@ -168,6 +174,7 @@ SpeechVoicePreset speechVoicePreset(String id) =>
 @immutable
 class SpeechVoiceSettings {
   const SpeechVoiceSettings({
+    this.systemFallback = true,
     this.source = SpeechVoiceSource.system,
     this.deepseekVoice = 'stella',
     this.preset = 'mimo',
@@ -178,6 +185,7 @@ class SpeechVoiceSettings {
     this.openaiKey = '',
     this.openaiModel = 'gpt-4o-mini-tts',
     this.openaiVoice = 'alloy',
+    this.openaiFormat = SpeechAudioFormat.wav,
     this.openaiInstructions = '',
     this.customUrl = '',
     this.customPost = true,
@@ -186,6 +194,7 @@ class SpeechVoiceSettings {
     this.customField = '',
   });
 
+  final bool systemFallback;
   final SpeechVoiceSource source;
 
   /// [deepSeekVoices]: stella (海星) or tide (暗潮).
@@ -202,6 +211,7 @@ class SpeechVoiceSettings {
   final String openaiKey;
   final String openaiModel;
   final String openaiVoice;
+  final SpeechAudioFormat openaiFormat;
 
   /// How to speak, for models that take it (gpt-4o-mini-tts). Not stored: presets set it.
   final String openaiInstructions;
@@ -240,6 +250,7 @@ class SpeechVoiceSettings {
   };
 
   SpeechVoiceSettings copyWith({
+    bool? systemFallback,
     SpeechVoiceSource? source,
     String? deepseekVoice,
     String? preset,
@@ -250,6 +261,7 @@ class SpeechVoiceSettings {
     String? openaiKey,
     String? openaiModel,
     String? openaiVoice,
+    SpeechAudioFormat? openaiFormat,
     String? openaiInstructions,
     String? customUrl,
     bool? customPost,
@@ -257,6 +269,7 @@ class SpeechVoiceSettings {
     String? customBody,
     String? customField,
   }) => SpeechVoiceSettings(
+    systemFallback: systemFallback ?? this.systemFallback,
     source: source ?? this.source,
     deepseekVoice: deepseekVoice ?? this.deepseekVoice,
     preset: preset ?? this.preset,
@@ -267,6 +280,7 @@ class SpeechVoiceSettings {
     openaiKey: openaiKey ?? this.openaiKey,
     openaiModel: openaiModel ?? this.openaiModel,
     openaiVoice: openaiVoice ?? this.openaiVoice,
+    openaiFormat: openaiFormat ?? this.openaiFormat,
     openaiInstructions: openaiInstructions ?? this.openaiInstructions,
     customUrl: customUrl ?? this.customUrl,
     customPost: customPost ?? this.customPost,
@@ -277,6 +291,7 @@ class SpeechVoiceSettings {
 
   /// The part kept in plain preferences: no keys, no headers.
   Map<String, Object?> plain() => {
+    if (!systemFallback) 'systemFallback': false,
     'source': source.name,
     'deepseekVoice': deepseekVoice,
     'preset': preset,
@@ -285,6 +300,7 @@ class SpeechVoiceSettings {
     'openaiBase': openaiBase,
     'openaiModel': openaiModel,
     'openaiVoice': openaiVoice,
+    'openaiFormat': openaiFormat.name,
     'customUrl': customUrl,
     'customPost': customPost,
     'customBody': customBody,
@@ -302,6 +318,7 @@ class SpeechVoiceSettings {
     final voices = map['presetVoices'];
     final d = defaults;
     return SpeechVoiceSettings(
+      systemFallback: map['systemFallback'] != false,
       source: SpeechVoiceSource.values.asNameMap()[map['source']] ?? d.source,
       deepseekVoice: deepSeekVoices.contains(map['deepseekVoice']) ? map['deepseekVoice'] as String : d.deepseekVoice,
       preset: text('preset', d.preset),
@@ -314,6 +331,7 @@ class SpeechVoiceSettings {
       openaiBase: text('openaiBase', d.openaiBase),
       openaiModel: text('openaiModel', d.openaiModel),
       openaiVoice: text('openaiVoice', d.openaiVoice),
+      openaiFormat: SpeechAudioFormat.values.asNameMap()[map['openaiFormat']] ?? d.openaiFormat,
       customUrl: text('customUrl', d.customUrl),
       customPost: map['customPost'] is bool ? map['customPost'] as bool : d.customPost,
       customBody: text('customBody', d.customBody),
@@ -324,11 +342,35 @@ class SpeechVoiceSettings {
 
 // ── Fetching ───────────────────────────────────────────────────────────────
 
+const speechVoiceTimeout = Duration(seconds: 20);
+
+Duration? _retryAfter(String? header) {
+  if (header == null) return null;
+  final value = header.trim();
+  final seconds = int.tryParse(value, radix: 10);
+  if (seconds != null) return seconds > 0 ? Duration(seconds: seconds) : null;
+  try {
+    return HttpDate.parse(value).difference(clock.now());
+  } on HttpException {
+    return null;
+  }
+}
+
 class SpeechVoiceError implements Exception {
-  const SpeechVoiceError(this.reason);
+  const SpeechVoiceError(this.reason, {this.retryAfter});
+
+  factory SpeechVoiceError.http(http.Response response, {bool audioLink = false}) {
+    // A server error can echo the submitted text or credentials.
+    final status = response.statusCode;
+    return SpeechVoiceError(
+      'HTTP $status${audioLink ? ' for the audio link' : ''}',
+      retryAfter: status == 429 ? _retryAfter(response.headers['retry-after']) : null,
+    );
+  }
 
   /// Short and technical: `HTTP 401 …`, `timeout`, `not audio`, `no field data.audio`.
   final String reason;
+  final Duration? retryAfter;
 
   @override
   String toString() => 'SpeechVoiceError($reason)';
@@ -361,7 +403,7 @@ Future<SpeechVoiceAudio> fetchSpeechVoice(
   SpeechVoiceSettings settings,
   String text,
   http.Client client, {
-  Duration timeout = const Duration(seconds: 20),
+  Duration timeout = speechVoiceTimeout,
   DeepSeekSpeechResolver? deepseek,
 }) async {
   if (settings.source == SpeechVoiceSource.deepseek) return fetchDeepSeekSpeechClip(settings, text, deepseek, timeout: timeout);
@@ -379,7 +421,7 @@ Future<SpeechVoiceAudio> fetchSpeechVoice(
           'model': settings.openaiModel.trim(),
           'input': text,
           'voice': settings.openaiVoice.trim(),
-          'response_format': 'wav',
+          'response_format': settings.openaiFormat.name,
           if (settings.openaiInstructions.trim().isNotEmpty) 'instructions': settings.openaiInstructions.trim(),
         }),
       ),
@@ -392,13 +434,10 @@ Future<SpeechVoiceAudio> fetchSpeechVoice(
     throw const SpeechVoiceError('timeout');
   } on SpeechVoiceError {
     rethrow;
-  } on Object catch (error) {
-    throw SpeechVoiceError(error.toString().split('\n').first);
+  } on Object {
+    throw const SpeechVoiceError('request failed');
   }
-  if (response.statusCode != 200) {
-    final note = utf8.decode(response.bodyBytes.take(160).toList(), allowMalformed: true).replaceAll('\n', ' ').trim();
-    throw SpeechVoiceError('HTTP ${response.statusCode}${note.isEmpty ? '' : ' $note'}');
-  }
+  if (response.statusCode != 200) throw SpeechVoiceError.http(response);
   var bytes = response.bodyBytes;
   final field = settings.source == SpeechVoiceSource.custom ? settings.customField.trim() : '';
   if (field.isNotEmpty) bytes = await _fromJson(bytes, field, client, timeout);
@@ -505,10 +544,14 @@ Future<Uint8List> _fromJson(Uint8List body, String path, http.Client client, Dur
   if (node.startsWith('http://') || node.startsWith('https://')) {
     try {
       final audio = await client.get(Uri.parse(node)).timeout(timeout);
-      if (audio.statusCode != 200) throw SpeechVoiceError('HTTP ${audio.statusCode} for the audio link');
+      if (audio.statusCode != 200) throw SpeechVoiceError.http(audio, audioLink: true);
       return audio.bodyBytes;
     } on TimeoutException {
       throw const SpeechVoiceError('timeout');
+    } on SpeechVoiceError {
+      rethrow;
+    } on Object {
+      throw const SpeechVoiceError('audio link failed');
     }
   }
   final data = node.contains(',') && node.startsWith('data:') ? node.substring(node.indexOf(',') + 1) : node;

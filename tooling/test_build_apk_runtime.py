@@ -322,19 +322,25 @@ apk.write_bytes(b'fake APK: shell flow only')
     def test_droidspaces_only_schema3_release_skips_tawcroot_and_allows_empty_archives(self):
         abi = ABIS["arm64"]
         assets = self.root / "runtime/out" / abi / "assets/runtime"
-        assets.mkdir(parents=True, exist_ok=True)
-        manifest = {
+        # Run the real generator inside the fixture, so its output cleanup stays isolated.
+        for name in ("build-droidspaces-manifest.py", "build-runtime.sh"):
+            shutil.copy2(ROOT / "runtime" / name, self.root / "runtime" / name)
+        env = self.env.copy()
+        for key in ("DSH_VERSION", "NODE_VERSION", "RUNTIME_REVISION"):
+            env.pop(key, None)
+        subprocess.run([sys.executable, "-B", str(self.root / "runtime/build-droidspaces-manifest.py"), abi],
+                       env=env, capture_output=True, text=True, check=True, timeout=10)
+        self.assertEqual(json.loads((assets / "manifest.json").read_text()), {
             "schema": 3,
             "runtimeFlavor": "work-only",
             "runtimeMode": "droidspaces",
             "abi": abi,
-            "runtimeVersion": "r16-work-dsh0.3.0-rc.1-node24.22.3-droidspaces",
-            "dshVersion": "0.3.0-rc.1",
+            "runtimeVersion": "r17-work-dsh0.3.0-rc.2-node24.22.3-droidspaces",
+            "dshVersion": "0.3.0-rc.2",
             "nodeVersion": "24.22.3",
             "jniLibs": {},
             "launch": {"argv": [], "env": {}},
-        }
-        (assets / "manifest.json").write_text(json.dumps(manifest))
+        })
         self.env["TAWCROOT_EXIT"] = "1"  # Must be skipped for schema 3
         result = self.run_script("--release", "-f", "arm64")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -344,6 +350,21 @@ apk.write_bytes(b'fake APK: shell flow only')
         # Stray archive must be rejected for schema 3
         (assets / "rootfs-arm64-v8a.tar.xz").write_bytes(b"stray")
         self.assert_blocked(self.run_script("--release", "-f", "arm64"), "must not bundle archives")
+
+    def test_signed_release_requires_v1_verification_when_the_sdk_is_present(self):
+        self.make_bundle("arm64", 2)
+        (self.root / "app/android").mkdir()
+        (self.root / "app/android/key.properties").write_text("test fixture\n")
+        tool = self.root / "bin/apksigner"
+        tool.write_text('#!/bin/sh\n[ "$1 $2 $3" = "verify --min-sdk-version 21" ] && [ -f "$4" ] || exit 2\nexit "$VERIFY_EXIT"\n')
+        tool.chmod(0o755)
+        self.env["VERIFY_EXIT"] = "0"
+        result = self.run_script("--release")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.env["VERIFY_EXIT"] = "1"
+        result = self.run_script("--release")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("release APK signature verification failed", result.stderr)
 
 
 if __name__ == "__main__":

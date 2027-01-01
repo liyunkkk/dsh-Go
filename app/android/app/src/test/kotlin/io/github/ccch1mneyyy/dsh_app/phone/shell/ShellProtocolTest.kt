@@ -37,6 +37,34 @@ class ShellProtocolTest {
         assertEquals("invalidTimeout", ShellProtocol.timeoutError(Long.MAX_VALUE))
     }
 
+    @Test fun aRejectedProtocolIsNotReportedAsAChangedProcessIdentity() {
+        val reply = mapOf("ok" to true, "revision" to ShellProtocol.REVISION, "uid" to 2000, "instance" to "test")
+        val rejected = ShellProtocol.failure("protocolMismatch")
+        for (backend in listOf("shizuku", "adb", "root")) {
+            assertEquals("protocolMismatch", ShellProtocol.probeError(backend, rejected))
+            assertEquals("protocolMismatch", ShellProtocol.probeError(backend, reply + ("revision" to "old")))
+            assertEquals("identityChanged", ShellProtocol.probeError(backend, reply + ("instance" to "")))
+            assertEquals("identityChanged", ShellProtocol.probeError(backend, reply + ("uid" to 10000)))
+            assertEquals("identityChanged", ShellProtocol.probeError(backend, ShellProtocol.failure("identityChanged")))
+        }
+        assertNull(ShellProtocol.probeError("shizuku", reply))
+        assertNull(ShellProtocol.probeError("shizuku", reply + ("uid" to 0)))
+        assertNull(ShellProtocol.probeError("adb", reply))
+        assertEquals("identityChanged", ShellProtocol.probeError("root", reply))
+    }
+
+    @Test fun actualUidMustMatchExplicitBackend() {
+        assertTrue(ShellProtocol.validUid("adb", 2000))
+        assertFalse(ShellProtocol.validUid("adb", 0))
+        assertTrue(ShellProtocol.validUid("shizuku", 2000))
+        assertTrue(ShellProtocol.validUid("shizuku", 0))
+        assertFalse(ShellProtocol.validUid("shizuku", 10_000))
+        assertTrue(ShellProtocol.validUid("root", 0))
+        assertFalse(ShellProtocol.validUid("root", 2000))
+        assertFalse(ShellProtocol.validUid("root", 10_000))
+        assertFalse(ShellProtocol.validUid("unknown", 0))
+    }
+
     @Test fun failureHasConsistentSafeResultShape() {
         val failure = ShellProtocol.failure("cancelled")
         assertEquals(false, failure["started"])

@@ -19,7 +19,7 @@ import java.util.Locale
 /** System TTS and external audio playback for spoken replies and voice calls.
  * Events carry the utterance id, plus character offsets for range events.
  */
-class SpeechOutputPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
+class SpeechOutputPlugin(private val readAloudUsage: (Boolean) -> Int) : FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var methods: MethodChannel
     private lateinit var context: Context
     private val main = Handler(Looper.getMainLooper())
@@ -87,7 +87,6 @@ class SpeechOutputPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 status = code
                 val started = tts
                 started?.setOnUtteranceProgressListener(progress)
-                started?.setAudioAttributes(SPEECH)
                 val answers = waiting.toList()
                 waiting.clear()
                 for ((lang, answer) in answers) answer.success(started != null && use(started, lang))
@@ -113,8 +112,9 @@ class SpeechOutputPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         engine.setPitch((call.argument<Double>("pitch") ?: 1.0).toFloat())
         val queue = if (call.argument<Boolean>("flush") == true) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
         if (queue == TextToSpeech.QUEUE_FLUSH) speaking.clear()
-        // Duck other audio before the first word.
-        requestFocus()
+        val attributes = attributesFor(call)
+        engine.setAudioAttributes(attributes)
+        requestFocus(attributes)
         if (engine.speak(text, queue, Bundle(), id) != TextToSpeech.SUCCESS) {
             if (speaking.isEmpty()) abandonFocus()
             return false
@@ -136,12 +136,16 @@ class SpeechOutputPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private val release = Runnable { if (speaking.isEmpty()) abandonFocus() }
 
-    private fun requestFocus() {
-        if (focus != null) return
+    private fun attributesFor(call: MethodCall) =
+        ClipPlayer.speechAttributes(readAloudUsage(call.argument<Boolean>("call") == true))
+
+    private fun requestFocus(attributes: AudioAttributes) {
+        if (focus?.audioAttributes == attributes) return
+        abandonFocus()
         val am = audio ?: return
         lateinit var request: AudioFocusRequest
         request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-            .setAudioAttributes(SPEECH)
+            .setAudioAttributes(attributes)
             .setOnAudioFocusChangeListener { change ->
                 if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
                     // A late event for an already-abandoned request leaves a newer line alone.
@@ -192,7 +196,7 @@ class SpeechOutputPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         // The one before ends here; nothing more comes from it.
         playing?.let { send("stopped", it) }
         playing = id
-        return clips.play(file).also { if (!it) playing = null }
+        return clips.play(file, attributesFor(call)).also { if (!it) playing = null }
     }
 
     private fun send(type: String, id: String?, start: Int? = null, end: Int? = null) {
@@ -220,11 +224,5 @@ class SpeechOutputPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     companion object {
         private const val CHANNEL = "dsh/speech_output"
-
-        /** The same as an external voice's sentences (ClipPlayer): speech on the media volume. */
-        private val SPEECH: AudioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-            .build()
     }
 }

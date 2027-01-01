@@ -326,5 +326,7 @@
   "porchHostCap": "每天最多亲自接待",
   "porchHostCapNote": "超出的客人照样能来，这趟由对方的伙伴在她自己那边走完，不用你的额度。",
   "porchShareMemories": "串门时可以聊起你们的事",
-  "porchShareMemoriesHint": "挑一件最近的小事聊，隐去私人信息"
+  "porchShareMemoriesHint": "挑一件最近的小事聊，隐去私人信息",
+  "porchMailPaused": "信箱暂时停用，结契和串门暂停，名片仍可使用。",
+  "porchFailModelRequest": "模型请求失败，请重试或换个模型"
 }

@@ -64,7 +64,6 @@ abstract final class UiSchema {
   /// token figures in it and in the activity strip; reasoningDetails: the
   /// thinking row (thinking_pill.dart); activityStrip, whaleTail; todoPill
   /// and goalBar: the dock bars (chat/dock/); pluginCapsule: the app-owned
-  /// Plugins entry, not the plugins' individual composer actions.
   static const hideItems = [
     'turnFooter',
     'tokenCount',

@@ -288,7 +288,7 @@ void main() {
 
       status = 401;
       await tester.tap(find.text('试听'));
-      final error = l10n.speechOutputPreviewFailed('HTTP 401 {"error":"invalid key"}');
+      final error = l10n.speechOutputPreviewFailed('HTTP 401');
       for (var i = 0; i < 20 && find.text(error).evaluate().isEmpty; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
         await tester.pump();

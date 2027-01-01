@@ -263,7 +263,7 @@ void main() {
         }
       }
 
-      expect(await why(http.Response('{"error":"bad key"}', 401)), startsWith('HTTP 401'));
+      expect(await why(http.Response('{"error":"bad key"}', 401)), 'HTTP 401');
       expect(await why(http.Response('{"error":"quota"}', 200)), 'not audio');
       expect(await why(http.Response('{"data":{}}', 200), field: 'data.audio'), 'no field data.audio');
       expect(await why(http.Response('<html>', 200), field: 'data'), 'reply is not JSON');
@@ -471,6 +471,66 @@ void main() {
       }
       expect(done(), isTrue);
     }
+
+    for (final route in ['system', 'clip', 'fallback']) {
+      test('call route survives a pause before native $route playback', () async {
+        final voice = SpeechOutputChannel();
+        addTearDown(voice.dispose);
+        final speaker = SpeechSpeaker(
+          voice,
+          () => MockClient((_) async => route == 'clip' ? http.Response.bytes(_wav(), 200) : http.Response('', 503)),
+          () async => folder,
+        );
+        addTearDown(speaker.dispose);
+        await speaker.ready(
+          SpeechVoiceSettings(source: route == 'system' ? SpeechVoiceSource.system : SpeechVoiceSource.openai),
+        );
+        final resume = Completer<void>();
+        var waiting = false;
+        speaker.speak('call', '说一句。', call: true, beforePlay: () {
+          waiting = true;
+          return resume.future;
+        });
+        final admissions = calls.where((c) => c.method == 'play' || c.method == 'speak');
+        await until(() => waiting);
+        expect(admissions, isEmpty);
+        resume.complete();
+        await until(() => admissions.isNotEmpty);
+        expect(admissions.single.method, route == 'clip' ? 'play' : 'speak');
+        expect((admissions.single.arguments as Map)['call'], isTrue);
+        await native('done', 'call');
+      });
+    }
+
+    test('a long custom rate limit skips queued requests without replaying the first sentence', () async {
+      var requests = 0;
+      final voice = SpeechOutputChannel();
+      addTearDown(voice.dispose);
+      final speaker = SpeechSpeaker(
+        voice,
+        () => MockClient((_) async {
+          requests++;
+          return http.Response('do not repeat this body', 429, headers: {'retry-after': '120'});
+        }),
+        () async => folder,
+      );
+      addTearDown(speaker.dispose);
+      await speaker.ready(
+        const SpeechVoiceSettings(source: SpeechVoiceSource.custom, customUrl: 'https://tts.example/audio'),
+      );
+      speaker
+        ..speak('one', '第一句。')
+        ..speak('two', '第二句。');
+      final spoken = calls.where((c) => c.method == 'speak').map((c) => c.arguments as Map);
+      await until(() => spoken.isNotEmpty);
+      await native('done', 'one');
+      await until(() => spoken.length == 2);
+      expect(spoken.map((args) => args['id']), ['one', 'two']);
+      expect(spoken.every((args) => !args.containsKey('call')), isTrue);
+      expect(requests, 1);
+      expect(speaker.lastError, 'HTTP 429');
+      await native('done', 'two');
+    });
 
     test('a fetched right-channel voice carries its levels when native playback starts', () async {
       final bytes = _wav(quiet: 80, loud: 80, gains: [0, 1]);

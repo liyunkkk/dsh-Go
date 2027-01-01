@@ -14,7 +14,10 @@ import 'voice_source.dart';
 
 /// Null until the persisted preferences and secure credentials have been read.
 class SpeechVoiceSettingsController extends Notifier<SpeechVoiceSettings?> {
-  static const _secure = FlutterSecureStorage();
+  static const _secure = FlutterSecureStorage(
+    aOptions: AppSecureStorage.androidOptions,
+    mOptions: AppSecureStorage.macKeychain,
+  );
   static const _plainKey = 'speech_voice_v1';
   static const _openaiKeyKey = 'speech_voice_openai_key';
   static const _headersKey = 'speech_voice_custom_headers';
@@ -29,6 +32,7 @@ class SpeechVoiceSettingsController extends Notifier<SpeechVoiceSettings?> {
   }
 
   late Future<void> _loaded;
+  Future<void> _secureWrites = Future<void>.value();
 
   /// The settings once they have been read (the defaults when nothing could be).
   Future<SpeechVoiceSettings> ready() async {
@@ -66,10 +70,17 @@ class SpeechVoiceSettingsController extends Notifier<SpeechVoiceSettings?> {
   }
 
   Future<void> update(SpeechVoiceSettings next) async {
+    if (!ref.mounted) return;
     final before = state;
     state = next;
+    // Quick edits and the page's final microtask must reach the keychain in order.
+    final secrets = _secureWrites = _secureWrites.then((_) => _saveSecrets(before, next));
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_plainKey, jsonEncode(next.plain()));
+    await secrets;
+  }
+
+  Future<void> _saveSecrets(SpeechVoiceSettings? before, SpeechVoiceSettings next) async {
     try {
       if (before?.openaiKey != next.openaiKey) await _secure.write(key: _openaiKeyKey, value: next.openaiKey);
       if (before?.customHeaders != next.customHeaders) await _secure.write(key: _headersKey, value: next.customHeaders);
@@ -170,6 +181,9 @@ enum CallVisual { ring, mono, glass }
 
 class CallSettings {
   const CallSettings({
+    this.showInput = true,
+    this.offlineDictation = false,
+    this.showCall = true,
     this.bargeIn = true,
     this.spoken = true,
     this.speaker = true,
@@ -179,7 +193,16 @@ class CallSettings {
     this.visual = CallVisual.glass,
     this.pause = CallPause.normal,
     this.background = true,
+    this.idleMinutes = 0,
+    this.volumeGate = false,
   });
+
+  /// Hide entry points independently of the chosen recognizer and call preferences.
+  final bool showInput;
+  final bool showCall;
+
+  /// Android composer only. Calls keep the separately selected recognizer.
+  final bool offlineDictation;
 
   /// Speaking over her stops her (else what is said while she talks is ignored).
   final bool bargeIn;
@@ -206,7 +229,17 @@ class CallSettings {
   /// Keep the voice call running when the app goes to the background or screen locks.
   final bool background;
 
+  /// Zero leaves hang-up to the caller.
+  static const idleChoices = [0, 5, 10, 30, 60];
+  final int idleMinutes;
+
+  /// Android only. Select the existing volume gate at the start of a call.
+  final bool volumeGate;
+
   CallSettings copyWith({
+    bool? showInput,
+    bool? offlineDictation,
+    bool? showCall,
     bool? bargeIn,
     bool? spoken,
     bool? speaker,
@@ -216,7 +249,12 @@ class CallSettings {
     CallVisual? visual,
     CallPause? pause,
     bool? background,
+    int? idleMinutes,
+    bool? volumeGate,
   }) => CallSettings(
+    showInput: showInput ?? this.showInput,
+    offlineDictation: offlineDictation ?? this.offlineDictation,
+    showCall: showCall ?? this.showCall,
     bargeIn: bargeIn ?? this.bargeIn,
     spoken: spoken ?? this.spoken,
     speaker: speaker ?? this.speaker,
@@ -226,6 +264,8 @@ class CallSettings {
     visual: visual ?? this.visual,
     pause: pause ?? this.pause,
     background: background ?? this.background,
+    idleMinutes: idleMinutes ?? this.idleMinutes,
+    volumeGate: volumeGate ?? this.volumeGate,
   );
 }
 
@@ -246,6 +286,9 @@ class CallSettingsController extends Notifier<CallSettings> {
       final json = raw == null ? null : jsonDecode(raw);
       if (json is! Map || !ref.mounted) return;
       state = CallSettings(
+        showInput: json['showInput'] != false,
+        offlineDictation: json['offlineDictation'] == true,
+        showCall: json['showCall'] != false,
         bargeIn: json['bargeIn'] != false,
         spoken: json['spoken'] != false,
         speaker: json['speaker'] != false,
@@ -255,6 +298,11 @@ class CallSettingsController extends Notifier<CallSettings> {
         visual: CallVisual.values.asNameMap()[json['visual']] ?? CallVisual.glass,
         pause: CallPause.values.asNameMap()[json['pause']] ?? CallPause.normal,
         background: json['background'] != false,
+        volumeGate: json['volumeGate'] == true,
+        idleMinutes: switch (json['idleMinutes']) {
+          final int value when CallSettings.idleChoices.contains(value) => value,
+          _ => 0,
+        },
       );
     } on Object {
       // Defaults for this run.
@@ -287,6 +335,9 @@ class CallSettingsController extends Notifier<CallSettings> {
     await prefs.setString(
       _key,
       jsonEncode({
+        'showInput': next.showInput,
+        'offlineDictation': next.offlineDictation,
+        'showCall': next.showCall,
         'bargeIn': next.bargeIn,
         'spoken': next.spoken,
         'speaker': next.speaker,
@@ -296,6 +347,8 @@ class CallSettingsController extends Notifier<CallSettings> {
         'visual': next.visual.name,
         'pause': next.pause.name,
         'background': next.background,
+        'idleMinutes': next.idleMinutes,
+        'volumeGate': next.volumeGate,
       }),
     );
   }

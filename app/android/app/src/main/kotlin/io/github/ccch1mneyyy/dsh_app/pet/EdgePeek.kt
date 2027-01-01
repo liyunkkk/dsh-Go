@@ -101,27 +101,23 @@ internal class EdgePeek(
 /**
  * Decides when the floating pixel pet tucks half past the docked edge after sitting idle.
  */
-internal class CompanionTuck(private val idleMs: Long) {
+internal class PetTuck(private val idleMs: Long) {
     /** Half past the edge now, or sliding there. */
     var tucked = false
     private var byHand = false
     private var heldAt = 0L
-    private var putAwayBubble: String? = null
 
-    fun wanted(bubble: Boolean, held: Boolean, blocked: Boolean, calm: Boolean, lastCallAt: Long, now: Long): Boolean {
+    fun wanted(bubble: Boolean, held: Boolean, blocked: Boolean, calm: Boolean, lastCallAt: Long, now: Long, autoTuck: Boolean): Boolean {
         if (held || bubble) heldAt = now
-        val idle = calm && now - maxOf(lastCallAt, heldAt) >= idleMs
+        val idle = autoTuck && calm && now - maxOf(lastCallAt, heldAt) >= idleMs
         val want = !bubble && !blocked && (byHand || idle)
         if (!want) byHand = false
         return want
     }
 
-    fun putAway(bubbleId: String?) {
+    fun putAway() {
         byHand = true
-        putAwayBubble = bubbleId
     }
-
-    fun keeps(bubbleId: String) = tucked && bubbleId == putAwayBubble
 
     fun letGo() {
         byHand = false
@@ -131,6 +127,5 @@ internal class CompanionTuck(private val idleMs: Long) {
         tucked = false
         byHand = false
         heldAt = 0L
-        putAwayBubble = null
     }
 }

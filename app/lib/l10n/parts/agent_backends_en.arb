@@ -379,5 +379,16 @@
   "agentStartupNote": "Saved per host. Switching chats or opening history won't overwrite this.",
   "agentStartupLastUsed": "Follow last used",
   "agentStartupLastUsedSubtitle": "Reopen whichever engine you used last",
-  "agentStartupUnavailable": "Not currently detected"
+  "agentStartupUnavailable": "Not currently detected",
+  "agentWake": "Wake session",
+  "agentOpenCwdMissing": "The working directory on the host is missing or inaccessible. Restore access and try again.",
+  "agentRemoveNpm": "Uninstall {name} npm components",
+  "@agentRemoveNpm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentRemoveNpmConfirm": "Uninstall only global npm packages that DSH Go installed on this host. Other apps and devices will also lose access to those commands. Independently installed components, sign-ins and chat history will stay."
 }

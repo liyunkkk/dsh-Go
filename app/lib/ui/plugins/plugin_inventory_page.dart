@@ -48,7 +48,7 @@ enum _Scope { global, presets }
 
 /// Rows grouped for the page: problems first, then by bundle (Loader
 /// order), the version beside the bundle's name; components without a
-/// Chinese name go to [system] (shown folded). Pure for testing.
+/// display name go to [system] (shown folded). Pure for testing.
 ({List<(String title, List<InventoryItem> items)> groups, List<InventoryItem> system}) groupInventory(
   List<InventoryItem> items,
 ) {
@@ -124,7 +124,8 @@ class _PluginInventoryPageState extends ConsumerState<PluginInventoryPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final connected = ref.watch(activeConnectionProvider).value != null;
+    final connection = ref.watch(activeConnectionProvider).value;
+    final connected = connection != null && (!connection.isThisComputer || connection.hasDsh);
     final async = ref.watch(pluginInventoryProvider);
     final snapshot = async.value;
     final presets = snapshot?.inventory.presets ?? const <PresetPlugins>[];
@@ -187,7 +188,7 @@ class _PluginInventoryPageState extends ConsumerState<PluginInventoryPage> {
         SliverList.list(
           children: [
             if (!connected)
-              const FeatureOffline()
+              const DshFeatureOffline()
             else if (snapshot == null && async.hasError)
               FeatureMessage(
                 icon: AppIcons.error,

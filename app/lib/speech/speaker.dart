@@ -4,11 +4,14 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import '../app_platform.dart';
+import '../l10n/l10n.dart';
 import '../state/android_features.dart' show operatingSystemProvider;
 import 'deepseek_speech.dart';
 import 'speech_audio.dart';
@@ -67,16 +70,17 @@ class SpeechOutputChannel {
   }
 
   /// Whether the phone's engine can speak [language] (starting it the first time).
-  Future<bool> ready({String language = 'zh-CN'}) async {
+  Future<bool> ready({String? language}) async {
+    final locale = appOperatingSystem == 'ohos' ? AppLocale.zhCN : AppLocale.current;
     try {
-      return await _channel.invokeMethod<bool>('ready', {'language': language}) ?? false;
+      return await _channel.invokeMethod<bool>('ready', {'language': language ?? locale.toLanguageTag()}) ?? false;
     } on Object {
       return false;
     }
   }
 
   /// Queues [text] under [id] in the phone's voice, or replaces what it is saying with [flush].
-  Future<bool> speak(String id, String text, {bool flush = false, bool ohosCall = false}) async {
+  Future<bool> speak(String id, String text, {bool flush = false, bool call = false}) async {
     try {
       return await _channel.invokeMethod<bool>('speak', {
             'id': id,
@@ -84,7 +88,7 @@ class SpeechOutputChannel {
             'flush': flush,
             'pitch': pitch,
             'rate': rate,
-            if (Platform.operatingSystem == 'ohos' && ohosCall) 'call': true,
+            if (call) 'call': true,
           }) ??
           false;
     } on Object {
@@ -93,9 +97,9 @@ class SpeechOutputChannel {
   }
 
   /// Plays one fetched sentence from [path] under [id].
-  Future<bool> play(String id, String path) async {
+  Future<bool> play(String id, String path, {bool call = false}) async {
     try {
-      return await _channel.invokeMethod<bool>('play', {'id': id, 'path': path}) ?? false;
+      return await _channel.invokeMethod<bool>('play', {'id': id, 'path': path, if (call) 'call': true}) ?? false;
     } on Object {
       return false;
     }
@@ -126,12 +130,14 @@ final speechVoiceClientProvider = Provider<http.Client Function()>((ref) => http
 final speechVoiceFolderProvider = Provider<Future<Directory> Function()>((ref) => getTemporaryDirectory);
 
 class _Line {
-  _Line(this.id, this.text, this.generation, this.audio);
+  _Line(this.id, this.text, this.generation, this.audio, this.call, this.beforePlay);
 
   final String id;
   final String text;
   final int generation;
   final Future<SpeechVoiceAudio?> audio;
+  final bool call;
+  final Future<void> Function()? beforePlay;
 }
 
 // A configured HTTP voice can answer with a second URL. A late response from
@@ -182,8 +188,7 @@ class SpeechSpeaker {
 
   /// Who pays for DeepSeek's voice, asked per sentence (an account may sign in or out).
   final DeepSeekSpeechResolver? _deepseek;
-  // OH's system TTS needs communication usage for call audio. Android's
-  // native payload remains unchanged; this optional route is only wired on OH.
+  // OH owns the active output; on Android each queued line carries its call route.
   final bool Function()? _ohosCall;
   final Object? Function()? _ohosOutput;
   late final StreamSubscription<SpeechVoiceEvent> _native;
@@ -193,6 +198,8 @@ class SpeechSpeaker {
   final _stops = StreamController<void>.broadcast(sync: true);
   bool _phoneReady = false;
   Future<void> _phoneLines = Future.value();
+  Future<void> _customDownloads = Future.value();
+  ({Duration delay, Stopwatch timer})? _customLimit;
   int _generation = 0;
   static int _previews = 0;
   bool _pumping = false;
@@ -207,12 +214,22 @@ class SpeechSpeaker {
   String? lastError;
 
   Stream<SpeechVoiceEvent> get events => _events.stream;
+
   /// A preview or another caller can stop a sentence before native playback knows its ID.
   Stream<void> get stops => _stops.stream;
 
   /// The settings to speak with from now on; a different source cuts what is under way.
   set settings(SpeechVoiceSettings next) {
-    if (next.source != _settings.source) stop();
+    if (next.source != _settings.source ||
+        (next.source == SpeechVoiceSource.preset && next.preset != _settings.preset) ||
+        (next.source == SpeechVoiceSource.custom &&
+            (next.customUrl != _settings.customUrl ||
+                next.customPost != _settings.customPost ||
+                next.customHeaders != _settings.customHeaders ||
+                next.customBody != _settings.customBody ||
+                next.customField != _settings.customField))) {
+      stop();
+    }
     _settings = next;
   }
 
@@ -221,7 +238,7 @@ class SpeechSpeaker {
   Future<bool> ready(SpeechVoiceSettings next) async {
     settings = next;
     if (next.source == SpeechVoiceSource.system) return _phoneReady = await _voice.ready();
-    unawaited(_voice.ready().then((ok) => _phoneReady = ok));
+    if (next.systemFallback) unawaited(warmPhone());
     if (next.source == SpeechVoiceSource.deepseek) {
       final speech = await _deepseek?.call();
       speech?.close();
@@ -234,26 +251,28 @@ class SpeechSpeaker {
   Future<bool> warmPhone() async => _phoneReady = await _voice.ready();
 
   /// Queues a sentence, optionally replacing the current queue.
-  void speak(String id, String text, {bool flush = false}) {
+  void speak(String id, String text, {bool flush = false, bool call = false, Future<void> Function()? beforePlay}) {
     if (flush) stop();
     if (_settings.source == SpeechVoiceSource.system) {
       // In order, each after the engine is up; a line it won't take ends as
       // an error, or whoever waits for its end would wait for good.
       final generation = _generation;
-      final ohosCall = _ohosCall?.call() ?? false;
+      final forCall = _ohosCall?.call() ?? call;
       final ohosOutput = _ohosOutput?.call();
       _phoneLines = _phoneLines.then((_) async {
         if (generation != _generation) return;
         if (!_phoneReady) await warmPhone();
+        if (generation != _generation) return;
+        if (beforePlay != null) await beforePlay();
         if (generation != _generation || (_ohosOutput != null && !identical(ohosOutput, _ohosOutput()))) return;
-        final accepted = await _voice.speak(id, text, flush: flush, ohosCall: ohosCall);
+        final accepted = await _voice.speak(id, text, flush: flush, call: forCall);
         if (!accepted && generation == _generation && !_events.isClosed) {
           _events.add(SpeechVoiceEvent(SpeechVoiceEventType.error, id));
         }
       });
       return;
     }
-    _queue.add(_Line(id, text, _generation, _fetch(_settings, text)));
+    _queue.add(_Line(id, text, _generation, _fetch(_settings, text), call, beforePlay));
     unawaited(_pump());
   }
 
@@ -262,6 +281,8 @@ class SpeechSpeaker {
     _generation++;
     // A retired native admission can answer after the next generation has started.
     _phoneLines = Future.value();
+    _customDownloads = Future.value();
+    _customLimit = null;
     _queue.clear();
     for (final download in _downloads) {
       download.cancel();
@@ -313,13 +334,41 @@ class SpeechSpeaker {
 
   Future<SpeechVoiceAudio?> _fetch(SpeechVoiceSettings settings, String text) async {
     final generation = _generation;
+    // Custom endpoints may reject concurrent synthesis. Prefetch while the
+    // previous clip plays, but never submit two sentences simultaneously.
+    Completer<void>? downloaded;
+    if (settings.source == SpeechVoiceSource.custom) {
+      final previous = _customDownloads;
+      downloaded = Completer<void>();
+      _customDownloads = downloaded.future;
+      await previous;
+    }
     try {
+      if (generation != _generation) return null;
+      final limit = _customLimit;
+      if (downloaded != null && limit != null) {
+        final remaining = limit.delay - limit.timer.elapsed;
+        if (remaining > speechVoiceTimeout) return null;
+        if (remaining > Duration.zero) {
+          await _cut.future.timeout(remaining, onTimeout: () {});
+          if (generation != _generation) return null;
+        }
+        _customLimit = null;
+      }
       final audio = await _download(settings, text);
       if (generation == _generation) lastError = null;
       return audio;
     } on SpeechVoiceError catch (error) {
-      if (generation == _generation) lastError = error.reason;
+      if (generation == _generation) {
+        lastError = error.reason;
+        final delay = error.retryAfter;
+        if (downloaded != null && delay != null) {
+          _customLimit = (delay: delay, timer: clock.stopwatch()..start());
+        }
+      }
       return null;
+    } finally {
+      downloaded?.complete();
     }
   }
 
@@ -382,26 +431,33 @@ class SpeechSpeaker {
               if (fetched.ext == 'wav') {
                 if (speechWaveLevels(fetched.bytes) case final levels?) _loudness[line.id] = levels;
               }
-              started = await _voice.play(line.id, file.path);
+              if (line.beforePlay case final wait?) await Future.any([wait(), cut]);
+              if (line.generation != _generation) continue;
+              started = await Future.any([_voice.play(line.id, file.path, call: line.call), cut.then((_) => false)]);
             } on FileSystemException {
               started = false;
             }
           }
           if (line.generation != _generation) continue;
-          if (!started && !_phoneReady) {
+          if (!started && _settings.systemFallback && !_phoneReady) {
             // The phone may still be starting when the first external line fails.
             await Future.any([warmPhone(), cut]);
             if (line.generation != _generation) continue;
           }
-          if (!started && _phoneReady) {
+          if (!started && _settings.systemFallback && _phoneReady) {
+            if (line.beforePlay case final wait?) await Future.any([wait(), cut]);
+            if (line.generation != _generation) continue;
             _events.add(SpeechVoiceEvent(SpeechVoiceEventType.fallback, line.id));
-            started = await Future.any([_voice.speak(line.id, line.text), cut.then((_) => false)]);
+            started = await Future.any([_voice.speak(line.id, line.text, call: line.call), cut.then((_) => false)]);
             if (line.generation != _generation) continue;
           }
           if (!started) {
             _events.add(SpeechVoiceEvent(SpeechVoiceEventType.error, line.id));
           } else {
-            await end.future.timeout(const Duration(minutes: 1), onTimeout: () {});
+            await end.future.timeout(
+              const Duration(minutes: 1),
+              onTimeout: () => _events.add(SpeechVoiceEvent(SpeechVoiceEventType.error, line.id)),
+            );
           }
         } finally {
           _finish(line.id);

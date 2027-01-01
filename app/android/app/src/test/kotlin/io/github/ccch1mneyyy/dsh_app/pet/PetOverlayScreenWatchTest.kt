@@ -4,11 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PetOverlayScreenWatchTest {
-    @Test fun screenWatchRequiresEnabledOrCompanionResident() {
-        assertFalse(petOverlayNeedsScreenWatch(enabled = false, companionResident = false))
-        assertTrue(petOverlayNeedsScreenWatch(enabled = true, companionResident = false))
-        assertTrue(petOverlayNeedsScreenWatch(enabled = false, companionResident = true))
-        assertTrue(petOverlayNeedsScreenWatch(enabled = true, companionResident = true))
+    @Test fun manualTuckWorksWithIdleTuckingOffAndStopsOnTouch() {
+        val tuck = PetTuck(1000L)
+        fun wanted(auto: Boolean) = tuck.wanted(false, false, false, true, 0L, 2000L, auto)
+        assertTrue(wanted(true))
+        assertFalse(wanted(false))
+        tuck.putAway()
+        assertTrue(wanted(false))
+        tuck.letGo()
+        assertFalse(wanted(false))
     }
 
     @Test fun receiverGateRegistersAndUnregistersIdempotently() {

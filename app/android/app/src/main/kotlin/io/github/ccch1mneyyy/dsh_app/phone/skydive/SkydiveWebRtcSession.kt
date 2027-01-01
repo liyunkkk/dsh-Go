@@ -60,6 +60,7 @@ class SkydiveWebRtcSession(
     )
 
     interface Listener {
+        fun onVideoFrame(frame: PackedFrame) {}
         fun onConnectionState(state: String)
         fun onDataChannelOpen()
         fun onDataChannelMessage(text: String)
@@ -152,12 +153,13 @@ class SkydiveWebRtcSession(
         iceGatherTimeoutMs: Long = 5_000L,
         voiceEnabled: Boolean = false,
         voicePlayback: Boolean = true,
+        startMuted: Boolean = false,
     ): String {
         check(!closed.get()) { "SkydiveWebRtcSession is closed" }
         check(peerConnection == null) { "Offer has already been created for this session" }
 
         voiceEnabledFlag = voiceEnabled
-        micMutedFlag = false
+        micMutedFlag = voiceEnabled && startMuted
         speakerMutedFlag = if (voiceEnabled) !voicePlayback else true
 
         try {
@@ -169,7 +171,7 @@ class SkydiveWebRtcSession(
             val adm = if (voiceEnabled) {
                 SilentAudioDeviceFactory.createVoiceAudioDeviceModule(
                     appContext = appContext,
-                    startMuted = false,
+                    startMuted = micMutedFlag,
                     voicePlayback = voicePlayback,
                     onAudioError = { code, message ->
                         if (!closed.get()) {
@@ -289,6 +291,12 @@ class SkydiveWebRtcSession(
             if (closed.get() || videoPaused) return
             val packed = packer.processFrame(annexB, isKeyFrame, width, height) ?: return
             if (connected.get()) emitPackedFrame(packed)
+        }
+    }
+
+    internal fun cacheH264Config(parameters: ByteArray, width: Int, height: Int) {
+        synchronized(emitLock) {
+            if (!closed.get()) packer.processFrame(parameters, false, width, height)
         }
     }
 
@@ -585,6 +593,7 @@ class SkydiveWebRtcSession(
             val encFactory = encoderFactory ?: return
             val tsNs = nextMonotonicTimestampNs()
             encFactory.enqueueAndTrigger(packed, tsNs, observer)
+            listener.onVideoFrame(packed)
             val now = System.nanoTime()
             lastEmitElapsedNs.set(now)
             lastEmitUptimeMs.set(SystemClock.uptimeMillis())

@@ -91,6 +91,8 @@ internal object PetOverlay {
     private const val PREFS = "dsh_pet_overlay"
     private const val K_ENABLED = "enabled"
     private const val K_ALWAYS = "alwaysShow"
+    private const val K_TAP_ASK = "tapAsk"
+    private const val K_APP_SHORTCUTS = "appShortcuts"
     private const val K_SNOOZE = "snoozedUntil"
     private const val K_TAP_HINTS = "tapHints"
     private const val TAP_HINTS = 3
@@ -164,6 +166,7 @@ internal object PetOverlay {
     private var failedAt = 0L
     private var lastCanDraw: Boolean? = null
     private val accessibilityRetry = AccessibilityOverlayRetry()
+    private val applicationRetry = ApplicationOverlayRetry()
 
     // ---- pack ----
     private var loaded: PetSprites.Loaded? = null
@@ -184,7 +187,7 @@ internal object PetOverlay {
     private var petParams: WindowManager.LayoutParams? = null
     private var systemShown = true
     /** Whether the pet is half past the side it docks on ([tuck]). */
-    private val tucking = CompanionTuck(TUCK_AFTER_MS)
+    private val tucking = PetTuck(TUCK_AFTER_MS)
     private val peeking = EdgePeek(main, canPeek = ::canPeek, onLook = ::edgePose, onMove = ::peekMove)
     private var leanAnim: ValueAnimator? = null
     private lateinit var alert: PetAlert
@@ -249,7 +252,7 @@ internal object PetOverlay {
 
     private fun syncActiveWatchers() {
         if (!initialized) return
-        val active = petOverlayNeedsScreenWatch(machine.enabled, false)
+        val active = machine.enabled
         screenReceiverGate.setRegistered(active)
         if (active) {
             if (runtimeStatusSink == null) {
@@ -290,9 +293,7 @@ internal object PetOverlay {
         loadRequest++
         loadingKey = null
         pendingSettings = false
-        pendingVoice = false
-        returnAsk = false
-        voiceHandoff++
+        clearVoiceHandoff()
         answerState.reset()
         askDraftState.resetProducer()
         machine.resetProducer()
@@ -358,6 +359,19 @@ internal object PetOverlay {
         return status()
     }
 
+    fun setTapAsk(on: Boolean): Map<String, Any?> {
+        prefs.edit().putBoolean(K_TAP_ASK, on).apply()
+        return status()
+    }
+
+    // Package names cannot contain commas. A preference set would lose the chosen order.
+    private fun appShortcuts() = prefs.getString(K_APP_SHORTCUTS, null)?.split(',').orEmpty()
+
+    fun setAppShortcuts(packages: List<String>): Map<String, Any?> {
+        prefs.edit().putString(K_APP_SHORTCUTS, packages.takeIf { it.isNotEmpty() }?.joinToString(",")).apply()
+        return status()
+    }
+
     fun setAlwaysShow(on: Boolean): Map<String, Any?> {
         machine.alwaysShow = on
         prefs.edit().putBoolean(K_ALWAYS, on).apply()
@@ -386,6 +400,8 @@ internal object PetOverlay {
         return mapOf(
             "enabled" to machine.enabled,
             "alwaysShow" to machine.alwaysShow,
+            "tapAsk" to prefs.getBoolean(K_TAP_ASK, false),
+            "appShortcuts" to appShortcuts(),
             "permission" to OverlayAccess.permission(
                 a11y, canDraw, lastAdd,
                 a11yFailed = accessibilityRetry.remaining(PhoneA11yService.instance, now()) != null,
@@ -393,7 +409,7 @@ internal object PetOverlay {
             "canDraw" to canDraw,
             "accessibility" to a11y,
             "snoozed" to machine.snoozed(now()),
-            "showing" to (petView?.isAttachedToWindow == true && !capture.inFlight),
+            "showing" to (petView?.isAttachedToWindow == true && systemShown && !capture.inFlight),
             "interactive" to interactive(),
             "sdk" to Build.VERSION.SDK_INT,
             "manufacturer" to Build.MANUFACTURER,
@@ -485,13 +501,15 @@ internal object PetOverlay {
                     tuck(bubble, t)
                     showBubble(bubble, pop = ring != null)
                     val push = machine.last
-                    val rungByNotice = ResultSilence.rangFor(d.bubble?.sessionId, SystemClock.uptimeMillis(), NOTICE_RANG_MS)
+                    val rungByNotice = ring != null && ResultSilence.rangFor(d.bubble, SystemClock.uptimeMillis(), NOTICE_RANG_MS)
                     if (ring != null && push != null && systemShown && petView?.isAttachedToWindow == true && !rungByNotice) {
                         alert.ring(ring, push.alertSound, push.alertHaptics)
                     }
                     if (returnAsk) {
                         returnAsk = false
-                        main.post { if (!machine.appForeground && alive(petTicket)) showAsk(askFresh) }
+                        val shot = voiceScreenshot
+                        voiceScreenshot = null
+                        main.post { if (!machine.appForeground && alive(petTicket)) showAsk(askFresh, askReply, shot) }
                     }
                 }
             }
@@ -504,6 +522,10 @@ internal object PetOverlay {
         val wake = listOfNotNull(
             d.wakeAt?.let { it - t }, if (poll) POLL_MS else null,
             accessibilityRetry.remaining(PhoneA11yService.instance, t),
+            applicationRetry.remaining(
+                lastAdd, failedAt, t, canDraw = lastCanDraw == true,
+                background = machine.enabled && machine.hasPet && !machine.appForeground && petView == null,
+            ),
         ).minOrNull()
         if (wake != null) main.postDelayed(evaluateRunnable, wake.coerceAtLeast(50))
         publishStatus()
@@ -518,7 +540,7 @@ internal object PetOverlay {
     }
 
     private fun dockedRest(v: PetView, area: SafeArea = safeArea()): WindowPos = when {
-        tucking.tucked -> EdgeSnap.tucked(dock, v.pixelWidth, v.reach, area, edge(v.context))
+        tucking.tucked -> EdgeSnap.tucked(dock, v.pixelBody, v.reach, area, edge(v.context))
         else -> EdgeSnap.position(dock, v.reach, area, edge(v.context))
     }
 
@@ -527,11 +549,11 @@ internal object PetOverlay {
         val home = dockedRest(v, area)
         val out = peeking.out
         if (out == 0f || !tucking.tucked) return home
-        val far = EdgeSnap.peek(home, dock.side, v.pixelWidth)
+        val far = EdgeSnap.peek(home, dock.side, v.pixelBody.width)
         return WindowPos(home.x + ((far.x - home.x) * out).roundToInt(), home.y)
     }
 
-    /** Slides the pet in or out of the edge as [CompanionTuck] says. */
+    /** Slides the pet in or out of the edge as [PetTuck] says. */
     private fun tuck(bubble: PetBubble?, t: Long) {
         val v = petView ?: return
         val p = petParams ?: return
@@ -539,6 +561,7 @@ internal object PetOverlay {
             bubble != null, machine.holding,
             blocked = dragging || askView != null || menuView != null,
             calm = machine.last?.active != true, lastCallAt = machine.lastCallAt, now = t,
+            autoTuck = machine.last?.autoTuck != false,
         )
         if (bubble != null && !dragging && (tucking.tucked || slideAnim != null)) return untuckNow(v, p)
         if (want == tucking.tucked) {
@@ -568,8 +591,11 @@ internal object PetOverlay {
     private fun edgePose(looking: Boolean = false) {
         val v = petView ?: return
         val side = if (tucking.tucked) dock.side else null
+        retarget()
+        fitFrame()
         val to = when {
             side == null || looking -> 0f
+            loaded?.pack?.dockedPose(side) != null -> 0f
             side == Side.LEFT -> -LEAN_DEG
             else -> LEAN_DEG
         }
@@ -603,7 +629,7 @@ internal object PetOverlay {
     }
 
     private fun putAway() {
-        tucking.putAway(null)
+        tucking.putAway()
     }
 
     // ---- permission -----------------------------------------------------------------------------
@@ -657,8 +683,10 @@ internal object PetOverlay {
         loadingKey = key
         val request = ++loadRequest
         val density = app.resources.displayMetrics.density
+        val area = safeArea()
+        val margin = edge(app)
         worker.execute {
-            val l = sprites.load(id, worker) { pack -> pack.screenScale(size, density) }
+            val l = sprites.load(id, worker) { pack -> pack.overlayScale(size, density, area, margin) }
             l?.warmResident()
             main.post {
                 if (request != loadRequest || loadingKey != key || packKey(machine.last) != key) {
@@ -696,18 +724,17 @@ internal object PetOverlay {
     private fun retarget() {
         val l = loaded ?: return
         val p = machine.last ?: return
-        // The floating pet doesn't roam: roam plays as idle.
-        val state = if (p.state == PetPush.ROAM) PetPack.IDLE else p.state
-        val key = "${l.pack.id}|$state|${p.tier}|${p.reduceMotion}"
+        val state = l.pack.overlayState(p.state, if (tucking.tucked) dock.side else null)
+        val key = "${l.pack.id}|$state|${p.tier}|${p.reduceMotion}|${p.calm}"
         if (key == stateKey) return
         stateKey = key
         val pack = l.pack
         // Calm states hold a still frame and play one action every 8–15 s: for idle,
         // a cycle of the plain idle (blink, breath) or now and then one from the pack's idle pool.
-        val calmPool = when (state) {
+        val calmPool = if (!p.calm) null else when (state) {
             PetPack.IDLE -> pack.primary(state, 0).let { base -> listOf(PetIdleItem(base, base.totalMs, 3)) } + pack.idlePool
-            PetPush.SLEEPING -> pack.primary(state, 0).let { listOf(PetIdleItem(it, it.totalMs, 1)) }
-            else -> null
+            // Sleep and a custom docked pose each keep their own quiet cycle.
+            else -> pack.primary(state, 0).let { listOf(PetIdleItem(it, it.totalMs, 1)) }
         }
         player.setState(pack.primary(state, p.tier), calmPool, pack.bonusOf(state, p.tier), SystemClock.uptimeMillis(), pack::playMsOf)
         if (looping) restartLoop() else petView?.let { drawStill() }
@@ -824,7 +851,7 @@ internal object PetOverlay {
         val p = petParams ?: return
         val l = loaded ?: return
         if (!alive(petTicket)) return
-        val next = l.frames.frameFor(v.shown, dragging, v.fadingFrom)
+        val next = l.frames.frameFor(v.shown, dragging, v.fadingFrom, tucked = tucking.tucked)
         if (next == v.frame) return
         val rest = restPos(v, p)
         v.setFrame(next)
@@ -875,6 +902,8 @@ internal object PetOverlay {
 
     private fun edge(ctx: Context) = ctx.dp(EDGE_DP)
 
+    private val overlayAlpha: Float get() = machine.last?.overlayAlpha ?: 1f
+
     /** The pet window, on the right host; false when it couldn't be added. */
     private fun attachPet(): Boolean {
         val want = overlayHost()
@@ -883,7 +912,14 @@ internal object PetOverlay {
         return try {
             val ctx = if (want == OverlayHost.ACCESSIBILITY) service?.overlayWindowContext() ?: return false else appWindowContext()
             val current = petView
-            if (current != null && host == want && windows.isHost(ctx) && alive(petTicket)) return true
+            if (current != null && host == want && windows.isHost(ctx) && alive(petTicket)) {
+                val p = petParams
+                if (p != null && p.alpha != overlayAlpha) {
+                    p.alpha = overlayAlpha
+                    update(current, p)
+                }
+                return true
+            }
             removeWindows()
             if (!windows.begin(ctx)) return false
             val w = ctx.getSystemService(WindowManager::class.java) ?: return false
@@ -901,7 +937,10 @@ internal object PetOverlay {
             dimmed = false
             systemShown = true
             val pos = EdgeSnap.position(dock, view.reach, safeArea(), edge(ctx))
-            val params = baseParams(view.pixelWidth, view.pixelHeight, 0).apply { x = pos.x; y = pos.y }
+            val params = baseParams(view.pixelWidth, view.pixelHeight, 0).apply {
+                x = pos.x; y = pos.y
+                alpha = overlayAlpha
+            }
             petView = view
             petParams = params
             // The 「×」 goes in first, hidden, so the dragged pet stays above it.
@@ -1168,14 +1207,15 @@ internal object PetOverlay {
                 snoozeToday()
                 return
             }
-            // Put down: the state's picture now, and the window back to rest around the same
+            val flung = abs(velocityX) >= EdgeSnap.FLING_PX_PER_S
+            if (!flung) react("drop", loop = false)
+            // Put down: the landing or state picture, and the window back to rest around the same
             // origin (later, if that picture's sheet has to be decoded again first).
             redraw()
             fitFrame()
             val area = safeArea()
             val drop = dropAt ?: restPos(v, p)
             dock = EdgeSnap.dockFor(drop, v.pixelWidth, v.reach, area, edge(v.context), velocityX)
-            val flung = abs(velocityX) >= EdgeSnap.FLING_PX_PER_S
             if (flung) {
                 putAway()
                 tucking.tucked = true
@@ -1209,6 +1249,12 @@ internal object PetOverlay {
             }
             if (dimmed) evaluate()
             dismissMenu()
+            if (prefs.getBoolean(K_TAP_ASK, false)) {
+                petView?.afterSingleTap {
+                    if (alive(ticket) && !machine.appForeground && askView == null) showAsk(fresh = false)
+                }
+                return
+            }
             react(if (leftHalf) "tapLeft" else "tapRight", loop = false)
             // One tap used to open the conversation: say where that went, a few times.
             val told = prefs.getInt(K_TAP_HINTS, 0)
@@ -1354,11 +1400,14 @@ internal object PetOverlay {
         val ctx = hostContext ?: return
         val current = bubbleView
         if (current != null && alive(windowTickets[current])) {
-            if (bubbleId == b.id) return
+            // Privacy can redact a reply while keeping its id.
+            if (current.bound == b) return
         }
         removeBubble()
         val ticket = windows.claim(OverlayWindowOwner.Role.BUBBLE) ?: return
-        val view = BubbleView(ctx) {
+        val view = BubbleView(ctx, onDismiss = {
+            if (alive(ticket) && machine.bubbles.current(now())?.id == b.id) dismissBubble()
+        }) {
             if (alive(ticket)) {
                 onBubbleTap(b)
             }
@@ -1369,6 +1418,11 @@ internal object PetOverlay {
             view.measureCard()
             view.setActions(BubbleAction.of(ask, view.detailWhole()), ask.kind, SystemClock.uptimeMillis() + ARM_MS) { a ->
                 if (alive(ticket)) onBubbleAction(b, a)
+            }
+        }
+        if (b.canReply) {
+            view.setActions(listOf(BubbleAction(BubbleAction.Kind.REPLY)), null, 0L) {
+                if (alive(ticket)) showAsk(fresh = false, reply = b)
             }
         }
         val card = view.measureCard()
@@ -1494,10 +1548,14 @@ internal object PetOverlay {
         bubbleFor = null
     }
 
-    private fun onBubbleTap(b: PetBubble) {
+    private fun dismissBubble() {
         machine.onTouch(now())
         machine.bubbles.dismiss()
         removeBubble()
+    }
+
+    private fun onBubbleTap(b: PetBubble) {
+        dismissBubble()
         val push = machine.last
         if (b.sessionId != null) open(b.sessionId, b.host, b.title) else open(push?.sessionId, push?.host, b.title)
     }
@@ -1579,11 +1637,7 @@ internal object PetOverlay {
         val ticket = windows.claim(OverlayWindowOwner.Role.MENU) ?: return
         slideAnim?.cancel()
         removeBubble()
-        val menuTarget = machine.last
-        val rows = menuItems(menuTarget).map { item ->
-            PetMenuView.Row(menuLabel(item), item = item, shortLabel = wheelLabel(item)) { if (alive(ticket)) onMenu(item, ticket, menuTarget) }
-        }
-        val view = PetMenuView(ctx, rows, onOutside = { if (alive(ticket)) dismissMenu(animated = true) }, motion = ::animationsOn)
+        val view = PetMenuView(ctx, menuRows(ticket), onOutside = { if (alive(ticket)) dismissMenu(animated = true) }, motion = ::animationsOn)
         val params = baseParams(0, 0, WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)
         if (!placeMenu(view, params)) return
         try {
@@ -1665,20 +1719,41 @@ internal object PetOverlay {
         }
     }
 
-    /** The rows this phone can offer: the accessibility screenshot exists from Android 11. */
-    private fun menuItems(push: PetPush?) = PetMenuItem.of(push, screenshots = Build.VERSION.SDK_INT >= 30)
+    private fun menuRows(ticket: OverlayWindowOwner.Ticket): List<PetMenuView.Row> {
+        val menuTarget = machine.last
+        val items = PetMenuItem.of(menuTarget, screenshots = Build.VERSION.SDK_INT >= 30)
+        val rows = items.mapTo(mutableListOf()) { item ->
+            PetMenuView.Row(menuLabel(item), item = item, shortLabel = wheelLabel(item)) { if (alive(ticket)) onMenu(item, ticket, menuTarget) }
+        }
+        for (pkg in appShortcuts()) {
+            val row = petAppShortcut(app, pkg) { launch ->
+                if (alive(ticket)) {
+                    dismissMenu()
+                    launch()
+                }
+            }
+            if (row != null) rows.add(row)
+        }
+        return rows
+    }
 
+    /** 切换主机: the menu's rows become the hosts, the one in use muted. */
     private fun showHosts(ticket: OverlayWindowOwner.Ticket) {
-        val view = menuView ?: return
-        val params = menuParams ?: return
-        view.setRows(machine.last?.hosts.orEmpty().map { h ->
+        val hosts = machine.last?.hosts.orEmpty().map { h ->
             PetMenuView.Row(h.label, muted = h.current) {
                 if (alive(ticket)) {
                     dismissMenu()
                     if (!h.current) callDart("switchHost", mapOf("host" to h.ref)) { evaluate() }
                 }
             }
-        })
+        }
+        replaceMenu(ticket, hosts, hosts = true)
+    }
+
+    private fun replaceMenu(ticket: OverlayWindowOwner.Ticket, rows: List<PetMenuView.Row>, hosts: Boolean) {
+        val view = menuView ?: return
+        val params = menuParams ?: return
+        view.setRows(rows, hosts)
         // Rows and buttons only match again once placed; a list that can't be shown goes.
         if (!placeMenu(view, params)) { dismissMenu(); return }
         update(view, params)
@@ -1727,13 +1802,15 @@ internal object PetOverlay {
         petView?.visibility = View.INVISIBLE
         speaksForResults = false
         publishStatus()
-        PetScreenshot.capture(app) { result ->
+        fun finish(result: PetScreenshot.Result) {
             val accepted = capture.finish(request) && alive(ticket) && interactive() && machine.enabled &&
                 started == 0 && !machine.appForeground && !machine.snoozed(now()) &&
                 // A phone task that began meanwhile keeps the screen; DSH Go doesn't jump in front of it.
                 PhoneControl.peek()?.foregroundLine() == null
             val path = result.path
-            if (accepted && path != null) {
+            if (accepted && result.ask != null) {
+                showAsk(result.ask.target.preferFresh, screenshot = result.ask)
+            } else if (accepted && path != null) {
                 openIntent(EntryActivity.screenshot(app, path), null)
             } else {
                 if (path != null) PetScreenshot.discard(app, path)
@@ -1747,6 +1824,20 @@ internal object PetOverlay {
                 }), Toast.LENGTH_LONG).show()
             }
             evaluate()
+        }
+        PetScreenshot.capture(app) { result ->
+            val path = result.path
+            if (path == null || !request.valid) return@capture finish(result)
+            // The offer, not the frame, crosses first. DSH retains its protected unsent draft.
+            request.discardWhileWaiting = { PetScreenshot.discard(app, path) }
+            callDart("askTarget", mapOf("screenshot" to true)) { raw ->
+                if (!request.valid) return@callDart
+                request.discardWhileWaiting = null
+                val target = AskTarget.fromMap(raw)
+                if (target?.screenshot == true) {
+                    PetScreenshot.prepareAsk(app, path, target, ::finish)
+                } else finish(result)
+            }
         }
     }
 
@@ -1769,6 +1860,8 @@ internal object PetOverlay {
     /** Where the bar sits with the keyboard down. */
     private var askY = 0
     private var askFresh = false
+    /** Keep the original chat across the voice handoff to MainActivity. */
+    private var askReply: PetBubble? = null
 
     /** Dart's answer to `askTarget`; null until it comes. */
     private var askTarget: AskTarget? = null
@@ -1780,23 +1873,37 @@ internal object PetOverlay {
         set(value) { askDraftState.edit(value) }
     private var voiceHandoff = 0L
     private var pendingVoice = false
+    private var voiceScreenshot: PetScreenshot.Ask? = null
     private var returnAsk = false
     private var askRequest = 0L
+
+    private fun clearVoiceHandoff() {
+        pendingVoice = false
+        voiceScreenshot = null
+        returnAsk = false
+        voiceHandoff++
+    }
 
     /**
      * Opens the bar beside the docked pet ([fresh]: on 「新对话」), focused, the keyboard up; asks
      * Dart where a send would go meanwhile.
      */
-    private fun showAsk(fresh: Boolean) {
+    private fun showAsk(
+        fresh: Boolean,
+        reply: PetBubble? = null,
+        screenshot: PetScreenshot.Ask? = null,
+    ) {
         if (capture.inFlight || !interactive()) return
         removeAsk()
         val ctx = hostContext ?: return
         val pv = petView ?: return
         val f = loaded?.frames ?: return
         val ticket = windows.claim(OverlayWindowOwner.Role.ASK) ?: return
+        clearVoiceHandoff()
         askFresh = fresh
+        askReply = reply
         askTarget = null
-        val view = AskBarView(ctx, askListener(ticket))
+        val view = AskBarView(ctx, askListener(ticket), screenshot)
         view.input.setText(askDraft)
         view.setState(problem = true, sending = askDraftState.sending)
         view.input.setSelection(view.input.length())
@@ -1830,6 +1937,7 @@ internal object PetOverlay {
         askParams = params
         askY = params.y
         dismissMenu()
+        if (reply != null && bubbleId == reply.id) machine.bubbles.dismiss()
         removeBubble()
         if (animationsOn()) {
             view.alpha = 0f
@@ -1838,10 +1946,17 @@ internal object PetOverlay {
         view.input.requestFocus()
         view.post { if (askView === view) view.context.getSystemService(InputMethodManager::class.java)?.showSoftInput(view.input, 0) }
         evaluate()
+        if (screenshot != null) {
+            askTarget = screenshot.target
+            showTarget(view)
+            return
+        }
         val request = ++askRequest
-        callDart("askTarget", mapOf("fresh" to fresh)) { raw ->
+        val args = if (reply == null) mapOf("fresh" to fresh)
+            else mapOf("host" to reply.host, "sessionId" to reply.sessionId)
+        callDart("askTarget", args) { raw ->
             if (request != askRequest || askView !== view) return@callDart
-            // No answer: nothing known to stand in the way; a send hands the text to the app.
+            // No reply yet: keep the input available, including the manual draft handoff.
             askTarget = AskTarget.fromMap(raw) ?: AskTarget(null, null, null, AskTarget.VOICE_OFF)
             showTarget(view)
         }
@@ -1850,7 +1965,8 @@ internal object PetOverlay {
     private fun showTarget(view: AskBarView) {
         val t = askTarget ?: return
         val fresh = askFresh || t.current == null
-        view.setTarget(t.chat(fresh)?.line ?: AppStrings.get(app, R.string.pet_new_chat), t.canSwitch, fresh)
+        val target = t.chat(fresh)?.line ?: askReply?.line ?: AppStrings.get(app, R.string.pet_new_chat)
+        view.setTarget(target, t.canSwitch, fresh)
         view.setStatus(t.problem, error = t.problem != null)
         view.setState(problem = t.problem != null)
     }
@@ -1884,24 +2000,17 @@ internal object PetOverlay {
             evaluate()
         }
 
-        override fun onIme(overlap: Int, visible: Boolean) {
-            if (alive(ticket)) liftAsk(overlap, visible)
+        override fun onKeyboard(top: Int?) {
+            if (alive(ticket)) liftAsk(top)
         }
     }
 
     /** Above the keyboard while it covers the bar, back in place once it goes. */
-    private fun liftAsk(overlap: Int, visible: Boolean) {
+    private fun liftAsk(top: Int?) {
         val v = askView ?: return
         val p = askParams ?: return
         val ctx = hostContext ?: return
-        // Use the laid-out position, not params.y (which may already contain a pending move).
-        val location = IntArray(2).also(v::getLocationOnScreen)
-        val gap = ctx.dp(8f)
-        val y = when {
-            overlap > 0 -> AskPlace.lift(askY, location[1], overlap, gap, safeArea(), edge(ctx))
-            visible -> p.y
-            else -> askY
-        }
+        val y = AskPlace.lift(askY, v.height, top, ctx.dp(8f), safeArea(), edge(ctx))
         if (y == p.y) return
         p.y = y
         update(v, p)
@@ -1909,8 +2018,8 @@ internal object PetOverlay {
 
     /**
      * Sends through Dart's own send path. Sent: the bar goes and the pet thinks. Refused (the
-     * engine is off, no host, the send failed): the bar says why and keeps the text. No Dart to
-     * answer: the app comes up with the text in a new chat's composer, unsent.
+     * engine is off, no host, the send failed) or no Dart reply: keep the draft and show the
+     * error here. A missing acknowledgement is not a request to open another chat.
      */
     private fun sendAsk(text: String) {
         val view = askView ?: return
@@ -1921,7 +2030,11 @@ internal object PetOverlay {
         view.setState(sending = true)
         view.setStatus(AppStrings.get(app, R.string.pet_ask_sending))
         val request = askRequest
-        val args = mapOf("offer" to askTarget?.offer, "text" to text, "fresh" to (chat?.sessionId == null), "sessionId" to chat?.sessionId, "host" to chat?.host)
+        val screenshot = view.screenshot
+        val args = mapOf(
+            "offer" to askTarget?.offer, "text" to text, "fresh" to (chat?.sessionId == null),
+            "sessionId" to chat?.sessionId, "host" to chat?.host, "screenshot" to screenshot?.bytes,
+        )
         callDart("ask", args) { raw ->
             val r = raw as? Map<*, *>
             val completion = askDraftState.finish(send, accepted = r?.get("sent") == true) ?: return@callDart
@@ -1940,14 +2053,14 @@ internal object PetOverlay {
                         removeAsk()
                     }
                 }
-                r != null -> if (current) {
-                    view.setState(sending = false)
-                    view.setStatus((r["problem"] as? String) ?: AppStrings.get(app, R.string.pet_ask_failed), error = true)
+                current && r == null && screenshot == null -> view.offerDraft { draft ->
+                    if (askView === view) {
+                        removeAsk()
+                        openIntent(EntryActivity.newChat(app).putExtra(EntryActivity.EXTRA_TEXT, draft), null)
+                    }
                 }
-                // Closed meanwhile, the text stays the bar's draft (removeAsk kept it).
                 current -> {
-                    removeAsk()
-                    openIntent(EntryActivity.newChat(app).putExtra(EntryActivity.EXTRA_TEXT, text), null)
+                    view.setStatus((r?.get("problem") as? String) ?: AppStrings.get(app, R.string.pet_ask_failed), error = true)
                 }
             }
             evaluate()
@@ -2032,6 +2145,7 @@ internal object PetOverlay {
         stopRecording()
         // Keep the overlay draft until the app accepts the handoff. A vendor
         // may block Activity launch and notifications at the same time.
+        voiceScreenshot = view.screenshot
         removeAsk()
         evaluate()
         pendingVoice = true
@@ -2106,24 +2220,27 @@ internal object PetOverlay {
     private fun openIntent(entry: Intent, title: String?) {
         val token = windows.openToken() ?: return
         val intent = entry.putExtra(EntryActivity.EXTRA_PET_GENERATION, token).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        fun fallback() = windows.offerOpenFallback(token, { postOpenNotice(intent, title) }) {
+            Toast.makeText(app, AppStrings.get(app, R.string.pet_open_blocked), Toast.LENGTH_LONG).show()
+        }
         try {
             app.startActivity(intent)
         } catch (e: Exception) {
             Log.w(TAG, "open failed", e)
-            if (windows.acceptsOpen(token)) postOpenNotice(intent, title)
+            fallback()
             return
         }
-        main.postDelayed({ if (started == 0 && windows.acceptsOpen(token)) postOpenNotice(intent, title) }, OPEN_CHECK_MS)
+        main.postDelayed({ if (started == 0) fallback() }, OPEN_CHECK_MS)
     }
 
     fun acceptsOpen(token: String?) = windows.acceptsOpen(token)
 
-    private fun postOpenNotice(intent: Intent, title: String?) {
-        val nm = app.getSystemService(NotificationManager::class.java) ?: return
-        if (!nm.areNotificationsEnabled()) return
+    private fun postOpenNotice(intent: Intent, title: String?): Boolean {
+        val nm = app.getSystemService(NotificationManager::class.java) ?: return false
+        if (!nm.areNotificationsEnabled()) return false
         nm.createNotificationChannel(NotificationChannel(CHANNEL_OPEN, AppStrings.get(app, R.string.pet_open_channel), NotificationManager.IMPORTANCE_HIGH))
+        if (nm.getNotificationChannel(CHANNEL_OPEN)?.importance == NotificationManager.IMPORTANCE_NONE) return false
         val pi = PendingIntent.getActivity(app, NOTICE_ID, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        openPendingIntent = pi
         val n = Notification.Builder(app, CHANNEL_OPEN)
             .setSmallIcon(R.drawable.ic_stat_dsh)
             .setContentTitle(title ?: AppStrings.APP_NAME)
@@ -2133,6 +2250,8 @@ internal object PetOverlay {
             .setTimeoutAfter(60_000)
             .build()
         nm.notify(NOTICE_ID, n)
+        openPendingIntent = pi
+        return true
     }
 
     // ---- system signals -------------------------------------------------------------------------
@@ -2158,7 +2277,12 @@ internal object PetOverlay {
             if (diff and relevant == 0) return
             capture.invalidate()
             removeWindows()
-            if (diff and ActivityInfo.CONFIG_DENSITY != 0) {
+            val resized = diff and (ActivityInfo.CONFIG_ORIENTATION or ActivityInfo.CONFIG_SCREEN_SIZE) != 0
+            val scaleChanged = resized && (loadingKey != null || loaded?.let { old ->
+                val size = machine.last?.size ?: return@let false
+                old.pack.overlayScale(size, app.resources.displayMetrics.density, safeArea(), edge(app)) != old.screenScale
+            } == true)
+            if (diff and ActivityInfo.CONFIG_DENSITY != 0 || scaleChanged) {
                 loadRequest++
                 loadingKey = null
                 loaded?.release()
@@ -2213,7 +2337,7 @@ internal object PetOverlay {
             val generation = ++voiceHandoff
             callDart("voiceFallback", mapOf("text" to askDraft)) { raw ->
                 if (listener !== owner || generation != voiceHandoff) return@callDart
-                val text = (raw as? Map<*, *>)?.get("text") as? String ?: return@callDart
+                val text = (raw as? Map<*, *>)?.get("text") as? String ?: return@callDart clearVoiceHandoff()
                 val limit = AskBarView.MAX_TEXT
                 val cut = if (text.length > limit && text[limit - 1].isHighSurrogate() && text[limit].isLowSurrogate()) limit - 1 else limit
                 askDraft = text.take(cut)
@@ -2262,9 +2386,6 @@ internal object PetOverlay {
         "lastRemovalFailure" to windows.lastRemovalFailure,
     )
 }
-
-internal fun petOverlayNeedsScreenWatch(enabled: Boolean, companionResident: Boolean): Boolean =
-    enabled || companionResident
 
 internal class ReceiverRegistrationGate(
     private val register: () -> Unit,

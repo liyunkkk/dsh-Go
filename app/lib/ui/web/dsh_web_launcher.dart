@@ -78,6 +78,8 @@ final dshWebAccessProvider = Provider.autoDispose<DshWebAccess>((ref) {
       // not running on the Host.
       if (isLiveTunnel(connection)) return NoDshWeb(appL10n.remoteWebHostNotReady);
       return NoDshWeb(appL10n.webConnectHostFirst(ref.watch(hostNameProvider(host)) ?? appL10n.commonRemoteHost));
+    case HostKind.direct:
+      return NoDshWeb(appL10n.remoteDirectNative);
     case HostKind.ssh:
       // Rebuild once the link connects (or reconnects to a new process).
       ref.watch(hostLinkStatusProvider(host));
@@ -131,10 +133,12 @@ void openDshWeb(BuildContext context, WidgetRef ref, {DshWebTarget target = cons
         title: context.l10n.webTitle,
         subtitle: hostName,
         externalDisabledReason: context.l10n.webSshAppOnly,
+        unauthorizedHint: context.l10n.webSshUnauthorized,
         // Android suspends the page in the background and its socket drops.
         reloadAfterBackground: const Duration(seconds: 60),
         dshWeb: true,
         phoneLayout: ref.read(settingsProvider).webPhoneLayout,
+        hybridComposition: ref.read(settingsProvider).webHybridComposition,
         openTarget: target,
       );
     case RelayDshWeb(:final carrier, :final session):

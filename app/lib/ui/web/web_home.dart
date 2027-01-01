@@ -71,7 +71,10 @@ class WebHome extends ConsumerStatefulWidget {
 class _WebHomeState extends ConsumerState<WebHome> {
   var _link = DshWebLink();
 
-  bool get _scripted => ref.read(activeHostProvider).kind != HostKind.relay;
+  bool get _scripted {
+    final host = ref.read(activeHostProvider);
+    return host.kind != HostKind.relay && host.kind != HostKind.direct && !host.isThisComputer;
+  }
 
   /// The conversation the page last reported (or was sent to).
   String? _webSession;
@@ -100,10 +103,10 @@ class _WebHomeState extends ConsumerState<WebHome> {
     ref.listenManual(currentSessionProvider, (_, next) {
       if (next == null || next == _webSession) return;
       _webSession = next;
-      if (!_scripted) return;
+      final target = DshWebTarget(sessionId: next);
       final link = _link;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && identical(link, _link)) unawaited(link.open(DshWebTarget(sessionId: next)));
+        if (mounted && identical(link, _link) && _webSession == next && _scripted) unawaited(link.open(target));
       });
     });
     ref.listenManual(webOpenProvider, (_, request) {
@@ -119,20 +122,29 @@ class _WebHomeState extends ConsumerState<WebHome> {
 
   void _take(WebOpenRequest request) {
     final link = _link;
+    // An engine restart replaces the Windows window without switching hosts.
+    // A plugin entry queued by the old engine must not open on the new one.
+    final computer = ref.read(activeHostProvider).isThisComputer ? ref.read(dshWebAccessProvider) : null;
     ref.read(webOpenProvider.notifier).taken(request);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (identical(link, _link)) Navigator.of(context, rootNavigator: true).popUntil((route) => route.isFirst);
-      unawaited(_open(request, link));
+      final current =
+          identical(link, _link) && (computer == null || identical(computer, ref.read(dshWebAccessProvider)));
+      if (current) Navigator.of(context, rootNavigator: true).popUntil((route) => route.isFirst);
+      unawaited(_open(request, current ? link : null));
     });
   }
 
-  Future<void> _open(WebOpenRequest request, DshWebLink link) async {
+  Future<void> _open(WebOpenRequest request, DshWebLink? link) async {
     // A DSH Remote host's page takes no scripts (remote_web_page.dart), nor
     // does the empty page while it is away: it stays where it is, and a share
     // falls back at once, not in 30 seconds or on some later host's page.
-    final scripted = identical(link, _link) && _scripted;
-    if (scripted) await link.open(request.target);
+    final scripted = link != null && _scripted;
+    if (scripted) {
+      // The bridge pairs a paste with the preceding open. Queue both in
+      // this turn so a second share in the same frame can't get between.
+      unawaited(link.open(request.target));
+    }
     final compose = request.compose;
     if (compose == null) return;
     final problems = [...compose.problems];
@@ -173,27 +185,40 @@ class _WebHomeState extends ConsumerState<WebHome> {
     await ref.read(uiModeProvider.notifier).set(UiMode.native);
   }
 
-  Widget _handle(double size) => WebHandleButton(size: size, onNative: _toNative);
+  VoidCallback? _captureReopen() {
+    final reopen = _link.captureReopen();
+    if (reopen == null) return null;
+    final session = _webSession;
+    final selected = ref.read(currentSessionProvider);
+    return () {
+      if (mounted && session == _webSession && selected == ref.read(currentSessionProvider)) reopen();
+    };
+  }
+
+  Widget _handle(double size) => WebHandleButton(size: size, onNative: _toNative, captureReopen: _captureReopen);
 
   @override
   Widget build(BuildContext context) {
     final access = ref.watch(dshWebAccessProvider);
     final phoneLayout = ref.watch(settingsProvider.select((s) => s.webPhoneLayout));
+    final hybrid = ref.watch(settingsProvider.select((s) => s.webHybridComposition));
     final link = _link;
     void onSession(String? id) => _onSession(link, id);
     final Widget page = switch (access) {
       LocalDshWeb() => LocalWebScreen(key: ObjectKey(link), handle: _handle, link: link, onSession: onSession),
       SshDshWeb(:final url, :final hostName) => WebViewPage(
         // A new forward (reconnect) or layout switch: a new page.
-        key: ValueKey((link, url, phoneLayout)),
+        key: WebLaunchKey((link, url, phoneLayout, hybrid)),
         url: url,
         title: context.l10n.webTitle,
         subtitle: hostName,
         externalDisabledReason: context.l10n.webSshAppOnly,
+        unauthorizedHint: context.l10n.webSshUnauthorized,
         // Android suspends the page in the background and its socket drops.
         reloadAfterBackground: const Duration(seconds: 60),
         dshWeb: true,
         phoneLayout: phoneLayout,
+        hybridComposition: hybrid,
         leading: _handle,
         root: true,
         link: link,
@@ -206,7 +231,7 @@ class _WebHomeState extends ConsumerState<WebHome> {
         session: session,
         leading: _handle(44),
       ),
-      NoDshWeb(:final reason) => _NoWeb(reason: reason, handle: _handle),
+      NoDshWeb(:final reason) => _WebStatus(reason: reason, handle: _handle),
     };
     return ChatAlertHost(
       child: Stack(
@@ -250,13 +275,12 @@ class _PetHostState extends ConsumerState<_PetHost> {
   }
 }
 
-/// The active host has no web page the app can reach right now (not yet
-/// connected, a DSH Remote host without DSH Web, HarmonyOS over DSH Remote):
-/// say so, with the handle's ways out at hand.
-class _NoWeb extends StatelessWidget {
-  const _NoWeb({required this.reason, required this.handle});
+/// Keep the native mode switch available when the web page is unavailable
+/// or hosted in its own Windows window.
+class _WebStatus extends StatelessWidget {
+  const _WebStatus({required this.reason, required this.handle});
 
-  final String reason;
+  final String? reason;
   final Widget Function(double size) handle;
 
   @override
@@ -271,7 +295,11 @@ class _NoWeb extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.only(bottom: 80),
             child: Center(
-              child: EmptyView(icon: AppIcons.webApp, title: context.l10n.webHostUnavailable, message: reason),
+              child: EmptyView(
+                icon: AppIcons.webApp,
+                title: context.l10n.webHostUnavailable,
+                message: reason,
+              ),
             ),
           ),
         ),

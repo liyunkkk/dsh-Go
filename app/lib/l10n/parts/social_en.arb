@@ -305,5 +305,7 @@
   "porchHostCap": "Hosts in person, per day",
   "porchHostCapNote": "Guests past the limit still come by; their own companion finishes the visit on their side, on their quota.",
   "porchShareMemories": "She may talk about your days together",
-  "porchShareMemoriesHint": "She shares one recent moment, minus private details"
+  "porchShareMemoriesHint": "She shares one recent moment, minus private details",
+  "porchMailPaused": "Mailbox service is paused. Pairing and visits are unavailable. Cards still work.",
+  "porchFailModelRequest": "The model request failed. Try again or choose a different model."
 }

@@ -28,6 +28,8 @@ data class RuntimeManifest(
     /** True when this APK omits the bundled rootfs/proot and runs exclusively in Droidspaces. */
     val droidspacesOnly: Boolean = false,
 ) {
+    val shimSha256: String? get() = raw.optJSONObject("launch")?.optString("shimSha256")?.ifEmpty { null }
+
     fun archivesForInstall(hasRootfs: Boolean): List<RuntimeArchive> =
         if (droidspacesOnly) emptyList() else if (hasRootfs) archives.takeLast(1) else archives
 

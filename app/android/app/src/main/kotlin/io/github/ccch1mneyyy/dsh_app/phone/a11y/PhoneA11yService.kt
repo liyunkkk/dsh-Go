@@ -170,7 +170,7 @@ class PhoneA11yService : AccessibilityService() {
         if (instance === this) instance = null
         invalidateOverlayWindowContext()
         try {
-            PhoneRegistry.controlListener?.onStopAllRequested(reason)
+            PhoneRegistry.controlListener?.onStopAllRequested(reason, PhoneTasks.StopSource.ACCESSIBILITY)
         } finally {
             d?.abort()
             o?.destroy()

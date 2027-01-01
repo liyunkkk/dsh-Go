@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../desktop/platform.dart';
@@ -22,8 +23,10 @@ import '../../state/features_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/phone_state.dart';
 import '../../state/plugins_state.dart';
+import '../../state/quick_panel_state.dart';
 import '../../state/sessions_state.dart';
 import '../../state/settings_state.dart';
+import '../../ui_config/ui_config.dart' show UiHideItem, uiHiddenProvider;
 import '../../state/slim_mode_state.dart';
 import '../../state/system_actions_state.dart';
 import '../../state/ui_mode_state.dart';
@@ -31,6 +34,7 @@ import '../../state/update_state.dart';
 import '../account/account_page.dart';
 import '../account/account_widgets.dart';
 import '../chat/balance_widgets.dart' show formatMoney;
+import '../common/app_dialog.dart';
 import '../common/ask_ai.dart';
 import '../common/overview_card.dart';
 import '../common/search_capsule.dart';
@@ -41,6 +45,7 @@ import '../engine_settings/engine_settings_hub.dart';
 import '../engine_settings/web_search_page.dart';
 import 'media_settings_page.dart';
 import 'stargazer_plaque.dart' show StargazerHubPill;
+import '../features/all_features_page.dart';
 import '../features/feature_catalog.dart' show communityPage;
 import '../features/feature_format.dart' show permissionName;
 import '../features/permission_page.dart';
@@ -126,7 +131,8 @@ class SettingsScreen extends ConsumerWidget {
     final colors = DshColors.of(context);
     final notifier = ref.read(settingsProvider.notifier);
     final android = !desktop && ref.watch(androidSystemFeaturesProvider);
-    final ios = !desktop && ref.watch(operatingSystemProvider) == 'ios';
+    final os = ref.watch(operatingSystemProvider);
+    final ios = !desktop && os == 'ios';
     final uiMode = ref.watch(uiModeProvider.select((s) => s.mode));
     final slim = ref.watch(slimModeProvider);
     final host = ref.watch(activeHostProvider);
@@ -147,12 +153,16 @@ class SettingsScreen extends ConsumerWidget {
         : (ios ? phone.status.bridgeListening : phone.status.a11y.ok)
         ? l10n.pluginsTurnedOn
         : l10n.hubValueOneStep;
-    final plugins = ref.watch(installedPluginsProvider.select((s) => s.value?.length));
+    final plugins = ref.watch(installedPluginsProvider.select((s) => s.value?.where((b) => b.installed).length));
     // Read only once the host's settings are at hand: the hub asks for nothing.
     final search = ref.exists(engineSettingsProvider) ? ref.watch(engineSettingsProvider).value : null;
-    final newApi = search == null
-        ? null
-        : search.valueOf(const FieldRef(WebSearchSettingsPage.webNs, ['searchProvider'])) == 'deepseek-search-api';
+    final searchProvider = search?.valueOf(const FieldRef(WebSearchSettingsPage.webNs, ['searchProvider']));
+    final searchLabel = switch (searchProvider) {
+      'deepseek-search-api' => l10n.engineSearchNewApiBadge,
+      'deepseek-official' => l10n.commonDefault,
+      final String id => id,
+      _ => search == null ? null : l10n.commonDefault,
+    };
     // 通用. HarmonyOS has no battery exemption to report.
     final exempt = android ? ref.watch(batteryExemptProvider).value : null;
     // 主机.
@@ -224,6 +234,14 @@ class SettingsScreen extends ConsumerWidget {
         SettingsSection(
           title: l10n.hubGroupCapabilities,
           children: [
+            if (!desktop && !ref.watch(quickPanelProvider.select((p) => p.showFeaturesButton)))
+              SettingsTile(
+                key: const ValueKey('settings-all-features'),
+                icon: AppIcons.allFeatures,
+                tint: SettingsHues.abilities,
+                spot: SettingsIndex.entry(SettingsPageId.allFeatures),
+                onTap: () => _push(context, const AllFeaturesPage()),
+              ),
             if (!desktop)
               if (android || ios)
                 SettingsTile(
@@ -233,7 +251,7 @@ class SettingsScreen extends ConsumerWidget {
                   value: text(phoneValue, color: phoneValue == l10n.hubValueOneStep ? colors.warning : null),
                   onTap: () => _push(context, const PhoneControlScreen()),
                 )
-              else
+              else if (os == 'ohos')
                 SettingsTile(
                   icon: AppIcons.phoneControl,
                   tint: SettingsHues.abilities,
@@ -244,23 +262,23 @@ class SettingsScreen extends ConsumerWidget {
                   onTap: () => _push(context, const SystemActionsPage()),
                 ),
             if (!desktop) ...nativeSettingsItems(context, ref, groups: const ['phone'], tint: SettingsHues.abilities),
-            SettingsTile(
-              icon: Icons.terminal,
-              tint: SettingsHues.abilities,
-              title: '终端权限',
-              // phone 在非 Android/iOS 上是 null，未就绪时按原版显示。
-              value: Text(switch (phone?.status.shell.mode ?? 'original') {
-                'safe' => '安全模式',
-                'full' => '高危模式',
-                _ => '原版模式',
-              }),
-              onTap: () => _push(context, const ShellPermissionsPage()),
-            ),
+            if (android)
+              SettingsTile(
+                icon: Icons.terminal,
+                tint: SettingsHues.abilities,
+                spot: Spots.terminalPermissions,
+                value: Text(switch (phone?.status.shell.mode ?? 'original') {
+                  'safe' => l10n.phoneSafeMode,
+                  'full' => l10n.localeName.startsWith('en') ? 'High-risk mode' : '高危模式',
+                  _ => l10n.localeName.startsWith('en') ? 'Original mode' : '原版模式',
+                }),
+                onTap: () => _push(context, const ShellPermissionsPage()),
+              ),
             SettingsTile(
               icon: AppIcons.webSearch,
               tint: SettingsHues.abilities,
               spot: SettingsIndex.entry(SettingsPageId.webSearch),
-              value: text(newApi == null ? null : (newApi ? l10n.engineSearchNewApiBadge : l10n.commonDefault)),
+              value: text(searchLabel),
               onTap: () => _push(context, const WebSearchSettingsPage()),
             ),
             SettingsTile(
@@ -269,7 +287,7 @@ class SettingsScreen extends ConsumerWidget {
               spot: SettingsIndex.entry(SettingsPageId.media),
               onTap: () => _push(context, const MediaSettingsPage()),
             ),
-            if (ref.watch(operatingSystemProvider) == 'ohos') const LinuxEnvironmentTile(tint: SettingsHues.abilities),
+            if (os == 'ohos') const LinuxEnvironmentTile(tint: SettingsHues.abilities),
             SettingsTile(
               icon: AppIcons.plugin,
               tint: SettingsHues.abilities,
@@ -297,6 +315,15 @@ class SettingsScreen extends ConsumerWidget {
           children: [
             const AppearanceEntryTile(tint: SettingsHues.appearance),
             const ChatTextSizeTile(tint: SettingsHues.appearance),
+            if (desktop)
+              SettingsSwitchTile(
+                icon: AppIcons.fullscreen,
+                tint: SettingsHues.appearance,
+                spot: Spots.chatFollowWindow,
+                subtitle: l10n.hubSettingsChatFollowWindowHint,
+                value: settings.chatFollowWindow,
+                onChanged: (v) => unawaited(notifier.setChatFollowWindow(v)),
+              ),
             SettingsSwitchTile(
               icon: AppIcons.foldTurns,
               tint: SettingsHues.appearance,
@@ -304,7 +331,52 @@ class SettingsScreen extends ConsumerWidget {
               value: settings.foldCompletedTurns,
               onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
             ),
+            if (settings.foldCompletedTurns) ...[
+              SettingsTile(
+                icon: AppIcons.tool,
+                tint: SettingsHues.appearance,
+                spot: Spots.liveProcessCount,
+                value: Text('${settings.liveProcessCount}'),
+                onTap: () async {
+                  final value = await _editLiveProcessCount(context, settings.liveProcessCount);
+                  if (value != null && context.mounted) await notifier.setLiveProcessCount(value);
+                },
+              ),
+              SettingsSwitchTile(
+                icon: AppIcons.reply,
+                tint: SettingsHues.appearance,
+                spot: Spots.keepFoldedReplies,
+                value: settings.keepFoldedReplies,
+                onChanged: (v) => unawaited(notifier.setKeepFoldedReplies(v)),
+              ),
+            ] else
+              SettingsSwitchTile(
+                icon: AppIcons.expand,
+                tint: SettingsHues.appearance,
+                title: l10n.hubSettingsExpandProcessDetails,
+                subtitle: l10n.hubSettingsExpandProcessDetailsHint,
+                value: settings.expandProcessDetails,
+                onChanged: (v) => unawaited(notifier.setExpandProcessDetails(v)),
+              ),
+            SettingsSwitchTile(
+              icon: AppIcons.hideSecret,
+              tint: SettingsHues.appearance,
+              spot: Spots.hideInlineThinking,
+              subtitle: ref.watch(uiHiddenProvider(UiHideItem.reasoningDetails))
+                  ? l10n.hubSettingsThinkingHiddenByHost
+                  : null,
+              value: settings.hideInlineThinking,
+              onChanged: (v) => unawaited(notifier.setHideInlineThinking(v)),
+            ),
+            SettingsSwitchTile(
+              icon: AppIcons.scrollToTop,
+              tint: SettingsHues.appearance,
+              spot: Spots.jumpToReplyStart,
+              value: settings.jumpToReplyStart,
+              onChanged: (v) => unawaited(notifier.setJumpToReplyStart(v)),
+            ),
             const PetEntryTile(tint: SettingsHues.appearance),
+            ...nativeSettingsItems(context, ref, groups: const ['appearance'], tint: SettingsHues.appearance),
           ],
         ),
         SettingsSection(
@@ -459,10 +531,9 @@ class SettingsScreen extends ConsumerWidget {
     );
     final themedPage = desktop
         ? Theme(
-            data: Theme.of(context).copyWith(
-              hoverColor: desktopHoverFill(context),
-              highlightColor: desktopHoverFill(context, pressed: true),
-            ),
+            data: Theme.of(
+              context,
+            ).copyWith(hoverColor: desktopHoverFill(context), highlightColor: desktopHoverFill(context, pressed: true)),
             child: page,
           )
         : page;
@@ -551,8 +622,9 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
     String? hostLink;
     switch (account.phase) {
       case AccountPhase.signedIn:
-        leading = AccountAvatar(profile: account.profile, size: OverviewCard.avatarSize);
-        title = account.profile?.displayName ?? l10n.hubSettingsAccount;
+        final appearance = watchAccountAppearance(ref, account.profile);
+        leading = AccountAvatar(profile: account.profile, appearance: appearance, size: OverviewCard.avatarSize);
+        title = appearance?.nickname ?? account.profile?.displayName ?? l10n.hubSettingsAccount;
         subtitle = balanceLine ?? account.profile?.contact ?? l10n.commonSignedIn;
       case AccountPhase.signingIn:
         leading = const OverviewGlyph(AppIcons.apiKey);
@@ -665,4 +737,36 @@ class _DesktopSettingsSearch extends StatelessWidget {
     );
   }
 
+}
+
+Future<int?> _editLiveProcessCount(BuildContext context, int initial) {
+  final l10n = context.l10n;
+  int? count = initial;
+  return showAppDialog<int>(
+    context: context,
+    builder: (dialog) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        scrollable: true,
+        title: Text(l10n.hubSettingsLiveProcessCount),
+        content: TextFormField(
+          initialValue: '$initial',
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: InputDecoration(helperText: l10n.hubSettingsLiveProcessCountHint, helperMaxLines: 8),
+          onChanged: (text) => setState(() => count = int.tryParse(text)),
+          onFieldSubmitted: (_) {
+            if (count != null) Navigator.pop(dialog, count);
+          },
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
+          FilledButton(
+            onPressed: count == null ? null : () => Navigator.pop(dialog, count),
+            child: Text(l10n.commonSave),
+          ),
+        ],
+      ),
+    ),
+  );
 }

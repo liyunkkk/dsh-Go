@@ -172,9 +172,12 @@ class ShellRootBackendTest {
             assertEquals(true, enabledRes["enabled"])
             assertEquals("root", enabledRes["backend"])
 
-            // After uninstalling plugin: re-enabling fails, but turning OFF the root shell switch succeeds.
+            // This build persists the selected backend. A revoked gate still blocks connection.
             unlocked.set(false)
-            val blockedRes = controller.configure(true, "root")
+            val selected = controller.configure(true, "root")
+            assertEquals("rootPluginRequired", selected["reasonCode"])
+            assertEquals(false, selected["ready"])
+            val blockedRes = controller.connect()
             assertEquals(false, blockedRes["ok"])
             assertEquals("rootPluginRequired", blockedRes["errorCode"])
 

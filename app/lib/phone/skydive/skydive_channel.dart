@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
+import 'skydive_gateway.dart';
+
 const skydiveMethodChannelName = 'dsh/phone/skydive';
 const skydiveEventChannelName = 'dsh/phone/skydive/events';
 
@@ -35,6 +37,9 @@ enum SkydiveCaptureMode {
     _ => backgroundVirtual,
   };
 }
+
+/// Wire names for the user's Skydive live session preferences.
+enum SkydiveGrant { ownApp, systemUi, protectedApps, secretFields }
 
 enum SkydiveSpeed {
   standard('default', 'sd-fast'),
@@ -245,6 +250,9 @@ sealed class SkydiveEvent {
         width: _int(raw['width']) ?? _int(raw['streamWidth']) ?? 0,
         height: _int(raw['height']) ?? _int(raw['streamHeight']) ?? 0,
         framesSent: _int(raw['framesSent']) ?? _int(raw['framesSubmitted']) ?? _int(raw['frames']) ?? 0,
+        previewTextureId: _int(raw['previewTextureId']),
+        previewFloating: _flag(raw['previewFloating']),
+        previewFailed: raw['previewFailed'] == true,
         keyFramesSent: _int(raw['keyFramesSent']) ?? _int(raw['keyFramesSubmitted']) ?? _int(raw['keyFrames']) ?? 0,
         rttMs: _double(raw['rttMs']),
         topPackage: _text(raw['topPackage']) ?? _text(raw['packageName']),
@@ -330,6 +338,9 @@ final class SkydiveTelemetryEvent extends SkydiveEvent {
     required this.height,
     required this.framesSent,
     required this.keyFramesSent,
+    this.previewTextureId,
+    this.previewFloating = false,
+    this.previewFailed = false,
     this.rttMs,
     this.topPackage,
   });
@@ -339,6 +350,9 @@ final class SkydiveTelemetryEvent extends SkydiveEvent {
   final int height;
   final int framesSent;
   final int keyFramesSent;
+  final int? previewTextureId;
+  final bool previewFloating;
+  final bool previewFailed;
   final double? rttMs;
   final String? topPackage;
 }
@@ -490,6 +504,9 @@ class SkydiveChannel {
       .receiveBroadcastStream()
       .map((raw) => SkydiveEvent.fromMap(_map(raw)));
 
+  Future<Map<String, String>> launchableApps() async =>
+      await _methods.invokeMapMethod<String, String>('launchableApps') ?? const {};
+
   Future<SkydiveNativeStatus> status() async {
     try {
       final raw = await _methods.invokeMapMethod<Object?, Object?>('status');
@@ -505,15 +522,15 @@ class SkydiveChannel {
   Future<SkydiveProbeResult> probe({
     required String accessToken,
     required String accountId,
+    SkydiveGateway? gateway,
     String? model,
     SkydiveReasoning reasoning = SkydiveReasoning.low,
   }) async {
     try {
       final args = <String, Object?>{
-        'accessToken': accessToken,
-        'accountId': accountId,
         'reasoning': reasoning.wire,
         if (model != null && model.trim().isNotEmpty) 'model': model.trim(),
+        ..._authorization(accessToken, accountId, gateway),
       };
       final raw = await _methods.invokeMapMethod<Object?, Object?>('probe', args);
       if (raw == null) {
@@ -530,6 +547,7 @@ class SkydiveChannel {
   Future<SkydiveStartResult> startSession({
     required String accessToken,
     required String accountId,
+    SkydiveGateway? gateway,
     required String prompt,
     required SkydiveCaptureMode captureMode,
     SkydiveSpeed speed = SkydiveSpeed.standard,
@@ -539,6 +557,7 @@ class SkydiveChannel {
     int? maxDurationSec,
     String? initialPackage,
     bool allowSettings = false,
+    Set<SkydiveGrant> liveGrants = const {},
     bool uiContext = true,
     bool voiceEnabled = false,
     bool voicePlayback = true,
@@ -551,6 +570,7 @@ class SkydiveChannel {
       final args = _sessionArgs(
         accessToken: accessToken,
         accountId: accountId,
+        gateway: gateway,
         prompt: prompt,
         captureMode: captureMode,
         speed: speed,
@@ -568,6 +588,7 @@ class SkydiveChannel {
         pointerGlides: pointerGlides,
         overlayEnabled: overlayEnabled,
       );
+      if (liveGrants.isNotEmpty) args['liveGrants'] = liveGrants.map((g) => g.name).toList();
       final raw = await _methods.invokeMethod<Object?>('startSession', args);
       if (raw is bool) return SkydiveStartResult(ok: raw);
       if (raw is Map) {
@@ -591,6 +612,7 @@ class SkydiveChannel {
     int? requestId,
     required String accessToken,
     required String accountId,
+    SkydiveGateway? gateway,
     required String prompt,
     required SkydiveCaptureMode captureMode,
     SkydiveSpeed speed = SkydiveSpeed.standard,
@@ -609,6 +631,7 @@ class SkydiveChannel {
       final args = _sessionArgs(
         accessToken: accessToken,
         accountId: accountId,
+        gateway: gateway,
         prompt: prompt,
         captureMode: captureMode,
         speed: speed,
@@ -696,9 +719,13 @@ class SkydiveChannel {
     }
   }
 
+  static Map<String, String> _authorization(String accessToken, String accountId, SkydiveGateway? gateway) =>
+      gateway == null ? {'accessToken': accessToken, 'accountId': accountId} : gateway.channelFields;
+
   static Map<String, Object?> _sessionArgs({
     required String accessToken,
     required String accountId,
+    SkydiveGateway? gateway,
     required String prompt,
     required SkydiveCaptureMode captureMode,
     required SkydiveSpeed speed,
@@ -719,12 +746,11 @@ class SkydiveChannel {
     final resolvedModel = (model != null && model.trim().isNotEmpty) ? model.trim() : speed.defaultModel;
     final trimmedPkg = initialPackage?.trim();
     return {
-      'accessToken': accessToken,
-      'accountId': accountId,
       'prompt': prompt,
       'captureMode': captureMode.wire,
       'speed': speed.wire,
       'model': resolvedModel,
+      ..._authorization(accessToken, accountId, gateway),
       'reasoning': reasoning.wire,
       'once': once,
       'maxDurationSec': ?maxDurationSec,
