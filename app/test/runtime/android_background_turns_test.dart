@@ -63,13 +63,7 @@ List<SessionSummary> _running(String id) => [
 void main() {
   // The session lifecycle reads the phone channel; without a native host it reports not ready.
   TestWidgetsFlutterBinding.ensureInitialized();
-  // Only these tests talk to a real loopback host. Other files sharing the
-  // Flutter binding must keep their own HTTP override.
-  setUp(() {
-    final previous = HttpOverrides.current;
-    HttpOverrides.global = null;
-    addTearDown(() => HttpOverrides.global = previous);
-  });
+  // SessionMuxHost.connect scopes the loopback override to this client's zone.
   test('keeps only current local work, never restoring a finished turn from a late snapshot', () async {
     final host = await SessionMuxHost.start();
     addTearDown(host.close);
@@ -124,7 +118,7 @@ void main() {
     bridge.signals.clear();
     bridge.localWorkSignals.clear();
 
-    await host.proof(client, running: true);
+    await host.status(client, running: true);
     selected.select(const HostRef.ssh('remote'));
     selected.select(HostRef.local);
     await container.pump();
@@ -136,7 +130,7 @@ void main() {
     bridge.signals.clear();
     bridge.localWorkSignals.clear();
 
-    await host.proof(client, running: true);
+    await host.status(client, running: true);
     selected.select(const HostRef.ssh('remote'));
     selected.select(HostRef.local);
     await container.pump();
@@ -211,7 +205,7 @@ void main() {
     client.snapshots.last.complete(const []); // The list started before the announcement.
     await container.pump();
     expect(bridge.signals, [true]);
-    await host.proof(client, session: 'turn-2');
+    await host.status(client, session: 'turn-2');
     expect(bridge.localWorkSignals, [true, false]);
     expect(bridge.signals, [true, false]);
   });

@@ -10,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../desktop/clipboard_attachments.dart';
 import '../../desktop/platform.dart';
 import '../../desktop/ui/file_drop_overlay.dart';
-import '../../desktop/window.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/question_text.dart';
@@ -216,7 +215,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (isDesktop) DesktopWindow.instance.visible.addListener(_visibilityChanged);
     _toasts = ref.read(agentChatProvider.notifier).toasts.listen((text) {
       if (mounted) showBriefNotice(context, text);
     });
@@ -240,8 +238,11 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
     });
   }
 
-  void _visibilityChanged() {
-    if (DesktopWindow.instance.visible.value) unawaited(ref.read(agentChatProvider.notifier).refreshSleeping());
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(ref.read(agentChatProvider.notifier).refreshSleeping());
+    }
   }
 
   /// Emits `session.opened` when entering or switching to an external conversation.
@@ -318,7 +319,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    if (isDesktop) DesktopWindow.instance.visible.removeListener(_visibilityChanged);
     _draftScope = Object();
     unawaited(_toasts?.cancel());
     _mentions.dispose();

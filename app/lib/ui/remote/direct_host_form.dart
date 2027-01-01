@@ -6,7 +6,6 @@ import '../../remote/direct/direct_host.dart';
 import '../../remote/direct/direct_link.dart';
 import '../../remote/link_status.dart';
 import '../../state/direct_hosts_state.dart';
-import '../../state/hosts_state.dart' show HostRef, activeHostProvider;
 import '../bots/bot_sheets.dart' show confirmDelete;
 import '../providers/provider_widgets.dart' show FormFieldBlock, FormFieldGroup;
 import '../shell/page_frame.dart';

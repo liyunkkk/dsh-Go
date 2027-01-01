@@ -125,7 +125,7 @@ void main() {
 
   testWidgets('a theme with a cover: smoothed, filling the square, decoded no larger than shown', (tester) async {
     final entry = workshopSamplePreviewEntry(kind: 'theme');
-    await _pump(tester, WorkshopEntryAvatar(entry));
+    final cache = await _pump(tester, WorkshopEntryAvatar(entry));
 
     final image = tester.widget<Image>(find.byType(Image));
     final provider = image.image;
