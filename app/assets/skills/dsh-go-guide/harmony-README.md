@@ -1,6 +1,6 @@
 # dsh-go 使用说明（鸿蒙版） · User guide (HarmonyOS)
 
-> dsh-go 2.4.0-run.1
+> dsh-go 2.4.0-run.1.perf.2
 
 ## 中文
 

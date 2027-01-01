@@ -195,6 +195,12 @@ DeepSeek 对话导入由 `packages/dsh_client/lib/src/deepseek_import_api.dart` 
 
 ## 3. 按功能找文件 & 改法速查矩阵
 
+Android 工作版的启动与交互性能检查：
+
+- `runtime/build-droidspaces-engine.sh` 通过 `runtime/build-runtime.sh --droidspaces` 和 `runtime/lib/rtbuild.py` 打包独立引擎；复用 Node、npm 锁和 Android 补丁校验，不分发 Ubuntu base。`runtime/boot/boot-cache.mjs` 在 URL 输出后通知启动脚本解除短期调度，私有目录只传就绪状态。验证：`python3 -IB runtime/tests/test_standalone_work.py`、`node --test runtime/tests/boot-cache.test.mjs`。
+- `app/lib/ui/common/keyboard_motion.dart` 在输入区键盘移动期间降载玻璃特效。`app/lib/performance/ime_frame_timings.dart` 以帧号匹配构建与光栅时间，`app/lib/diagnostics/diagnostics_bundle.dart` 导出 `performance.imeFrames`。验证：`app/test/chat/work_keyboard_insets_test.dart`、`app/test/performance/ime_frame_timings_test.dart`。
+- `app/assets/islands/island.js` → `app/lib/ui/plugins/islands/island_handle.dart` → `app/lib/diagnostics/island_metrics.dart`：设置岛可选 `progress` 只接收当前加载的白名单阶段，以原生侧计时；`performance.settingsIsland` 不记录页面、用户或插件标识。验证：`node --test runtime/tests/island-perf-settings.test.mjs` 与 `app/test/plugins/islands/`。
+
 | 功能垂线 | UI 入口 | State / 核心逻辑 | Client / Bridge / 原生 / 云端 | 关键契约 / 生成脚本 | 最小验证命令 |
 |---|---|---|---|---|---|
 | **外壳、三模式与深链** | `app/lib/ui/shell/root_gate.dart`、`app/lib/ui/shell/home_shell.dart`、`app/lib/ui/features/feature_catalog.dart`、`app/lib/ui/settings/slim_mode_section.dart`、`app/lib/ui/onboarding/slim_step.dart` | `app/lib/main.dart`、`app/lib/app.dart`、`app/lib/state/ui_mode_state.dart`、`app/lib/state/slim_mode_state.dart`、`app/lib/links/page_links.dart`、`app/lib/ui_config/` | `dsh/app`、`dsh/links`、`dsh/shortcuts` | 新页用 `AppPage`；守 `app/test/arch/import_direction_test.dart` 与 `app/test/ui_config/schema_sync_test.dart` | `(cd app && flutter test test/arch/ test/ui_config/schema_sync_test.dart)` |
