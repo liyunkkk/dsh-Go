@@ -1,13 +1,14 @@
 // 启动画面: the overlay sampled frame by frame. Its first frame must be the system picture
 // (same square, same pixels' place), it follows Android 12+'s measured splash before the
-// splash fades, it plays only after the hand-over, and it plays the whale through before it goes
-// — unless tapped away, or with 减少动画, when it goes the moment the app is ready.
+// splash fades, then it releases a ready page after the short intro. A tap skips it and
+// 减少动画 leaves as soon as the app is ready.
 
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:dsh_app/feel/feel.dart';
+import 'package:dsh_app/launch/launch_motion.dart';
 import 'package:dsh_app/launch/launch_state.dart';
-import 'package:dsh_app/launch/whale_motion.dart';
 import 'package:dsh_app/ui/launch/launch_overlay.dart';
 import 'package:dsh_app/ui/launch/whale_painter.dart';
 import 'package:flutter/material.dart';
@@ -25,7 +26,7 @@ double _iconOpacity(WidgetTester tester) =>
 /// Where the system centres a 320 px icon on the 780 × 1688 px phone: (230, 684) px.
 const _systemRect = Rect.fromLTWH(115, 342, 160, 160);
 
-final _total = WhaleMotion.total.inMilliseconds;
+final _total = LaunchMotion.defaultHold.inMilliseconds;
 
 /// Lets a test end mid-launch: tapped away, and nothing is left waiting.
 Future<void> _finish(WidgetTester tester, LaunchController c) async {
@@ -217,6 +218,23 @@ void main() {
       await _finish(tester, c);
     });
 
+    testWidgets('a stalled native fade cannot cancel the existing hand-over deadline', (tester) async {
+      final c = await start(tester);
+      channel.fading = Completer<void>();
+      final handing = c.handOver(_systemRect);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(channel.calls, contains('reveal'));
+      await tester.pump(c.handOverWait);
+      expect(c.phase, LaunchPhase.playing);
+      c.skip();
+      channel.fading!.complete();
+      await handing;
+      expect(c.phase, LaunchPhase.leaving);
+      await _finish(tester, c);
+    });
+
     testWidgets('a system that never hands over: plays after 700 ms anyway', (tester) async {
       final c = await start(tester);
       await tester.pump(const Duration(milliseconds: 690));
@@ -239,7 +257,7 @@ void main() {
       return c;
     }
 
-    testWidgets('ready mid-motion: the whale plays to its end, then the layer goes', (tester) async {
+    testWidgets('ready mid-motion: the intro releases the page without waiting for the full whale', (tester) async {
       final c = await played(tester);
       await tester.pump(const Duration(milliseconds: 200));
       c.ready();
@@ -273,7 +291,7 @@ void main() {
       final fade = tester.widget<FadeTransition>(
         find.descendant(of: find.byType(LaunchOverlay), matching: find.byType(FadeTransition)).first,
       );
-      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 80));
       expect(fade.opacity.value, inExclusiveRange(0, 1));
       // The whale holds where it was while the layer fades.
       expect(whaleMs(tester), closeTo(1200, 20));
@@ -306,7 +324,7 @@ void main() {
       await _finish(tester, c);
     });
 
-    testWidgets('ready, and the splash never handed over: it plays after 700 ms, then its whole round', (tester) async {
+    testWidgets('ready, no hand-over: the short intro starts after 700 ms', (tester) async {
       final c = await start(tester);
       await tester.pump(const Duration(milliseconds: 100));
       c.ready();
@@ -322,7 +340,7 @@ void main() {
       expect(channel.calls, contains('done'));
     });
 
-    testWidgets('ready before the hand-over: the splash still fades first, then the whole motion', (tester) async {
+    testWidgets('ready before the hand-over: the splash still fades before the intro', (tester) async {
       final c = await start(tester);
       c.ready();
       await tester.pump();

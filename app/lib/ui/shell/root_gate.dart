@@ -58,6 +58,7 @@ OnboardingStep? initialOnboardingStep({
   required OnboardingPrefs prefs,
   bool hasCustomProvider = false,
 }) {
+  if (status.remoteOnly) return null;
   final installedCurrent = status.installedVersion != null && status.installedVersion == status.bundledVersion;
   final needsRuntime = switch (status.phase) {
     RuntimePhase.notInstalled || RuntimePhase.installing => true,
@@ -304,11 +305,15 @@ class _RootGateState extends ConsumerState<RootGate> {
     });
   }
 
-  void _maybeAutoStart() {
+  Future<void> _maybeAutoStart() async {
     if (_autoStartDone) return;
     _autoStartDone = true;
+    if (!ref.read(settingsProvider).autoStartLocalExplicit) {
+      await ref.read(activeHostProvider.notifier).ready;
+      if (!mounted) return;
+    }
     final settings = ref.read(settingsProvider);
-    if (!settings.autoStartLocal) return;
+    if (!settings.startsLocalOnLaunch(remote: !ref.read(activeHostProvider).isLocal)) return;
     final status = ref.read(localRuntimeProvider).status;
     // After repeated crashes with automatic safe mode off, the failure card
     // waits for the user instead of starting again.
@@ -321,7 +326,7 @@ class _RootGateState extends ConsumerState<RootGate> {
   /// an unpack that died with the process starts again (from scratch, as
   /// Android always does); one that is done gets the engine going.
   void _resumeBeside(SetupStep? saved, RuntimeStatus status) {
-    if (saved == null) return;
+    if (saved == null || status.remoteOnly) return;
     _beside = switch (_step) {
       OnboardingStep.slim ||
       OnboardingStep.appearance ||
@@ -347,9 +352,12 @@ class _RootGateState extends ConsumerState<RootGate> {
   @override
   Widget build(BuildContext context) {
     ref.watch(automaticDiagnosticsProvider);
-    final settings = ref.watch(settingsProvider);
-    final runtime = ref.watch(localRuntimeProvider.select((s) => (status: s.status, loaded: s.loaded)));
-    final prefs = ref.watch(onboardingPrefsProvider);
+    // Watch only the one-way startup readiness flags so post-launch setting or
+    // runtime-field edits do not rebuild the app root.
+    final settingsLoaded = ref.watch(settingsProvider.select((s) => s.loaded));
+    final runtimeLoaded = ref.watch(localRuntimeProvider.select((s) => s.loaded));
+    final remoteOnly = ref.watch(localRuntimeProvider.select((s) => s.status.remoteOnly));
+    final prefsLoaded = ref.watch(onboardingPrefsProvider.select((p) => p.loaded));
     // Pre-warm the stored UI mode (native / web) alongside settings & runtime
     // so ModeHome does not flash an extra blank AppBackdrop after _Splash.
     final uiModeLoaded = widget.home != null || ref.watch(uiModeProvider.select((m) => m.loaded));
@@ -357,71 +365,88 @@ class _RootGateState extends ConsumerState<RootGate> {
     // the runtime doesn't open on 本机 for a frame before its remote host.
     ref.read(activeHostProvider);
 
-    // "重置运行环境" sends the user back through setup; 「卸载运行环境」
-    // (localDeclined) stays home.
-    ref.listen(localRuntimeProvider.select((s) => s.status.phase), (prev, next) {
-      if (_decided &&
-          _step == null &&
-          next == RuntimePhase.notInstalled &&
-          prev != RuntimePhase.notInstalled &&
-          !ref.read(onboardingPrefsProvider).localDeclined) {
-        _chooseRuntime = false;
-        _goTo(OnboardingStep.runtime);
-      }
-    });
-    // Setting up beside the unpack: the engine starts the moment the runtime
-    // is there (the waiting page goes on by itself and starts it then).
-    ref.listen(setupRuntimeProvider, (prev, next) {
-      if (_beside && next == SetupRuntime.ready && prev != SetupRuntime.ready && _step != OnboardingStep.finishing) {
-        _startEngineBeside();
-      }
-    });
-    // Each start of the on-device engine writes the bundled skills (dsh-go-ui,
-    // dsh-go-plugin) into its skills folder, while they are still the app's.
-    ref.listen(uiSkillAutoInstallProvider, (_, _) {});
-    // The rootfs came or went: files read straight from it look again.
-    ref.listen(localRuntimeProvider.select((s) => s.status.installedVersion), (prev, next) {
-      if (prev != next) ref.invalidate(guestFsProvider);
-    });
-    // The engine is up: write this run's diagnostics where its agent can read them
-    // (dsh-go-support does). A restart publishes the next snapshot.
-    ref.listen(localRuntimeProvider.select((s) => s.status.phase), (_, next) {
-      if (next == RuntimePhase.running) {
+    // Remote-only builds skip local installation and skill restoration.
+    if (!remoteOnly) {
+      // "重置运行环境" sends the user back through setup; 「卸载运行环境」
+      // (localDeclined) stays home.
+      ref.listen(localRuntimeProvider.select((s) => s.status.phase), (prev, next) {
+        if (_decided &&
+            _step == null &&
+            next == RuntimePhase.notInstalled &&
+            prev != RuntimePhase.notInstalled &&
+            !ref.read(onboardingPrefsProvider).localDeclined) {
+          _chooseRuntime = false;
+          _goTo(OnboardingStep.runtime);
+        }
+      });
+      // Setting up beside the unpack: the engine starts the moment the runtime
+      // is there (the waiting page goes on by itself and starts it then).
+      ref.listen(setupRuntimeProvider, (prev, next) {
+        if (_beside && next == SetupRuntime.ready && prev != SetupRuntime.ready && _step != OnboardingStep.finishing) {
+          _startEngineBeside();
+        }
+      });
+      // Each start of the on-device engine writes the bundled skills (dsh-go-ui,
+      // dsh-go-plugin) into its skills folder, while they are still the app's.
+      ref.listen(uiSkillAutoInstallProvider, (_, _) {});
+      // The rootfs came or went: files read straight from it look again.
+      ref.listen(localRuntimeProvider.select((s) => s.status.installedVersion), (prev, next) {
+        if (prev != next) ref.invalidate(guestFsProvider);
+      });
+      // The engine is up: write this run's diagnostics where its agent can read them
+      // (dsh-go-support does). A restart publishes the next snapshot.
+      ref.listen(localRuntimeProvider.select((s) => s.status.phase), (_, next) {
+        if (next == RuntimePhase.running) {
+          _publishDiagnostics();
+          // The engine forgets the Linux switch and proxy on every start.
+          if (ref.read(operatingSystemProvider) == 'ohos') unawaited(ref.read(ohosLinuxProvider.notifier).restore());
+        } else {
+          _publishedDiagnostics = false;
+        }
+      });
+      if (!_publishedDiagnostics && ref.read(localRuntimeProvider).status.phase == RuntimePhase.running) {
         _publishDiagnostics();
-        // The engine forgets the Linux switch and proxy on every start.
-        if (ref.read(operatingSystemProvider) == 'ohos') unawaited(ref.read(ohosLinuxProvider.notifier).restore());
-      } else {
-        _publishedDiagnostics = false;
       }
-    });
-    if (runtime.status.phase == RuntimePhase.running) _publishDiagnostics();
+    }
 
     final Widget child;
+    final loaded = settingsLoaded && runtimeLoaded && prefsLoaded;
+    final RuntimeStatus? runtimeStatus = !_decided && loaded ? ref.read(localRuntimeProvider).status : null;
+    final OnboardingPrefs? onboardingPrefs = !_decided && loaded ? ref.read(onboardingPrefsProvider) : null;
     final pendingStep = _decided
         ? _step
-        : (settings.loaded && runtime.loaded && prefs.loaded
-              ? initialOnboardingStep(
-                  status: runtime.status,
-                  hasApiKey: settings.hasApiKey,
-                  hasCustomProvider: settings.customProviderIds.isNotEmpty,
-                  prefs: prefs,
-                )
+        : (loaded
+              ? () {
+                  final settings = ref.read(settingsProvider);
+                  return initialOnboardingStep(
+                    status: runtimeStatus!,
+                    hasApiKey: settings.hasApiKey,
+                    hasCustomProvider: settings.customProviderIds.isNotEmpty,
+                    prefs: onboardingPrefs!,
+                  );
+                }()
               : null);
     final waitingUiMode = pendingStep == null && !uiModeLoaded;
-    if (!settings.loaded || !runtime.loaded || !prefs.loaded || waitingUiMode) {
+    if (!loaded || waitingUiMode) {
       StartupTrace.mark(
-        'waiting: settings ${settings.loaded}, engine ${runtime.loaded}, setup ${prefs.loaded}, uiMode $uiModeLoaded',
+        'waiting: settings $settingsLoaded, engine $runtimeLoaded, setup $prefsLoaded, uiMode $uiModeLoaded',
       );
-      child = const _Splash();
+      final system = ref.watch(operatingSystemProvider);
+      child = _Splash(
+        system: system,
+        retryStatus: !runtimeLoaded && (system == 'android' || system == 'ohos')
+            ? () => unawaited(ref.read(localRuntimeProvider.notifier).refreshStatus())
+            : null,
+      );
     } else {
       if (!_decided) {
         _decided = true;
         _step = pendingStep;
-        _chooseRuntime = runtimeStepAsks(runtime.status);
+        _chooseRuntime = runtimeStepAsks(runtimeStatus!);
         // The choice shows what installing costs: read it before it opens.
         if (_chooseRuntime && _step != null) ref.read(localFootprintProvider);
         if (_step != OnboardingStep.officialChannels) {
-          _resumeBeside(prefs.setupStep, runtime.status);
+          _resumeBeside(onboardingPrefs!.setupStep, runtimeStatus);
         }
       }
       if (_step case final step?) {
@@ -431,7 +456,6 @@ class _RootGateState extends ConsumerState<RootGate> {
           beside: _beside,
           onLocal: _chooseRuntime ? _chooseLocal : null,
           onSlimDone: _afterSlim,
-
           onAppearanceDone: _afterAppearance,
           onAccessDone: _afterAccess,
           onFinished: _afterFinishing,
@@ -446,17 +470,23 @@ class _RootGateState extends ConsumerState<RootGate> {
           onRuntimeDone: _afterRuntime,
           onKeyDone: _afterKey,
         );
+      } else if (remoteOnly && ref.watch(activeHostProvider.select((host) => host.isLocal))) {
+        // No selected host (also after sign-out or removal). Preserve the
+        // full build's onboarding choices in case it is installed again.
+        child = const RemoteScreen();
       } else {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _maybeAutoStart();
-        });
+        if (!remoteOnly && !_autoStartDone) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) unawaited(_maybeAutoStart());
+          });
+        }
         // The native shell or the web page, by 界面 (ui_mode_state.dart); an
         // install from before usage statistics is told about them there, once.
         child = UsageUpgradeNotice(child: widget.home ?? const ModeHome());
       }
     }
     if (child is! _Splash && !_launchReady) {
-      // 启动画面: the first page is up. The launch screen goes once its motion has played its round.
+      // Release the launch screen after the first page is laid out, independently of engine startup.
       _launchReady = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         StartupTrace.mark('first page');
@@ -479,34 +509,22 @@ class _RootGateState extends ConsumerState<RootGate> {
 
 /// Shown for the few hundred ms before settings and runtime status arrive. Same
 /// colour as the Android launch window; the mark fades in only if loading is slow.
-class _Splash extends StatefulWidget {
-  const _Splash();
+class _Splash extends ConsumerStatefulWidget {
+  const _Splash({required this.system, this.retryStatus});
+
+  final String system;
+  bool get harmony => system == 'ohos';
+  final VoidCallback? retryStatus;
 
   @override
-  State<_Splash> createState() => _SplashState();
+  ConsumerState<_Splash> createState() => _SplashState();
 }
 
-/// HarmonyOS finishes a reset as the app opens, before the first status: a
-/// reinstall can take a while under the mark.
-class _ResetFinishing extends ConsumerWidget {
-  const _ResetFinishing();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(operatingSystemProvider) != 'ohos' ||
-        ref.watch(localRuntimeProvider.select((s) => s.progress)) == null) {
-      return const SizedBox.shrink();
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Text(context.l10n.harmonyResetFinishing, style: Theme.of(context).textTheme.bodySmall),
-    );
-  }
-}
-
-class _SplashState extends State<_Splash> {
+class _SplashState extends ConsumerState<_Splash> {
   bool _visible = false;
   Timer? _timer;
+  Timer? _statusWait;
+  bool _slow = false;
 
   @override
   void initState() {
@@ -514,16 +532,27 @@ class _SplashState extends State<_Splash> {
     _timer = Timer(const Duration(milliseconds: 400), () {
       if (mounted) setState(() => _visible = true);
     });
+    // Settings can still be pending when the first engine status arrives.
+    if (widget.harmony || widget.system == 'android') {
+      _statusWait = Timer(StartupTrace.deadline, () {
+        setState(() => _slow = true);
+        // Reveal the manual action or wait message without bypassing setup.
+        LaunchController.active.value?.ready();
+      });
+    }
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _statusWait?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    // On HarmonyOS the first status waits for any in-progress reset.
+    final resetting = widget.harmony && ref.watch(localRuntimeProvider.select((s) => s.progress != null));
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dshSystemOverlay(Theme.of(context).brightness),
       child: AppBackdrop(
@@ -531,9 +560,31 @@ class _SplashState extends State<_Splash> {
           child: AnimatedOpacity(
             opacity: _visible ? 1 : 0,
             duration: AppMotion.of(context, AppMotion.slow),
-            child: const Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [BrandMark(size: 64, tile: true), _ResetFinishing()],
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const BrandMark(size: 64, tile: true),
+                  if (resetting || (_slow && widget.retryStatus == null))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                      child: Text(
+                        resetting ? context.l10n.harmonyResetFinishing : context.l10n.launchWaitingSettings,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    )
+                  else if (_slow && widget.retryStatus != null)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: FilledButton.tonal(
+                        key: const ValueKey('launch-refresh-status'),
+                        onPressed: widget.retryStatus,
+                        child: Text(context.l10n.launchRefreshStatus, textAlign: TextAlign.center),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

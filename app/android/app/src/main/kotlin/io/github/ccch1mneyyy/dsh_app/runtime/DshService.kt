@@ -50,7 +50,6 @@ class DshService : Service() {
         when (intent?.action) {
             ACTION_INSTALL -> if (!controller.rootMaintenanceBlocksRuntime()) {
                 protection.detach(this)
-                controller.clearServiceRecovery()
                 // First unpack or an upgrade: keep the process (and the CPU) up until it is done.
                 ensureChannel(this)
                 installUpgrade = intent.getBooleanExtra("upgrade", false)
@@ -149,13 +148,12 @@ class DshService : Service() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        val controller = RuntimeController.get(this)
-        if (controller.phase != RuntimeController.Phase.INSTALLING) {
-            controller.stopProcess()
-            protection.detach(this)
-            running = false
-            stopForegroundCompat()
-            stopSelf()
+        // A separate app task can disappear while the main window is still in use.
+        // Never interrupt a runtime install, or treat Home / screen lock as a swipe.
+        if (activeService === this && running && installSink == null && !MainActivity.isStarted) {
+            val stop = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                .getBoolean("flutter.stop_on_task_removal", true)
+            RuntimeController.get(this).onTaskRemoved(stop)
         }
         super.onTaskRemoved(rootIntent)
     }
@@ -163,11 +161,7 @@ class DshService : Service() {
     override fun onDestroy() {
         if (activeService === this) activeService = null
         val controller = RuntimeController.get(this)
-        if (controller.phase == RuntimeController.Phase.STARTING ||
-            controller.phase == RuntimeController.Phase.RUNNING) {
-            controller.stopProcess()
-        }
-        protection.detach(this)
+        protection.detach(this, engineStillRunning = controller.phase == RuntimeController.Phase.RUNNING)
         running = false
         installSink?.let { controller.removeSink(it) }
         installSink = null
@@ -454,7 +448,7 @@ class DshService : Service() {
             }
             // While DSH operates the phone: say what it does and offer 停止操作 for that task.
             val phone = PhoneControl.peek()
-            val phoneTask = phone?.liveTask()
+            val phoneTask = phone?.notificationTask()
             val phoneLine = phoneTask?.let { phone?.foregroundLine(it) }
             if (phoneTask != null) {
                 val stopPhone = PendingIntent.getService(

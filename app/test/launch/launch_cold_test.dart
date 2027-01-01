@@ -1,6 +1,5 @@
-// 冷启动与热启动：每次 App 冷启动都把动画播完一轮再收——自定义画面按它本身的长度，不设上限；默认的
-// 小鲸鱼 4.3 s——引擎在跑、现起、没开，首页连远程主机都一样。只有减少动画时（默认动画在轻量手机上也
-// 算）停在静止的图标、不等。轻点随时跳过；热启动（进程还在）没有启动画面。时间点都按帧量出来。
+// Android 冷启动：默认动画最多为已经可用的首页保留 800 ms；自定义画面播放一轮。
+// 减少动画时保持静止，轻点随时跳过；热启动没有启动画面。
 
 import 'dart:convert';
 import 'dart:io';
@@ -10,7 +9,6 @@ import 'package:dsh_app/launch/custom_launch.dart';
 import 'package:dsh_app/launch/launch_media.dart';
 import 'package:dsh_app/launch/launch_motion.dart';
 import 'package:dsh_app/launch/launch_state.dart';
-import 'package:dsh_app/launch/whale_motion.dart';
 import 'package:dsh_app/ui/launch/launch_overlay.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,10 +82,10 @@ void main() {
     expect(warm!.coldEngine, isFalse);
   });
 
-  final total = WhaleMotion.total.inMilliseconds;
+  final total = LaunchMotion.defaultHold.inMilliseconds;
 
   group('cold start', () {
-    testWidgets('plays the whole whale although the app was ready early, then goes at once', (tester) async {
+    testWidgets('a ready home is uncovered within one second without an engine response', (tester) async {
       final c = await start(tester, cold: true);
       expect(c.phase, LaunchPhase.playing);
       await wait(tester, 200);
@@ -95,14 +93,25 @@ void main() {
       await tester.pump();
       expect(c.phase, LaunchPhase.playing);
       expect(c.holds, isTrue);
-      // Through the leap, the landing, the letters and the light: still there just before the end.
-      await wait(tester, total - 300);
+      await wait(tester, 500);
       expect(c.phase, LaunchPhase.playing);
       expect(whaleCanvas, findsOneWidget);
-      // The motion has come to rest: it leaves.
       await wait(tester, 120);
       expect(c.phase, LaunchPhase.leaving);
-      await wait(tester, LaunchMotion.leave.inMilliseconds + 40);
+      await wait(tester, 180);
+      expect(c.phase, LaunchPhase.gone);
+      expect(channel.marks, isNot(contains('skipped')));
+    });
+
+    testWidgets('a slow page stays covered and is revealed immediately when it is ready', (tester) async {
+      final c = await start(tester, cold: true);
+      await wait(tester, 1200);
+      expect(c.phase, LaunchPhase.playing);
+      expect(c.holds, isFalse);
+      expect(whaleMs(tester), closeTo(1200, 20));
+      c.ready();
+      expect(c.phase, LaunchPhase.leaving);
+      await wait(tester, 200);
       expect(c.phase, LaunchPhase.gone);
     });
 
@@ -129,7 +138,7 @@ void main() {
       expect(channel.marks, containsAllInOrder(['firstFrame', 'ready', 'engine']));
     });
 
-    testWidgets('the engine already running (a warm start of it): still the whole whale', (tester) async {
+    testWidgets('the engine already running: same short intro', (tester) async {
       final c = await start(tester, cold: false);
       await wait(tester, 200);
       c.ready();
@@ -141,7 +150,7 @@ void main() {
       expect(c.phase, LaunchPhase.leaving);
     });
 
-    testWidgets('Android 12+: waits for the splash before it plays, then plays it all', (tester) async {
+    testWidgets('Android 12+: the short intro starts only after the hand-over', (tester) async {
       final c = await start(tester, cold: true, systemSplash: true);
       c.ready();
       // Not straight on: the motion must not start under the splash.
@@ -205,7 +214,7 @@ void main() {
       expect(c.phase, LaunchPhase.leaving);
     });
 
-    testWidgets('custom that can\'t be read: the whale instead, played through', (tester) async {
+    testWidgets('unreadable custom media falls back to the short intro', (tester) async {
       // A clip without its poster doesn't open.
       final c = await start(tester, cold: false, custom: _custom);
       c.ready();
@@ -308,6 +317,15 @@ void main() {
   });
 
   group('no waiting', () {
+    test('startup playback off releases the native splash and creates no overlay', () async {
+      SharedPreferences.setMockInitialValues({'launch_play_on_startup': false});
+      final channel = FakeLaunchChannel(answer: {'active': true});
+      expect(await LaunchController.begin(channel: channel), isNull);
+      expect(LaunchController.active.value, isNull);
+      expect(channel.calls, ['done']);
+      expect(channel.onSystemSplash, isNull);
+    });
+
     test('a warm start of the app (its process still there): no launch screen, a custom one set or not', () async {
       final dir = Directory.systemTemp.createTempSync('launch_warm');
       addTearDown(() => dir.deleteSync(recursive: true));

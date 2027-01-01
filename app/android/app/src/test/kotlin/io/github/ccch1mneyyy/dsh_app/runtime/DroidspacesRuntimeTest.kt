@@ -97,6 +97,71 @@ class DroidspacesRuntimeTest {
         assertFalse(rootCmd[2].contains("--user="))
     }
 
+    private fun checkDirectories(home: File, workdir: File, create: Boolean, prefix: String = ""): Pair<Int, String> {
+        val script = DroidspacesRuntime.launchDirectoryScript(home.path, workdir.path, create)
+        val proc = ProcessBuilder("/bin/sh", "-c", "set -e\n$prefix\n$script").redirectErrorStream(true).start()
+        val output = proc.inputStream.bufferedReader().use { it.readText() }
+        return proc.waitFor() to output
+    }
+
+    @Test fun handlesExistingNewAndDanglingWorkspacePathsWithoutReplacingFiles() {
+        org.junit.Assume.assumeTrue(File("/bin/sh").canExecute())
+        val root = Files.createTempDirectory("ds-workspace").toFile()
+        try {
+            val target = File(root, "a user's workspace")
+            val link = File(root, "link")
+            Files.createSymbolicLink(link.toPath(), target.toPath())
+            for (create in listOf(false, true)) {
+                for ((home, work) in listOf(root to link, link to root)) {
+                    val (code, output) = checkDirectories(home, work, create)
+                    assertEquals(output, DroidspacesRuntime.STORAGE_EXIT, code)
+                    assertTrue(DroidspacesRuntime.storagePending(output))
+                    assertFalse(output.contains("File exists"))
+                    assertFalse(target.exists())
+                    assertTrue(Files.isSymbolicLink(link.toPath()))
+                }
+            }
+            assertEquals(0, checkDirectories(root, target, create = false).first)
+            assertFalse(target.exists())
+            assertEquals(0, checkDirectories(root, target, create = true).first)
+            assertTrue(target.isDirectory)
+            assertEquals(0, checkDirectories(root, link, create = true).first)
+            assertEquals(target.toPath(), Files.readSymbolicLink(link.toPath()))
+            val file = File(root, "existing").apply { writeText("keep") }
+            val (code, output) = checkDirectories(root, file, create = true)
+            assertEquals(1, code)
+            assertFalse(DroidspacesRuntime.storagePending(output))
+            assertEquals("keep", file.readText())
+        } finally {
+            Files.deleteIfExists(File(root, "link").toPath())
+            root.deleteRecursively()
+        }
+    }
+
+    @Test fun mountProbeDistinguishesTmpfsFromRealSharedStorage() {
+        org.junit.Assume.assumeTrue(File("/bin/sh").canExecute())
+        val root = Files.createTempDirectory("ds-mount").toFile()
+        try {
+            val workspace = File(root, "workspace").apply { mkdir() }
+            for (mount in listOf("/sdcard", "/storage/emulated/0")) {
+                val fake = "readlink() { echo '$mount/Download/DSH worker'; }\n"
+                val (code, output) = checkDirectories(root, workspace, false, fake + "stat() { echo tmpfs; }")
+                assertEquals(DroidspacesRuntime.STORAGE_EXIT, code)
+                assertTrue(DroidspacesRuntime.storagePending("GUEST_UID=0\n${output}__DS_PROBE_ERR__=$code"))
+                assertEquals(0, checkDirectories(root, workspace, false, fake + "stat() { echo fuseblk; }").first)
+            }
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test fun storageRetryEndsAfterOneMinuteAndNeverExceedsTheRemainingBudget() {
+        assertEquals(3_000L, DroidspacesRuntime.storageRetryMs(0L))
+        assertEquals(250L, DroidspacesRuntime.storageRetryMs(59_750L))
+        assertNull(DroidspacesRuntime.storageRetryMs(60_000L))
+        assertNull(DroidspacesRuntime.storageRetryMs(61_000L))
+    }
+
     @Test
     fun buildLaunchScriptUsesIsolatedPrefixAndProtectsContainerPaths() {
         val cfg = DroidspacesRuntime.Config(containerName = "ubuntu", user = "", workdir = "/root/workspace")
@@ -126,6 +191,9 @@ class DroidspacesRuntimeTest {
         assertTrue(script.contains("'--patch' '/opt/dsh-app/phone/phone.patch.yml'"))
         assertTrue(script.contains("'--host' '127.0.0.1' '--port' '3080' '--no-open' </dev/null 3<&- &"))
         assertTrue(script.contains("exec 3<&0"))
+        assertTrue(script.indexOf("echo ${DroidspacesRuntime.WEB_STARTED}") > script.indexOf("DSH_PID=\$!"))
+        assertTrue(script.contains(DroidspacesRuntime.STORAGE_PENDING))
+        assertFalse(script.contains("mkdir -p '/root/.dsh' '/root/workspace'"))
         assertTrue(script.contains("cat <&3 >/dev/null 2>&1 || true"))
         assertTrue(script.contains("exec 3<&-"))
         assertTrue(script.contains("kill_instance KILL"))
@@ -240,8 +308,8 @@ class DroidspacesRuntimeTest {
               "runtimeFlavor": "work-only",
               "runtimeMode": "droidspaces",
               "abi": "arm64-v8a",
-              "runtimeVersion": "r16-work-dsh0.3.0-rc.1-node24.22.3-droidspaces",
-              "dshVersion": "0.3.0-rc.1",
+              "runtimeVersion": "r17-work-dsh0.3.0-rc.2-node24.22.3-droidspaces",
+              "dshVersion": "0.3.0-rc.2",
               "nodeVersion": "24.22.3",
               "jniLibs": {},
               "launch": {"argv": [], "env": {}}
@@ -252,7 +320,7 @@ class DroidspacesRuntimeTest {
         assertTrue(manifest.droidspacesOnly)
         assertTrue(manifest.archives.isEmpty())
         assertTrue(manifest.archivesForInstall(false).isEmpty())
-        assertEquals("0.3.0-rc.1", manifest.dshVersion)
+        assertEquals("0.3.0-rc.2", manifest.dshVersion)
 
         val bad = org.json.JSONObject(raw.toString()).put("rootfs", "rootfs-arm64-v8a.tar.xz")
         var blocked = false

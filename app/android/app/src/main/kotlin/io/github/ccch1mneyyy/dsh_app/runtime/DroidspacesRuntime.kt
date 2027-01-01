@@ -144,6 +144,7 @@ object DroidspacesRuntime {
         val engineDeployed: Boolean = false,
         val deployedVersion: String? = null,
         val error: String? = null,
+        val storagePending: Boolean = false,
     ) {
         fun toMap(config: Config): Map<String, Any?> = mapOf(
             "suAvailable" to suAvailable,
@@ -317,6 +318,46 @@ object DroidspacesRuntime {
         return listOf(suBinary, "-c", dsParts.joinToString(" "))
     }
 
+    internal const val STORAGE_PENDING = "__DS_WORKDIR_PENDING__"
+    internal const val STORAGE_EXIT = 75
+    internal const val WEB_STARTED = "__DS_WEB_STARTED__"
+    internal const val STORAGE_HINT = "Droidspaces 容器正在运行，但工作目录或手机存储尚未就绪。请解锁手机，检查挂载及软链接后重试。"
+    internal class StoragePending : IOException(STORAGE_HINT)
+
+    internal fun storagePending(output: String) = output.lineSequence().any { it.trim() == STORAGE_PENDING }
+
+    internal fun storageRetryMs(elapsedMs: Long): Long? =
+        (60_000L - elapsedMs).takeIf { it > 0 }?.coerceAtMost(3_000L)
+
+    // Before unlock the container can see a tmpfs placeholder, even at the end of a valid link.
+    // Never create a second workspace on that mount or overwrite a broken user link.
+    internal fun launchDirectoryScript(home: String, workdir: String, create: Boolean): String {
+        val mkdir = if (create) "mkdir -p -- \"\$dir\" || exit 1" else ":"
+        return """
+            for dir in ${shellQuote(home)} ${shellQuote(workdir.trimEnd('/').ifEmpty { "/" })}; do
+              resolved=$(readlink -m -- "${'$'}dir" 2>/dev/null || printf '%s' "${'$'}dir")
+              case "${'$'}resolved" in
+                /storage/emulated/0|/storage/emulated/0/*) mount=/storage/emulated/0 ;;
+                /sdcard|/sdcard/*) mount=/sdcard ;;
+                *) mount= ;;
+              esac
+              if [ -n "${'$'}mount" ]; then
+                fs=$(stat -f -c %T "${'$'}mount" 2>/dev/null || true)
+                case "${'$'}fs" in tmpfs|'') echo $STORAGE_PENDING; exit $STORAGE_EXIT ;; esac
+              fi
+              if [ -d "${'$'}dir" ]; then
+                [ -x "${'$'}dir" ] || { echo 'Droidspaces: directory access denied'; exit 1; }
+              elif [ -e "${'$'}dir" ]; then
+                echo 'Droidspaces: workspace or home is not a directory'; exit 1
+              elif [ -L "${'$'}dir" ]; then
+                echo $STORAGE_PENDING; exit $STORAGE_EXIT
+              else
+                $mkdir
+              fi
+            done
+        """.trimIndent()
+    }
+
     /**
      * Probes Root access, Droidspaces CLI, running containers, network namespace (`--net=host`),
      * guest UID, and whether DSH Go's isolated engine runtime is deployed in the target container.
@@ -345,6 +386,7 @@ object DroidspacesRuntime {
               echo "ENGINE_BIN_OK=0"
               echo "DEPLOYED_VER="
             fi
+            ${launchDirectoryScript(config.dshHomeDir, config.effectiveWorkdir, create = false)}
         """.trimIndent()
         val userArg = if (config.effectiveUser.isNotEmpty()) "--user=${shellQuote(config.effectiveUser)} " else ""
         // Single su invocation: check host netns, list running containers, and probe target container in one shot.
@@ -454,6 +496,7 @@ object DroidspacesRuntime {
         }
         val expectedSanitized = expectedRuntimeVersion?.let { runCatching { sanitizeVersion(it) }.getOrNull() }
         val engineDeployed = engineBinOk && (expectedSanitized == null || deployedVer == expectedSanitized)
+        val pending = storagePending(probeOut)
 
         return ProbeResult(
             suAvailable = true,
@@ -465,7 +508,12 @@ object DroidspacesRuntime {
             guestUid = guestUid,
             engineDeployed = engineDeployed,
             deployedVersion = deployedVer,
-            error = null,
+            storagePending = pending,
+            error = when {
+                pending -> STORAGE_HINT
+                probeErrLine != null -> "Droidspaces 工作目录或引擎目录不可访问，请检查目录类型和权限"
+                else -> null
+            },
         )
     }
 
@@ -872,10 +920,14 @@ object DroidspacesRuntime {
 
         val script = """
             set -e
+            # Consume the tar on failure too; a broken pipe would hide the mount status.
+            (
+              ${launchDirectoryScript(dshHome, workdir, create = true)}
+            ) || { rc=${'$'}?; cat >/dev/null; exit "${'$'}rc"; }
             $staleCleanup
             STAGE="/tmp/.dsh-go-sync-${'$'}${'$'}"
             rm -rf "${'$'}STAGE"
-            mkdir -p "${'$'}STAGE" ${shellQuote(dshHome)} ${shellQuote(workdir)} /opt/dsh-app /var/lib/dsh-app/phone
+            mkdir -p "${'$'}STAGE" /opt/dsh-app /var/lib/dsh-app/phone
             tar -xf - -C "${'$'}STAGE"
             if [ -d "${'$'}STAGE/opt/dsh-app" ]; then
               rm -rf /opt/dsh-app
@@ -925,6 +977,7 @@ object DroidspacesRuntime {
             }
         }
         if (code != 0) {
+            if (storagePending(output)) throw StoragePending()
             throw IOException("droidspaces launch sync failed (exit $code): ${output.trim().take(240)}")
         }
     }
@@ -993,7 +1046,7 @@ object DroidspacesRuntime {
         sb.appendLine("#!/bin/sh")
         sb.appendLine("set -e")
         sb.appendLine("rm -f \"\$0\" 2>/dev/null || true")
-        sb.appendLine("mkdir -p ${shellQuote(mergedEnv["DSH_HOME"] ?: dshHome)} ${shellQuote(workdir)}")
+        sb.appendLine(launchDirectoryScript(mergedEnv["DSH_HOME"] ?: dshHome, workdir, create = true))
         sb.appendLine("cd ${shellQuote(workdir)}")
         for ((k, v) in mergedEnv) {
             if (k == "DSH_GO_INSTANCE_ID") continue
@@ -1030,6 +1083,7 @@ object DroidspacesRuntime {
         // Scope DSH_GO_INSTANCE_ID strictly to dsh web and its descendants so the watchdog itself never matches MARKER.
         sb.appendLine("DSH_GO_INSTANCE_ID=${shellQuote(instanceId)} $dshCmd </dev/null 3<&- &")
         sb.appendLine("DSH_PID=\$!")
+        sb.appendLine("echo $WEB_STARTED")
         sb.appendLine("echo \"\$DSH_PID\" > \"\$PID_FILE\"")
         sb.appendLine("kill_instance() {")
         sb.appendLine("  SIG=\"\$1\"")

@@ -39,7 +39,7 @@ object LaunchStart {
         return decided
     }
 
-    /** Service STOP and the decision callback run on main. Retire only a decision already pending. */
+    /** STOP and the final launch decision are serialized by the controller monitor. */
     internal fun cancelPending() {
         if (!tried || decided != null) return
         decided = false
@@ -60,34 +60,38 @@ object LaunchStart {
         if (tried) return
         tried = true
         val app = context.applicationContext
-        // Run directly on the background thread (no main-thread post) so the engine boots
-        // in parallel with Flutter initialization and the splash animation rather than waiting
-        // behind the first frame.
+        // Start the install probe before reading sysfs, without waiting on Flutter's first frame.
         thread(name = "dsh-launch-policy", isDaemon = true) {
+            val controller = runCatching { RuntimeController.get(app) }.getOrNull()
             val profile = runCatching { DevicePerformance.read(app) }.getOrDefault(DeviceProfile())
-            startIfAllowed(app, profile)
+            controller?.awaitInitialProbe()
+            startIfAllowed(app, profile, controller)
         }
     }
 
-    private fun startIfAllowed(context: Context, profile: DeviceProfile) {
+    private fun startIfAllowed(context: Context, profile: DeviceProfile, controller: RuntimeController?) {
         try {
-            // An accepted STOP may have completed while the policy thread was still preparing this callback.
-            if (decided != null) return
-            val prefs = context.getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE)
-            val controller = RuntimeController.get(context)
-            if (!controller.shouldAutoStart(PerformancePolicy.autoStart(context, profile))) {
+            // The policy respects a restored remote host unless auto-start was explicitly selected.
+            if (controller == null || !PerformancePolicy.autoStart(context, profile)) {
                 decided = false
                 return
             }
-            // Eagerly start the runtime worker right now while DshService attaches in parallel.
-            controller.start(
-                emptyMap(),
-                phoneStorage = prefs.getBoolean(K_PHONE_STORAGE, false),
-                mode = null,
-                visualReplies = prefs.getBoolean(K_VISUAL_REPLIES, true),
-                eager = true,
-            )
-            decided = true
+            val prefs = context.getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE)
+            synchronized(controller) {
+                if (decided != null) return
+                if (!controller.shouldAutoStart(autoStart = true)) {
+                    decided = false
+                    return
+                }
+                controller.start(
+                    emptyMap(),
+                    phoneStorage = prefs.getBoolean(K_PHONE_STORAGE, false),
+                    mode = null,
+                    visualReplies = prefs.getBoolean(K_VISUAL_REPLIES, true),
+                    eager = true,
+                )
+                decided = true
+            }
         } catch (_: Exception) {
             // RootGate starts it a moment later.
             decided = false

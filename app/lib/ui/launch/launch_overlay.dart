@@ -1,13 +1,14 @@
 // 启动画面: the layer over the whole app at a cold start (lib/launch/launch_state.dart has the
 // story). Its first frame is the system's launch picture redrawn pixel for pixel; then a small
 // whale leaps out of the water and becomes the mark (lib/launch/whale_motion.dart), or the user's
-// own launch screen fades in and plays once. Once that has played and the app is usable, the whole
-// layer fades away; a tap ends it at any moment.
+// own launch screen fades in and plays once. A ready page can replace the default Android intro
+// early; a tap ends the overlay at any moment.
 
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -202,6 +203,17 @@ class _LaunchOverlayState extends State<LaunchOverlay> with TickerProviderStateM
   bool get _systemReduced =>
       widget.reduceMotion ?? WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
 
+  bool get _shortIntro =>
+      _c.native && !_c.showsCustom && !_c.snapshot.motionAfterReady && defaultTargetPlatform == TargetPlatform.android;
+
+  // Use the animation clock so a slow first page can keep the original motion and audio in sync.
+  // A preview still shows the complete sequence, and a custom clip owns its own clock.
+  void _releaseIntro() {
+    if ((_play.lastElapsedDuration ?? Duration.zero) < LaunchMotion.defaultHold) return;
+    _play.removeListener(_releaseIntro);
+    _c.motionDone();
+  }
+
   void _sync() {
     if (!mounted) return;
     switch (_c.phase) {
@@ -214,6 +226,7 @@ class _LaunchOverlayState extends State<LaunchOverlay> with TickerProviderStateM
         if (_c.showsCustom) {
           _startCustom();
         } else if (!_reduced && !_play.isAnimating && _play.value == 0) {
+          if (_shortIntro) _play.addListener(_releaseIntro);
           unawaited(_play.forward().then((_) => _c.motionDone()));
           // Felt and heard on the whale's timeline (whale_motion.dart), once: a layer remounted
           // mid-motion plays the picture again, not the haptic and sound.
@@ -229,6 +242,7 @@ class _LaunchOverlayState extends State<LaunchOverlay> with TickerProviderStateM
         if (_reduced) {
           _c.gone();
         } else {
+          _leave.duration = _shortIntro ? AppMotion.quick : LaunchMotion.leave;
           unawaited(_leave.forward().then((_) => _c.gone()));
         }
     }

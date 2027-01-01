@@ -14,6 +14,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../../clipboard/binary_text.dart';
 import '../../desktop/platform.dart';
 import '../../desktop/ui/desktop_paste.dart';
 import '../../feel/feel.dart';
@@ -26,10 +27,21 @@ import '../pets/pet_perch.dart';
 import '../settings/voice_settings_page.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import 'android_draft_selection.dart';
+import 'composer_toast.dart';
 import 'fullscreen_draft.dart';
 import 'voice/voice_controller.dart';
 import 'voice/voice_widgets.dart';
 import 'widgets/quote_chip.dart' show ClosingTrayChild;
+
+/// Starter cards can still be tapped while a draft is in the composer.
+void appendChatSuggestion(TextEditingController input, FocusNode focus, String prompt) {
+  final draft = input.text;
+  final separator = draft.isEmpty || draft.endsWith('\n') ? '' : '\n';
+  final text = '$draft$separator$prompt';
+  input.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  focus.requestFocus();
+}
 
 /// The editor's line height, as a multiple of its font size.
 const _lineHeight = 1.45;
@@ -74,10 +86,13 @@ class Composer extends StatefulWidget {
     this.runningHint,
     this.modeLabel,
     this.onContentInserted,
+    this.onPasteImage,
     this.onDesktopPaste,
     this.hasDesktopClipboardAttachment,
     this.maxLines = 6,
     this.hardwareEnterSends = false,
+    this.holdEmptyFieldToTalk = true,
+    this.canSendVoiceOnRelease,
     this.sendSound = true,
   }) : assert(!fullscreen || onFullscreenChanged != null);
 
@@ -153,6 +168,9 @@ class Composer extends StatefulWidget {
   /// Images from the keyboard (screenshots, stickers); null takes none.
   final ValueChanged<KeyboardInsertedContent>? onContentInserted;
 
+  /// Explicit image paste, independent of normal text paste and keyboard attachments.
+  final VoidCallback? onPasteImage;
+
   /// Desktop Ctrl/Cmd+V and right-click Paste hook for clipboard images/files.
   /// Returns `true` if clipboard held an attachment, `false` to fall back to
   /// normal text paste.
@@ -167,6 +185,11 @@ class Composer extends StatefulWidget {
 
   /// Opt-in physical Enter-to-send; never changes the software IME action.
   final bool hardwareEnterSends;
+  final bool holdEmptyFieldToTalk;
+
+  /// Read the current draft at release and at the final transcript. A new
+  /// attachment or quote may arrive before this widget rebuilds.
+  final bool Function()? canSendVoiceOnRelease;
 
   /// The send key plays the send sound with its haptic. Off where the page plays it itself, only
   /// once something really goes (the work chat: not for a slash command or an @ pick).
@@ -181,6 +204,15 @@ class Composer extends StatefulWidget {
   /// The keyboard's height, from a page that still knows it: how [footer] tells the
   /// keyboard going down from the field losing focus.
   final double keyboardInset;
+
+  /// Scaffold removes viewInsets below the page. Carry its measurements
+  /// to the editor without making the chat rebuild on each keyboard frame.
+  static Widget withPageInsets(Widget child) => Builder(
+    builder: (context) => _ComposerViewport(
+      metrics: (inset: MediaQuery.viewInsetsOf(context).bottom, lines: linesFor(context)),
+      child: child,
+    ),
+  );
 
   /// Editor lines for a page whose [pageContext] still carries the keyboard
   /// inset: six, or as many as fit in two fifths of the height above the
@@ -205,6 +237,17 @@ class Composer extends StatefulWidget {
   State<Composer> createState() => _ComposerState();
 }
 
+typedef _EditorMetrics = ({double inset, int lines});
+
+class _ComposerViewport extends InheritedWidget {
+  const _ComposerViewport({required this.metrics, required super.child});
+
+  final _EditorMetrics metrics;
+
+  @override
+  bool updateShouldNotify(_ComposerViewport oldWidget) => metrics != oldWidget.metrics;
+}
+
 const double _keySize = 36;
 const double _keyGap = 6;
 
@@ -220,6 +263,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
   bool _pasting = false;
   // Keep the editor and its input connection when the footer changes the layout.
   final _fieldKey = GlobalKey();
+  final _undo = UndoHistoryController();
   late final _draftEmpty = ValueNotifier(widget.controller.text.trim().isEmpty);
 
   void _draftChanged() {
@@ -241,6 +285,10 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
   /// The keyboard went down with the field still focused.
   bool _keyboardDown = false;
   double _keyboardPeak = 0;
+  _EditorMetrics? _page;
+  Widget? _editor;
+  int get _maxLines => _page?.lines ?? widget.maxLines;
+  double get _keyboardInset => _page?.inset ?? widget.keyboardInset;
 
   /// Width the field would have on one row, between the leading and trailing keys.
   /// Updated by [_RenderComposerRows.performLayout].
@@ -263,10 +311,11 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
   }
 
   void _applyOpen(bool open) {
-    _openController.duration = AppMotion.of(context, AppMotion.collapse);
     if (open && _openController.status != AnimationStatus.forward && !_openController.isCompleted) {
+      _openController.duration = AppMotion.of(context, AppMotion.collapse);
       unawaited(_openController.forward());
     } else if (!open && _openController.status != AnimationStatus.reverse && !_openController.isDismissed) {
+      _openController.duration = AppMotion.of(context, AppMotion.collapse);
       unawaited(_openController.reverse());
     }
   }
@@ -275,7 +324,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
   /// Must run post-frame so `RenderEditable` already holds the latest text and inline chips.
   bool _draftWrapsOnOneRow() {
     final rest = _restWidth;
-    if (rest == null || rest <= 0 || widget.maxLines <= 1) return false;
+    if (rest == null || rest <= 0 || _maxLines <= 1) return false;
     final box = _fieldKey.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.attached) return false;
     final line = MediaQuery.textScalerOf(context).scale(_fontSize) * _lineHeight;
@@ -324,11 +373,11 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
       return;
     }
     final text = widget.controller.text;
-    if (text.isEmpty || MediaQuery.sizeOf(context).height - widget.keyboardInset < _rowsMinHeight) {
+    if (text.isEmpty || MediaQuery.sizeOf(context).height - _keyboardInset < _rowsMinHeight) {
       _applyOpen(false);
       return;
     }
-    if (widget.maxLines > 1 && text.contains('\n')) {
+    if (_maxLines > 1 && text.contains('\n')) {
       _applyOpen(true);
       return;
     }
@@ -345,7 +394,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
   }
 
   void _keyboardMoved(double before) {
-    final inset = widget.keyboardInset;
+    final inset = _keyboardInset;
     if (inset == before || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     if (inset > before) {
       _keyboardDown = false;
@@ -361,7 +410,17 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncOpen(canMeasure: true));
+    final before = _keyboardInset;
+    final lines = _maxLines;
+    _page = context.dependOnInheritedWidgetOfExactType<_ComposerViewport>()?.metrics;
+    if (lines != _maxLines) _editor = null;
+    // _keyboardMoved already schedules a wrap measurement when needed. A second
+    // dry layout on every IME frame competes with the editor's actual layout.
+    if (_keyboardInset != before) {
+      _keyboardMoved(before);
+    } else {
+      _scheduleMeasure();
+    }
   }
 
   void _send() {
@@ -413,11 +472,20 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
       return KeyEventResult.handled;
     }
     if (key != LogicalKeyboardKey.escape) _lastEscape = null;
-    final sendEnter =
-        keys.isControlPressed ||
-        keys.isMetaPressed ||
-        (widget.hardwareEnterSends && !keys.isShiftPressed && !keys.isAltPressed);
-    if (sendEnter && (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter)) {
+    if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+      // Android IMEs can synthesize an Enter key instead of committing a
+      // newline. Without a scan code Flutter uses the Android key code
+      // (66 / 160), or zero on the older raw-key path.
+      final usage = event.physicalKey.usbHidUsage - LogicalKeyboardKey.androidPlane;
+      if (usage == 0 || usage == 66 || usage == 160) return KeyEventResult.ignored;
+      final current = androidDraftModifiers(event);
+      final sendEnter =
+          (current?.ctrl ?? keys.isControlPressed) ||
+          (current?.meta ?? keys.isMetaPressed) ||
+          (widget.hardwareEnterSends &&
+              !(current?.shift ?? keys.isShiftPressed) &&
+              !(current?.alt ?? keys.isAltPressed));
+      if (!sendEnter) return KeyEventResult.ignored;
       if (event is KeyRepeatEvent) return KeyEventResult.handled;
       final draft = widget.controller.text.trim().isNotEmpty || widget.hasAttachments;
       final dictating = widget.voice?.active ?? false;
@@ -453,6 +521,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
   @override
   void didUpdateWidget(Composer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _editor = null;
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_draftChanged);
       widget.controller.addListener(_draftChanged);
@@ -482,7 +551,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
       });
     }
     if ((oldWidget.footer == null) != (widget.footer == null) || (oldWidget.fullscreen && !widget.fullscreen)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _syncOpen(canMeasure: true));
+      _scheduleMeasure();
     } else if (oldWidget.maxLines != widget.maxLines && !_typing) {
       _scheduleMeasure();
     }
@@ -498,6 +567,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
   void dispose() {
     widget.controller.removeListener(_draftChanged);
     _draftEmpty.dispose();
+    _undo.dispose();
     widget.focusNode?.removeListener(_focusChanged);
     _footerFade.dispose();
     _open.dispose();
@@ -511,23 +581,45 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
   void _voiceMessage(VoiceMessage message) {
     if (!mounted) return;
     final voice = widget.voice;
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message.text),
-          persist: false,
-          action: message.openSettings && voice != null
-              ? SnackBarAction(label: appL10n.chatGoToSettings, onPressed: () => voice.bridge.openSettings())
-              : message.change
-              ? SnackBarAction(
-                  label: appL10n.nearbyChange,
-                  onPressed: () =>
-                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const VoiceSettingsPage())),
-                )
-              : null,
-        ),
-      );
+    final permission = message.openSettings ? voice?.bridge : null;
+    // The composer includes the tray. Keep the field and mic free to retry,
+    // even on pages without the main chat's measured bottom dock.
+    showComposerToast(
+      context,
+      message.text,
+      composerHeight: widget.fullscreen
+          ? 0
+          : context.size!.height + math.max(16.0, MediaQuery.paddingOf(context).bottom),
+      actionLabel: permission != null
+          ? appL10n.chatGoToSettings
+          : message.change
+          ? appL10n.nearbyChange
+          : null,
+      onAction: () {
+        if (permission != null) {
+          permission.openSettings();
+        } else if (mounted) {
+          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const VoiceSettingsPage()));
+        }
+      },
+    );
+  }
+
+  void _endVoiceHold(bool interrupted) {
+    final voice = widget.voice;
+    if (voice == null) return;
+    bool canSend() => mounted && widget.voice == voice && widget.canSendVoiceOnRelease?.call() == true;
+    unawaited(
+      voice.releaseHold(
+        interrupted: interrupted,
+        onFinal: !canSend()
+            ? null
+            : () {
+                if (!canSend() || widget.running || widget.waiting || widget.waitHint != null) return;
+                if (ModalRoute.isCurrentOf(context) != false) _send();
+              },
+      ),
+    );
   }
 
   void _startVoice({bool hold = false}) {
@@ -538,8 +630,13 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
     unawaited(voice.start(hold: hold));
   }
 
+  // The inset changes every frame, but the editor configuration only changes
+  // with its line budget or a new Composer. The Builder keeps its own theme,
+  // text scale and locale dependencies; the glass still animates via _open.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _editor ??= Builder(builder: _buildEditor);
+
+  Widget _buildEditor(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final dsh = DshColors.of(context);
@@ -571,17 +668,16 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
             final showStop = widget.running && empty && !dictating;
             final micAvailable = !dictating && !showStop && !widget.busy && (voice?.available ?? false);
             final showMic = micAvailable && empty;
-            final enabled =
-                !widget.busy && widget.connected && widget.sessionReady && (showStop || !empty);
+            final enabled = !widget.busy && widget.connected && widget.sessionReady && (showStop || !empty);
             final waiting = widget.waiting || widget.waitHint != null;
             final hint = switch (phase) {
-              VoicePhase.listening => l10n.chatListeningEllipsis,
+              VoicePhase.listening => voice?.holding == true ? l10n.voiceSlideCancel : l10n.chatListeningEllipsis,
               VoicePhase.transcribing => l10n.chatTranscribingEllipsis,
               _ =>
                 !widget.connected
                     ? l10n.chatConnectToSend
                     : !widget.sessionReady
-                    ? l10n.stateChatSynchronizing
+                    ? widget.placeholder ?? themeHint ?? l10n.chatComposerHint
                     : widget.waitHint ??
                           (widget.running && !waiting
                               ? widget.runningHint ?? l10n.chatGeneratingSteerHint
@@ -591,7 +687,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                 ? VoiceCancelKey(key: const ValueKey('voice-cancel'), onPressed: voice!.cancel)
                 : widget.leading;
             final accessory = dictating
-                ? VoiceWaveform(level: voice!.level, active: phase == VoicePhase.listening)
+                ? VoiceWaveform(level: voice!.level, active: phase == VoicePhase.listening, holding: voice.holding)
                 : widget.accessory;
 
             final _KeyMode mode;
@@ -610,7 +706,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                 phase == VoicePhase.transcribing ||
                 phase == VoicePhase.starting;
             // Keep the same recognizer until release, even after partial text arrives.
-            final holdTarget = voice?.holding == true || (_draftEmpty.value && micAvailable && !keyBusy);
+            final holdTarget = voice?.holding == true || (widget.holdEmptyFieldToTalk && _draftEmpty.value && micAvailable && !keyBusy);
 
             final leadingKey = leading == null
                 ? null
@@ -633,18 +729,29 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
               child: Focus(
                 canRequestFocus: false,
                 skipTraversal: true,
-                onKeyEvent: fullscreen ? null : widget.onKeyEvent,
+                onKeyEvent: (node, event) {
+                  if (widget.controller.value.composing.isCollapsed && extendAndroidDraftSelection(event)) {
+                    return KeyEventResult.handled;
+                  }
+                  if (fullscreen) return KeyEventResult.ignored;
+                  return widget.onKeyEvent?.call(node, event) ?? KeyEventResult.ignored;
+                },
                 child: VoicePressTarget(
                   onStart: holdTarget && !fullscreen ? () => _startVoice(hold: true) : null,
-                  onEnd: (interrupted) => voice?.releaseHold(interrupted: interrupted),
+                  onEnd: _endVoiceHold,
                   child: TextField(
                     groupId: widget.groupId,
                     controller: widget.controller,
+                    undoController: _undo,
                     focusNode: widget.focusNode,
+                    // Some IMEs commit an image as text, bypassing Clipboard.getData.
+                    inputFormatters: [
+                      TextInputFormatter.withFunction((old, next) => looksLikeBytes(next.text) ? old : next),
+                    ],
                     contentInsertionConfiguration: switch (widget.onContentInserted) {
                       final onInserted? => ContentInsertionConfiguration(
                         onContentInserted: onInserted,
-                        allowedMimeTypes: const ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
+                        allowedMimeTypes: const ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp'],
                       ),
                       null => null,
                     },
@@ -658,12 +765,29 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                           hasAttachment: widget.hasDesktopClipboardAttachment,
                         );
                       }
-                      return AdaptiveTextSelectionToolbar.editableText(editableTextState: editableTextState);
+                      ContextMenuButtonItem action(String label, VoidCallback apply) => ContextMenuButtonItem(
+                        label: label,
+                        onPressed: () {
+                          editableTextState.hideToolbar();
+                          apply();
+                        },
+                      );
+                      final editable = !editableTextState.widget.readOnly;
+                      return AdaptiveTextSelectionToolbar.buttonItems(
+                        anchors: editableTextState.contextMenuAnchors,
+                        buttonItems: [
+                          ...editableTextState.contextMenuButtonItems,
+                          if (editable && widget.onPasteImage != null)
+                            action(l10n.chatPasteImage, widget.onPasteImage!),
+                          if (editable && _undo.value.canUndo) action(l10n.macMenuUndo, _undo.undo),
+                          if (editable && _undo.value.canRedo) action(l10n.macMenuRedo, _undo.redo),
+                        ],
+                      );
                     },
                     readOnly: dictating || phase == VoicePhase.starting,
                     expands: fullscreen,
                     minLines: fullscreen ? null : 1,
-                    maxLines: fullscreen ? null : widget.maxLines,
+                    maxLines: fullscreen ? null : _maxLines,
                     textAlignVertical: fullscreen ? TextAlignVertical.top : null,
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
@@ -694,6 +818,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
               // Reparent the keyed editor in this frame: no second input connection or draft.
               return FullscreenDraft(
                 groupId: widget.groupId,
+                undo: _undo,
                 onDone: () => widget.onFullscreenChanged!(false),
                 child: field,
               );
@@ -730,6 +855,14 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                 duration: AppMotion.of(context, AppMotion.quick),
                 switchInCurve: AppMotion.std,
                 switchOutCurve: AppMotion.std,
+                // A shortcut leaving for dictation (or a different host) is no longer actionable.
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    for (final old in previous) IgnorePointer(child: old),
+                    ?current,
+                  ],
+                ),
                 transitionBuilder: (child, anim) => FadeTransition(
                   opacity: anim,
                   child: ScaleTransition(scale: Tween(begin: 0.9, end: 1.0).animate(anim), child: child),
@@ -750,7 +883,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                 onStart: voice?.holding == true || (mode == _KeyMode.mic && !keyBusy)
                     ? () => _startVoice(hold: true)
                     : null,
-                onEnd: (interrupted) => voice?.releaseHold(interrupted: interrupted),
+                onEnd: _endVoiceHold,
                 child: sendKey,
               ),
             ];
@@ -1104,8 +1237,6 @@ class _SendButton extends StatefulWidget {
   });
 
   final _KeyMode mode;
-
-  /// In place of 发送, for what sending does just now.
 
   /// Drawn like the mic key (something else on screen is primary).
   final bool quiet;
