@@ -202,7 +202,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: kotlin-checks
-          path: ${{ runner.temp }}/kotlin-tests.txt
+          path: |
+            ${{ runner.temp }}/kotlin-tests.txt
+            app/build/**/test-results/testArm64DebugUnitTest/TEST-*DroidspacesRuntimeTest.xml
           retention-days: 1
 
       - name: Generate slim Droidspaces runtime manifest (schema 3)

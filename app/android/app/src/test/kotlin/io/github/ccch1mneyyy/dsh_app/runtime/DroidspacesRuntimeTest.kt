@@ -21,10 +21,13 @@ class DroidspacesRuntimeTest {
                 writeText("#!/bin/sh\necho listed >> actions\necho '{\"running\":[]}'\n")
                 setExecutable(true)
             }
-            fun probe(guest: String, launch: Boolean = true): String {
+            fun probe(guest: String, launch: Boolean = true, hostNs: String = "net:[123]"): String {
                 val actions = File(dir, "actions").apply { writeText("") }
                 val run = "/bin/sh -c " + DroidspacesRuntime.shellQuote("echo ran >> actions\necho GUEST_UID=1000\n$guest")
-                val script = DroidspacesLaunchProbe.script(binary.path, run, launch)
+                // CI's unprivileged runner cannot necessarily inspect PID 1. Model a
+                // denied /proc/1 and a separately readable (or hidden) own namespace.
+                val mockHost = "readlink() { [ \"\$1\" = /proc/self/ns/net ] || return 1; echo '$hostNs'; }\n"
+                val script = mockHost + DroidspacesLaunchProbe.script(binary.path, run, launch)
                 val proc = ProcessBuilder("/bin/sh", "-c", script).directory(dir).redirectErrorStream(true).start()
                 val out = proc.inputStream.bufferedReader().use { it.readText() }
                 assertEquals(out, 0, proc.waitFor())
@@ -32,11 +35,12 @@ class DroidspacesRuntimeTest {
                 assertEquals(out.contains("__DS_SHOW_BEGIN__"), actions.readLines().contains("listed"))
                 return out
             }
-            val host = "echo GUEST_NETNS=\$(readlink /proc/1/ns/net)"
+            val host = "echo 'GUEST_NETNS=net:[123]'"
             val direct = probe(host)
             assertTrue(direct, direct.contains(DroidspacesLaunchProbe.DIRECT))
             assertFalse(direct, direct.contains("__DS_SHOW_BEGIN__"))
             assertTrue(probe(host, launch = false).contains("__DS_SHOW_BEGIN__"))
+            assertTrue(probe(host, hostNs = "").contains("__DS_SHOW_BEGIN__"))
             assertTrue(probe("echo GUEST_NETNS=other").contains("__DS_SHOW_BEGIN__"))
             assertTrue(probe("echo GUEST_NETNS=").contains("__DS_SHOW_BEGIN__"))
             val pending = probe("$host\necho __DS_WORKDIR_PENDING__\nexit 75")

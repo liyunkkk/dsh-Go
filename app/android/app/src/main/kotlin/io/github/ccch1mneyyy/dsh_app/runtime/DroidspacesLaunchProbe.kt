@@ -8,7 +8,7 @@ internal object DroidspacesLaunchProbe {
     fun script(binary: String, run: String, launch: Boolean): String {
         val bin = DroidspacesRuntime.shellQuote(binary)
         val prelude = $$$"""
-            HOST_NETNS=$(readlink /proc/1/ns/net 2>/dev/null || true)
+            HOST_NETNS=$(readlink /proc/1/ns/net 2>/dev/null || readlink /proc/self/ns/net 2>/dev/null || true)
             echo "__DS_HOST_NETNS__=$HOST_NETNS"
             if [ ! -x $$$bin ]; then echo __DS_NO_BIN__; exit 0; fi
         """.trimIndent()
