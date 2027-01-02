@@ -59,7 +59,7 @@ OnboardingStep? initialOnboardingStep({
   bool hasCustomProvider = false,
 }) {
   if (status.remoteOnly) return null;
-  final installedCurrent = status.installedVersion != null && status.installedVersion == status.bundledVersion;
+  final installedCurrent = status.runtimePrepared;
   final needsRuntime = switch (status.phase) {
     RuntimePhase.notInstalled || RuntimePhase.installing => true,
     RuntimePhase.error => !installedCurrent,

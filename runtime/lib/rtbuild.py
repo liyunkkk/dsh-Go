@@ -1615,6 +1615,34 @@ def droidspaces_overlay(overlay, shim, version):
     return result
 
 
+TERMINAL_HELPERS = ('terminal.ts', 'retention.ts', 'shells.ts', 'agent.ts', 'screen.ts', 'stream.ts')
+TERMINAL_CACHE = DSH_GO_BRIDGE.lstrip('/') + '/lib/terminals/prepared.json'
+
+
+def prepare_terminal_helpers(entries, node_version):
+    # Run the host's matching Node transformer once on the exact archived TS,
+    # never importing the downloaded code. Keep original sources and URLs:
+    # upstream exports and runtime hooks still see the installed package.
+    root = 'opt/dsh/node_modules/@deepseek-ai/dsh-api-terminal-controller/src/'
+    sources = {name: entries[root + name].read().decode('utf-8') for name in TERMINAL_HELPERS}
+    script = '''
+import { stripTypeScriptTypes } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { hash } from 'node:crypto';
+const files = {};
+for (const [name, source] of Object.entries(JSON.parse(readFileSync(0, 'utf8')))) {
+  const js = stripTypeScriptTypes(source, {mode: 'transform'});
+  files[name] = {js, digest: hash('sha256', source + '\\0' + js)};
+}
+process.stdout.write(JSON.stringify({node: process.versions.node, files}));
+'''
+    data = subprocess.check_output(['node', '--input-type=module', '-e', script],
+                                   input=json.dumps(sources).encode(), env={'PATH': os.environ['PATH']})
+    if json.loads(data)['node'] != node_version:
+        raise SystemExit('standalone terminal helpers require host Node ' + node_version)
+    entries[TERMINAL_CACHE] = Entry('file', 0o644, data=data, origin='overlay')
+
+
 def check_droidspaces_entries(entries, abi, report):
     # npm ci can succeed with missing optional native packages, especially on an x64 host.
     cpu = ABI[abi]["npm_cpu"]
@@ -1631,7 +1659,7 @@ def check_droidspaces_entries(entries, abi, report):
     for path in ("opt/node/LICENSE", "usr/local/lib/node_modules/pnpm/LICENSE", scope + "dsh/LICENSE",
                  scope + "dsh/lib/bin.js", scope + "dsh-session-persistence-jsonl/lib/dsh-go-deletion.mjs",
                  scope + f"libreoffice-kit-linux-{cpu}-glibc/bin/dsoffice",
-                 *(scope + "dsh-api-terminal-controller/src/" + n for n in ("terminal.ts", "retention.ts", "shells.ts")),
+                 TERMINAL_CACHE, *(scope + "dsh-api-terminal-controller/src/" + n for n in TERMINAL_HELPERS),
                  "opt/dsh-go/dsh-go-bridge/lib/index.js", "opt/dsh-go/boot-cache.mjs", "opt/dsh-go/local-web.mjs"):
         entry = archive_file(entries, path)
         if not entry or not entry.size():
@@ -1776,6 +1804,7 @@ def cmd_assemble(args):
                               with_bridge=bool(args.bridge))
     if standalone:
         overlay = droidspaces_overlay(overlay, args.droidspaces_shim, runtime_info["runtimeVersion"])
+        prepare_terminal_helpers(entries, runtime_info['nodeVersion'])
     entries.update(overlay)
 
     # 5. ELF audit + arch/libc pruning; Termux-style fixes for node-pty helpers

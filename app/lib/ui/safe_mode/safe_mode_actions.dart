@@ -255,6 +255,7 @@ abstract final class SafeModeActions {
   // Android re-extracts a current engine only in the error phase. The
   // installed marker distinguishes this from first install or a reset.
   static bool canReinstallEngine(RuntimeStatus status) =>
+      !status.droidspacesOnly &&
       status.phase == RuntimePhase.error &&
       status.failure?.kind == FailureKind.launchFailed &&
       !status.rootMaintenanceEnabled &&

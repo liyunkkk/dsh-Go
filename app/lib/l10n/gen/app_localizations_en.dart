@@ -24106,6 +24106,47 @@ class L10nEn extends L10n {
   String get phoneDroidspacesImportFieldPath => 'Archive path (host or container path)';
 
   @override
+  String get phoneEngineBrowse => 'Choose engine file';
+
+  @override
+  String get phoneEngineActual => 'Container version';
+
+  @override
+  String get phoneEngineUnknown => 'Engine version not detected yet';
+
+  @override
+  String get phoneEngineDownload => 'Download and install matching engine';
+
+  @override
+  String get phoneEngineDownloadHint =>
+      'Fetch the matching GitHub build via nightly.link and verify it before switching. Choose a local file if the build has expired.';
+
+  @override
+  String get phoneEngineAuto => 'Automatically update container engine';
+
+  @override
+  String get phoneEngineAutoHint =>
+      'On this page, download and install the matching update when the engine is stopped and out of date. Running tasks are left alone.';
+
+  @override
+  String get phoneEngineRollback => 'Switch to previous engine';
+
+  @override
+  String get phoneEngineRollbackOk => 'Previous engine restored; automatic updates turned off';
+
+  @override
+  String get phoneEngineMissingPath => 'Archive not found. Use Choose engine file to locate it.';
+
+  @override
+  String get phoneEngineBadArchive => 'Incomplete engine or version check failed. Original engine retained.';
+
+  @override
+  String get phoneEngineNetwork => 'Download failed. Check your connection or choose a local engine file.';
+
+  @override
+  String get phoneEngineWorking => 'Downloading, verifying and switching engines…';
+
+  @override
   String get phoneDroidspacesImportRunning => 'Importing container engine…';
 
   @override

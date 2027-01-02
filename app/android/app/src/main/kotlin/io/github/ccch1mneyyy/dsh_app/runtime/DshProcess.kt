@@ -108,6 +108,10 @@ class DshProcess(
     val launchDiagnostics = LaunchDiagnostics()
     val executionMode: String? get() = launchDiagnostics.currentMode(process?.isAlive == true)
 
+    // A matching port, pid file or deployment marker alone is never evidence of a live run.
+    internal val liveForReattach: Boolean
+        get() = readyReported && !stopping && startupError == null && process?.isAlive == true
+
     var directFallbackReason: String? = null
         private set
 

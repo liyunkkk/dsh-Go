@@ -26,10 +26,34 @@ internal class RuntimeServiceRecovery(
     @Volatile var runStopOwner: String = stopOwner
         private set
 
+    /** Covers the gap between startForegroundService and consumption of ACTION_START. */
+    val hasPendingStart: Boolean get() = synchronized(this) { requested != null && stopOwner != runStopOwner }
+
+    // Only this process can consume the ticket. An old service intent must never start a new run.
+    private var attachTicket: String? = null
+
+    @Synchronized fun requestAttach(liveManaged: Boolean, serviceRunning: Boolean): String? {
+        if (!liveManaged || attachTicket != null || retryTarget(serviceRunning) != Retry.SERVICE) return null
+        return java.util.UUID.randomUUID().toString().also { attachTicket = it }
+    }
+
+    @Synchronized fun consumeAttach(ticket: String): Boolean {
+        if (ticket != attachTicket) return false
+        attachTicket = null
+        return true
+    }
+
     /** A live start can use temporary env; a new process must never silently drop it. */
     @Synchronized fun request(options: Snapshot, hasTemporaryEnvironment: Boolean, newStart: Boolean = true) {
         // Fence an old STOP before the Service consumes START and advances the runtime generation.
-        if (newStart) stopOwner = java.util.UUID.randomUUID().toString()
+        if (newStart) {
+            stopOwner = java.util.UUID.randomUUID().toString()
+            attachTicket = null
+        } else {
+            // A late Flutter start must not re-arm recovery after an accepted stop.
+            if (requested == null && hint == null) return
+            if (!hasTemporaryEnvironment && requested == options && hint == options) return
+        }
         requested = options
         updateHint(if (hasTemporaryEnvironment) null else options)
     }
@@ -38,6 +62,7 @@ internal class RuntimeServiceRecovery(
 
     @Synchronized fun beginRun() {
         // Automatic stops belong to this run, even after a later request has been accepted.
+        attachTicket = null
         runStopOwner = stopOwner
     }
 
@@ -58,6 +83,7 @@ internal class RuntimeServiceRecovery(
     }
 
     @Synchronized fun clear() {
+        attachTicket = null
         requested = null
         updateHint(null)
     }

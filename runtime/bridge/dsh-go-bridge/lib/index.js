@@ -16,6 +16,7 @@
 //
 // Zero dependencies: the dsh-app runtime loads this file by absolute path, where no
 // @deepseek-ai package resolves.
+import { channel } from 'node:diagnostics_channel';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -296,6 +297,7 @@ function packageList(ctx, graph) {
 }
 
 export function apply(ctx, config) {
+  channel('dsh-go.boot').publish('bridge');
   const options = isObject(config) ? config : {};
   const persist = options.persist !== false;
   const open = [...DEFAULT_OPEN_ROUTES, ...(Array.isArray(options.openRoutes) ? options.openRoutes.filter((r) => typeof r === "string") : [])];

@@ -480,6 +480,7 @@ Future<DiagnosticsSnapshot> collectDiagnostics(
     performance: {
       ...performanceDiagnostics(ref),
       'imeFrames': imeFrameTimings.snapshot(),
+      'sceneFrames': imeFrameTimings.sceneSnapshot(),
       'settingsIsland': islandPerformanceSnapshot(),
       if (protection != null && protection.supported)
         'iosBackgroundProtection': {

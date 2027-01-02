@@ -38,6 +38,7 @@ import '../common/bleed.dart';
 import '../common/brief_notice.dart';
 import '../hive/second_look_sheet.dart';
 import '../common/fluid_bits.dart';
+import '../common/keyboard_motion.dart';
 import '../common/smooth_size.dart';
 import '../common/ui_trace.dart';
 import '../features/feature_format.dart' show formatWhen;
@@ -80,6 +81,7 @@ import 'widgets/user_bubble.dart';
 
 part 'chat_list_follow.dart';
 part 'chat_list_landing.dart';
+part 'chat_list_viewport.dart';
 part 'chat_row_list.dart';
 
 /// Sends [text] with [images] in conversation [sessionId] (a fork just made).
@@ -299,6 +301,7 @@ class _ChatListState extends ConsumerState<ChatList>
   static const _maxBuiltRows = 128;
   final Map<String, ({ChatRow row, double gap, bool divided, int? slot, Widget widget})> _built = {};
   SliverList? _historySliver;
+  int _shellGeneration = 0;
   Duration? _builtMotion;
   Locale? _builtLocale;
   ThemeShapeSpec _builtShapes = const ThemeShapeSpec();
@@ -401,6 +404,11 @@ class _ChatListState extends ConsumerState<ChatList>
 
   void _forgetBuiltRows() {
     _built.clear();
+    _forgetHistory();
+  }
+
+  void _forgetHistory() {
+    _shellGeneration++;
     _historySliver = null;
   }
 
@@ -444,7 +452,7 @@ class _ChatListState extends ConsumerState<ChatList>
     // Null: no row before the center, everything after it.
     _splitKey = index == 0 ? null : _rows[index - 1].key;
     _splitChosen = true;
-    _historySliver = null;
+    _forgetHistory();
   });
 
   @override
@@ -533,7 +541,6 @@ class _ChatListState extends ConsumerState<ChatList>
     final previousKeys = _index;
     final previousSplit = _split;
     final hadSplit = _splitChosen;
-    final hadPending = previousRows.any((row) => row is PendingRow);
     final previousOldest = _oldestRowSeq;
     _oldestRowSeq = s.items
         .map(
@@ -573,14 +580,18 @@ class _ChatListState extends ConsumerState<ChatList>
     if (unchanged == null || draftSays != _draftSays) {
       _forgetBuiltRows();
     } else if (unchanged < previousSplit) {
-      _historySliver = null;
+      _forgetHistory();
     }
     _draftSays = draftSays;
     // 被插话切开的轮:前几片的摘要行(`tp<轮起点>@<插话>`)跟最后一片一起收。
     // 这一帧没建出来的(在屏幕外)不留到以后:翻回去时不该再播一遍。
     if (_settling.isNotEmpty) _settlePieces(_settling, _rows, _index, _afterFrame);
     _autoAnswered = s.autoAnswered;
-    if (!identical(previousKeys, _index)) {
+    // A draft delta reuses the exact key index. Don't walk the whole history
+    // looking for pending / folded keys when there cannot be a new row.
+    final keysChanged = !identical(previousKeys, _index);
+    final hadPending = keysChanged && previousRows.any((row) => row is PendingRow);
+    if (keysChanged) {
       _markFresh(previousKeys, hadPending: hadPending, loading: s.loading);
       _afterFrame(_updatePrevious);
     }
@@ -636,7 +647,7 @@ class _ChatListState extends ConsumerState<ChatList>
       _splitKey = folded.isEmpty ? _lastStableKey(beforeSeq: s.runningTurn?.startSeq) : folded.first.key;
     }
 
-    if (_split != previousSplit) _historySliver = null;
+    if (_split != previousSplit) _forgetHistory();
 
     if (uiTraceEnabled) {
       uiTrace('chat-list', 'rows', {
@@ -669,7 +680,7 @@ class _ChatListState extends ConsumerState<ChatList>
         }
       }
     } else {
-      final added = !s.loading && hadSplit
+      final added = keysChanged && !s.loading && hadSplit
           ? _countAddedTrailingRows(
               previousKeys,
               previousRows: previousRows,
@@ -887,7 +898,7 @@ class _ChatListState extends ConsumerState<ChatList>
       return;
     }
     if (key != null) {
-      if (_splitKey != key) _historySliver = null;
+      if (_splitKey != key) _forgetHistory();
       _splitChosen = true;
       _splitKey = key;
       _pinned = key == _rows.lastOrNull?.key;
@@ -1166,9 +1177,27 @@ class _ChatListState extends ConsumerState<ChatList>
         _afterFrame(() => ref.read(chatRevealProvider.notifier).consumeVersion(reveal));
       }
     });
+    final jump = _jumpButton(s);
+    final allowPrevious = s.approvals.isEmpty && s.questions.isEmpty;
     return MarkdownImageScope(
       sessionId: widget.sessionId,
-      child: LayoutBuilder(
+      child: _ChatListViewport(
+        rows: rows,
+        // Same invalidation as the row cache, plus geometry, pagination and
+        // overlays. No ChatState identity here: it changes on every delta.
+        shell: (
+          host, widget.sessionId, _shellGeneration, split, widget.topInset, widget.bottomInset,
+          headroom, s.loading, s.loadingOlder, s.hasMoreHistory, _prefetchedHead, _oldestRowSeq,
+          jump, allowPrevious,
+        ),
+        position: () => _pinned && !_userHasList && !_held && _openingVersion == null && _scroll.hasClients
+            ? _scroll.position
+            : null,
+        onRelease: (overflow) {
+          // A drag can take over between the last translated frame and the
+          // real layout. Preserve its *visible* anchor, not the oversized one.
+          if (!_pinned) _anchorPixels -= overflow;
+        },
         builder: (context, constraints) {
           final viewport = constraints.maxHeight;
           if (_lastViewport != null && _lastViewport != viewport && _pinned) {
@@ -1246,16 +1275,21 @@ class _ChatListState extends ConsumerState<ChatList>
                               },
                             ),
                           ),
-                          SliverList(
+                          Builder(
                             key: _centerKey,
-                            delegate: _ForwardRowDelegate(
-                              (context, i) => _buildRow(split + i, forward: (context: context, slot: i)),
-                              childCount: rows.length - split,
-                              findChildIndexCallback: (key) {
-                                final i = key is ValueKey<String> ? _index[key.value] : null;
-                                return i == null || i < split ? null : i - split;
-                              },
-                            ),
+                            builder: (context) {
+                              final count = _ForwardRows.lengthOf(context) - split;
+                              return SliverList(
+                                delegate: _ForwardRowDelegate(
+                                  (context, i) => _buildRow(split + i, forward: (context: context, slot: i)),
+                                  childCount: count,
+                                  findChildIndexCallback: (key) {
+                                    final i = key is ValueKey<String> ? _index[key.value] : null;
+                                    return i == null || i < split ? null : i - split;
+                                  },
+                                ),
+                              );
+                            },
                           ),
                           SliverToBoxAdapter(child: SizedBox(height: bottomPad)),
                         ],
@@ -1265,13 +1299,13 @@ class _ChatListState extends ConsumerState<ChatList>
                 ),
               ),
               // Keep the previous prompt clear of row actions when the gutter fits it.
-              if (previousFits && s.approvals.isEmpty && s.questions.isEmpty)
+              if (previousFits && allowPrevious)
                 Positioned(
                   right: beside ? math.max(edge, gutter - _JumpToBottom._size) : right,
                   bottom: previousBottom,
                   child: _previousButton,
                 ),
-              Positioned(right: right, bottom: bottom, child: _jumpButton(s)),
+              Positioned(right: right, bottom: bottom, child: jump),
             ],
           );
         },
@@ -1302,7 +1336,7 @@ class _ChatListState extends ConsumerState<ChatList>
       return built.widget;
     }
     if (!reusable) {
-      if (index < _split) _historySliver = null;
+      if (index < _split) _forgetHistory();
       _built.remove(row.key);
     }
     Widget? body;

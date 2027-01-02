@@ -197,6 +197,10 @@ DeepSeek 对话导入由 `packages/dsh_client/lib/src/deepseek_import_api.dart` 
 
 Android 工作版的启动与交互性能检查：
 
+- 处于同一进程且已就绪的受管引擎由 `LaunchStart` 复用；服务缺失时仅用一次性 `ACTION_ATTACH` 补前台服务。`RuntimeController` 使用容器探测的版本，APK 清单是目标版本而非安装证明。`app/lib/ui/engine/engine_release_controls.dart` 在引擎页按容器选择更新，默认手动；开启自动后仅在停机且版本落后时触发。签名 APK 固定同一 Actions 运行的归档大小和 SHA-256，`EngineDownload` 通过 nightly.link 获取临时制品并校验，过期用本地选包。`EngineReleases` 原子切换、保留上一版，试运行在就绪前意外退出则回滚，手动停止不触发。验证：`EngineReleasesTest`、`RuntimeServiceRecoveryTest`、`LaunchStartTest`、`app/test/engine/droidspaces_section_test.dart`。
+- `app/lib/ui/chat/chat_list_viewport.dart` 保持长对话贴底时滚动视口稳定，短内容、拖动、阅读历史沿用真实尺寸。`app/lib/performance/scene_motion.dart` 记录交互与玻璃策略分组 `performance.sceneFrames`，分组间可重叠，并非独占 GPU 耗时。验证：`chat_top_boundary_test.dart`、`stream_rebuild_guard_test.dart`、`scene_motion_test.dart`。
+- `runtime/lib/rtbuild.py` 以锁定版本 Node 预转译六个终端模块，保留 TypeScript 回退；`startup-web` 里程碑是相对 Node 启动的累计耗时，不相加。验证：`node --test runtime/tests/boot-perf-work.test.mjs`。
+
 - `runtime/build-droidspaces-engine.sh` 通过 `runtime/build-runtime.sh --droidspaces` 和 `runtime/lib/rtbuild.py` 打包独立引擎；复用 Node、npm 锁和 Android 补丁校验，不分发 Ubuntu base。`runtime/boot/boot-cache.mjs` 在 URL 输出后通知启动脚本解除短期调度，私有目录只传就绪状态。验证：`python3 -IB runtime/tests/test_standalone_work.py`、`node --test runtime/tests/boot-cache.test.mjs`。
 - `app/lib/ui/common/keyboard_motion.dart` 在输入区键盘移动期间降载玻璃特效。`app/lib/performance/ime_frame_timings.dart` 以帧号匹配构建与光栅时间，`app/lib/diagnostics/diagnostics_bundle.dart` 导出 `performance.imeFrames`。验证：`app/test/chat/work_keyboard_insets_test.dart`、`app/test/performance/ime_frame_timings_test.dart`。
 - `app/assets/islands/island.js` → `app/lib/ui/plugins/islands/island_handle.dart` → `app/lib/diagnostics/island_metrics.dart`：设置岛可选 `progress` 只接收当前加载的白名单阶段，以原生侧计时；`performance.settingsIsland` 不记录页面、用户或插件标识。验证：`node --test runtime/tests/island-perf-settings.test.mjs` 与 `app/test/plugins/islands/`。

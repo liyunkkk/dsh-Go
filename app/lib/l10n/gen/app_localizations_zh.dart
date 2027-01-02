@@ -22969,6 +22969,45 @@ class L10nZh extends L10n {
   String get phoneDroidspacesImportFieldPath => '引擎包路径（宿主机或容器内路径）';
 
   @override
+  String get phoneEngineBrowse => '选择引擎文件';
+
+  @override
+  String get phoneEngineActual => '容器实际版本';
+
+  @override
+  String get phoneEngineUnknown => '尚未探测到引擎版本';
+
+  @override
+  String get phoneEngineDownload => '下载并安装匹配引擎';
+
+  @override
+  String get phoneEngineDownloadHint => '通过 nightly.link 获取对应的 GitHub 构建，校验通过后切换。在线包过期时请选本地文件。';
+
+  @override
+  String get phoneEngineAuto => '自动更新容器引擎';
+
+  @override
+  String get phoneEngineAutoHint => '在本页检测到引擎已停止且版本较旧时，自动下载并安装匹配版本。保持运行时不打断任务。';
+
+  @override
+  String get phoneEngineRollback => '切回上一版引擎';
+
+  @override
+  String get phoneEngineRollbackOk => '已切回上一版引擎，自动更新已关闭';
+
+  @override
+  String get phoneEngineMissingPath => '找不到引擎包，请点「选择引擎文件」重新选取';
+
+  @override
+  String get phoneEngineBadArchive => '引擎包不完整或版本校验失败，已保留原引擎';
+
+  @override
+  String get phoneEngineNetwork => '在线下载失败，请检查网络或选用本地引擎包';
+
+  @override
+  String get phoneEngineWorking => '正在下载、校验和切换引擎…';
+
+  @override
   String get phoneDroidspacesImportRunning => '正在导入容器引擎包…';
 
   @override

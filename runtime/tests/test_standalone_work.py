@@ -79,7 +79,7 @@ main --droidspaces arm64-v8a 'test shim' 'output archive'
         scope = self.root / 'dsh/node_modules/@deepseek-ai'
         for name in ('dsh/LICENSE', 'dsh/lib/bin.js', 'dsh-session-persistence-jsonl/lib/dsh-go-deletion.mjs',
                      'libreoffice-kit-linux-arm64-glibc/bin/dsoffice', 'dsh-cua-macos/index.js', SYSTEM,
-                     *(f'dsh-api-terminal-controller/src/{n}.ts' for n in ('terminal', 'retention', 'shells'))):
+                     *(f'dsh-api-terminal-controller/src/{n}.ts' for n in ('terminal', 'retention', 'shells', 'screen', 'agent', 'stream'))):
             (scope / name).parent.mkdir(parents=True, exist_ok=True)
             (scope / name).write_bytes(elf(183) if name == SYSTEM else b'fixture')
         pnpm = self.root / 'pnpm/node_modules/pnpm'
@@ -87,10 +87,12 @@ main --droidspaces arm64-v8a 'test shim' 'output archive'
         for name in ('LICENSE', 'bin/pnpm.mjs', 'bin/pnpx.mjs'):
             (pnpm / name).write_text('fixture')
         (self.root / 'shim').write_text('#!/bin/sh\n')
+        node = subprocess.check_output(['node', '-p', 'process.versions.node'], text=True).strip()
         command = [sys.executable, '-IB', str(RUNTIME / 'lib/rtbuild.py'), 'assemble', '--abi', 'arm64-v8a',
                    '--droidspaces-shim', 'shim', '--node', 'node.tar', '--bridge', str(BRIDGE),
                    '--pnpm-prefix', 'pnpm', '--dsh-prefix', 'dsh', '--prune-dev-metadata', '--compress', 'gz',
-                   '--out', 'fixture.tar.gz', '--report', 'report.json', '--runtime-info', '{"runtimeVersion":"fixture"}']
+                   '--out', 'fixture.tar.gz', '--report', 'report.json', '--runtime-info',
+                   json.dumps({'runtimeVersion': 'fixture', 'nodeVersion': node})]
         run = subprocess.run(command, cwd=self.root, capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         with tarfile.open(self.root / 'fixture.tar.gz') as archive:
@@ -101,6 +103,10 @@ main --droidspaces arm64-v8a 'test shim' 'output archive'
             self.assertIn('opt/dsh-go/dsh-go-bridge/lib/vendor/agent-backends/agent-backends.mjs', names)
             self.assertIn('etc/dsh-app/licenses/LICENSE', names)
             self.assertIn('etc/dsh-app/licenses/THIRD_PARTY_NOTICES.md', names)
+            prepared = json.load(archive.extractfile('opt/dsh-go/dsh-go-bridge/lib/terminals/prepared.json'))
+            self.assertEqual(prepared['node'], node)
+            self.assertEqual(len(prepared['files']), 6)
+            self.assertEqual(prepared['files']['shells.ts']['js'].strip(), 'fixture;')
             self.assertEqual(archive.extractfile('.dsh-go-version').read(), b'fixture\n')
             self.assertEqual(archive.getmember('bin/dsh').mode, 0o755)
             self.assertEqual(archive.getmember('bin/pnpm').linkname, '../usr/local/lib/node_modules/pnpm/bin/pnpm.mjs')

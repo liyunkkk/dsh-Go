@@ -2,6 +2,7 @@ import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/ui/engine/droidspaces_section.dart';
+import 'package:dsh_app/ui/engine/engine_release_controls.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:flutter/material.dart';
@@ -65,6 +66,17 @@ class _Bridge extends RuntimeBridge {
 }
 
 void main() {
+  test('work updates require a strictly newer pinned revision, not a custom engine', () {
+    expect(newerWorkEngine('r18-work-dsh0.3', 'r19-work-dsh0.3'), isTrue);
+    expect(newerWorkEngine('r19-work-dsh0.3', 'r19-work-dsh0.3'), isFalse);
+    expect(newerWorkEngine('r20-work-dsh0.3', 'r19-work-dsh0.3'), isFalse);
+    expect(newerWorkEngine('custom', 'r19-work-dsh0.3'), isFalse);
+    expect(newerWorkEngine(null, 'r19-work-dsh0.3'), isFalse);
+    const external = RuntimeStatus(phase: RuntimePhase.error, droidspacesOnly: true, bundledVersion: 'r19-work-x');
+    expect(external.runtimePrepared, isTrue);
+    expect(external.installedVersion, isNull);
+  });
+
   Future<void> show(WidgetTester tester, _Runtime runtime, _Bridge bridge) async {
     tester.view.physicalSize = const Size(360, 1200);
     tester.view.devicePixelRatio = 1;
@@ -201,9 +213,12 @@ void main() {
 
     await tester.tap(find.text(l10n.phoneDroidspacesImportEngine));
     await tester.pumpAndSettle();
+    expect(find.text(l10n.phoneEngineBrowse), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    await tester.enterText(find.byType(TextField), '/sdcard/Download/work dir/dsh-engine-arm64-v8a.tar.xz');
     await tester.tap(find.text(l10n.commonInstall));
     await tester.pumpAndSettle();
-    expect(bridge.importCalls, ['/storage/emulated/0/Download/dsh-engine-arm64-v8a.tar.xz']);
+    expect(bridge.importCalls, ['/sdcard/Download/work dir/dsh-engine-arm64-v8a.tar.xz']);
 
     await tester.tap(find.text(l10n.phoneDroidspacesClearLegacyTitle));
     await tester.pumpAndSettle();

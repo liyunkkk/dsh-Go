@@ -34,7 +34,7 @@ class RuntimeServiceRecoveryTest {
         }
     }
 
-    @Test fun removingTaskKeepsByDefaultAndExplicitStopCancelsRecoveryBeforeTheServiceCallback() {
+    @Test fun removingTaskRespectsThePreferenceAndCancelsRecoveryBeforeTheServiceCallback() {
         val store = Store()
         val recovery = store.controller()
         val options = RuntimeServiceRecovery.Snapshot(true, false)
@@ -234,5 +234,83 @@ class RuntimeServiceRecoveryTest {
         assertTrue(RuntimeServiceRecovery.acceptsStop(1, 1, "new-process", "new-process"))
         // The notification's manual stop intentionally has no generation or owner.
         assertTrue(RuntimeServiceRecovery.acceptsStop(null, 1, null, "new-process"))
+    }
+
+    @Test fun pendingStartSpansOnlyTheServiceDispatchGapAndStopCancelsIt() {
+        val store = Store()
+        val recovery = store.controller()
+        val options = RuntimeServiceRecovery.Snapshot(true, false)
+        assertFalse(recovery.hasPendingStart)
+        recovery.request(options, false)
+        assertTrue(recovery.hasPendingStart)
+        store.flushToDisk()
+        assertFalse(store.controller().hasPendingStart) // A disk hint is not a live START.
+        recovery.clear()
+        assertFalse(recovery.hasPendingStart)
+        recovery.request(options, true)
+        assertTrue(recovery.hasPendingStart)
+        recovery.beginRun()
+        assertFalse(recovery.hasPendingStart)
+    }
+
+    @Test fun duplicateJoinDoesNotRewritePreferencesOrUndoAnExplicitStop() {
+        val store = Store()
+        val recovery = store.controller()
+        val options = RuntimeServiceRecovery.Snapshot(false, true)
+        recovery.request(options, false)
+        recovery.beginRun()
+        repeat(3) { recovery.request(options, false, newStart = false) }
+        assertEquals(listOf(options), store.updates)
+        recovery.clear()
+        recovery.request(options, false, newStart = false)
+        assertEquals(listOf(options, null), store.updates)
+        assertNull(recovery.optionsForStart(recreated = false))
+        assertNull(recovery.requestAttach(liveManaged = true, serviceRunning = false))
+    }
+
+    @Test fun onlyALiveManagedRunCanRequestOneForegroundAttachment() {
+        for (temporary in listOf(false, true)) {
+            val store = Store()
+            val recovery = store.controller()
+            recovery.request(RuntimeServiceRecovery.Snapshot(true, false), temporary)
+            assertNull(recovery.requestAttach(liveManaged = true, serviceRunning = false))
+            recovery.beginRun()
+            assertNull(recovery.requestAttach(liveManaged = false, serviceRunning = false))
+            assertNull(recovery.requestAttach(liveManaged = true, serviceRunning = true))
+            val ticket = checkNotNull(recovery.requestAttach(liveManaged = true, serviceRunning = false))
+            assertNull(recovery.requestAttach(liveManaged = true, serviceRunning = false))
+            store.flushToDisk()
+            assertFalse(store.controller().consumeAttach(ticket))
+            assertFalse(recovery.consumeAttach(""))
+            assertTrue(recovery.consumeAttach(ticket))
+            assertFalse(recovery.consumeAttach(ticket))
+            assertEquals(!temporary, recovery.canRecreate)
+            assertEquals(1, store.updates.size)
+        }
+    }
+
+    @Test fun taskRemovalRetryOrReplacementFencesOldAttachmentCallbacks() {
+        val recovery = Store().controller()
+        val options = RuntimeServiceRecovery.Snapshot(true, false)
+        recovery.request(options, false)
+        recovery.beginRun()
+        fun attach() = checkNotNull(recovery.requestAttach(liveManaged = true, serviceRunning = false))
+        val preserved = attach()
+        recovery.stopOnRemoval(false)
+        assertTrue(recovery.consumeAttach(preserved))
+        val stopped = attach()
+        recovery.stopOnRemoval(true)
+        assertFalse(recovery.consumeAttach(stopped))
+        recovery.request(options, false)
+        recovery.beginRun()
+        val retry = attach()
+        recovery.beginRun()
+        val replaced = attach()
+        recovery.request(options, false)
+        recovery.beginRun()
+        val current = attach()
+        assertFalse(recovery.consumeAttach(retry))
+        assertFalse(recovery.consumeAttach(replaced))
+        assertTrue(recovery.consumeAttach(current))
     }
 }

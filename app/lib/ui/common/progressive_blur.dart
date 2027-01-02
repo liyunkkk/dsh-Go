@@ -122,7 +122,7 @@ class ProgressiveBlur extends StatelessWidget {
         !uiTraceNoBlur &&
         !AppMotion.reduced(context) &&
         AppMotion.progressiveBlur(context) &&
-        !ImeMotion.activeOf(context);
+        !ImeMotion.deferGlassOf(context);
     final inner = child;
     if (!active) {
       if (inner == null) return const SizedBox.shrink();

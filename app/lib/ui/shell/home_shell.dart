@@ -15,6 +15,7 @@ import '../../desktop/platform.dart';
 import '../../desktop/ui/desktop_frame.dart';
 import '../../l10n/l10n.dart';
 import '../../links/app_links.dart';
+import '../../performance/scene_motion.dart';
 import '../../pets/overlay_channel.dart' show petOverlayChannelProvider;
 import '../../pets/pet_overlay_bridge.dart';
 import '../../state/adaptive_layout_state.dart';
@@ -726,6 +727,7 @@ class _DrawerOverlay extends StatelessWidget {
       child: RepaintBoundary(child: drawer),
       builder: (context, drawer) {
         final progress = animation.value;
+        if (progress > 0 && progress < 1) SceneMotion.drawer(context);
         return Stack(
           fit: StackFit.expand,
           children: [

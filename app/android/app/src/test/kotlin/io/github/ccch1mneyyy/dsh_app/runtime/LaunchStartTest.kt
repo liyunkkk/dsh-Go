@@ -44,4 +44,37 @@ class LaunchStartTest {
         assertEquals(true, LaunchStart.shouldStart(true, installed, SafeState.OFF.wire, autoSafe = false, strikes = 1))
         assertEquals(true, LaunchStart.shouldStart(true, installed, SafeState.OFF.wire, autoSafe = true, strikes = 5))
     }
+
+    @Test fun statusReadsNeverBlockOnTheLegacyTreeOrRescanIt() {
+        val work = ArrayDeque<Runnable>()
+        var scans = 0
+        var events = 0
+        val estimate = LegacyRootfsEstimate({ work.addLast(it) }, { scans++; 850 }) { events++ }
+        estimate.refresh()
+        assertEquals(0, estimate.megabytes)
+        assertEquals(0, scans)
+        work.removeFirst().run()
+        repeat(5) { assertEquals(850, estimate.megabytes) }
+        assertEquals(1, scans)
+        estimate.refresh()
+        work.removeFirst().run()
+        assertEquals(1, events)
+    }
+
+    @Test fun clearingTheLegacyTreeSupersedesAnOlderScan() {
+        val work = ArrayDeque<Runnable>()
+        var size = 850
+        var events = 0
+        val estimate = LegacyRootfsEstimate({ work.addLast(it) }, { size }) { events++ }
+        estimate.refresh()
+        work.removeFirst().run()
+        estimate.refresh()
+        estimate.refresh()
+        size = 0
+        work.removeLast().run()
+        size = 850
+        work.removeFirst().run()
+        assertEquals(0, estimate.megabytes)
+        assertEquals(2, events)
+    }
 }

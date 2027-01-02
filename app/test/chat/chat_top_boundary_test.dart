@@ -3,6 +3,7 @@ import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/state/chat_reveal.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/ui/chat/chat_list.dart';
+import 'package:dsh_app/ui/chat/composer.dart';
 import 'package:dsh_app/ui/chat/render/markdown_body.dart';
 import 'package:dsh_app/ui/chat/widgets/assistant_message.dart';
 import 'package:dsh_app/ui/chat/widgets/message_actions.dart';
@@ -34,12 +35,19 @@ ScrollPosition _position(WidgetTester tester) =>
 double _firstTop(WidgetTester tester) => tester.getTopLeft(find.byKey(const ValueKey('u1'))).dy;
 double _expectedTop(WidgetTester tester) => tester.getTopLeft(find.byType(ChatList)).dy + 24 + AppSpace.sm;
 
-Future<FakeChatController> _open(WidgetTester tester, ChatState state, {int frames = 16, bool light = false}) async {
+Future<FakeChatController> _open(
+  WidgetTester tester,
+  ChatState state, {
+  int frames = 16,
+  bool light = false,
+  bool withIme = false,
+}) async {
   usePhoneView(tester);
   final harness = ChatHarness(session: 's1', states: {'s1': state});
+  const page = Scaffold(body: ChatList(sessionId: 's1', topInset: 24, bottomInset: 6));
   await tester.pumpWidget(
     testApp(
-      const Scaffold(body: ChatList(sessionId: 's1', topInset: 24, bottomInset: 6)),
+      withIme ? Composer.withPageInsets(page) : page,
       overrides: [
         ...harness.overrides,
         if (light)
@@ -438,13 +446,71 @@ void main() {
     expect(gap(), closeTo(6 + AppSpace.sm, 0.5));
   });
 
+  testWidgets('moving IME clips one bottom-aligned viewport and commits the actual size at rest', (tester) async {
+    await _open(tester, ChatState(loading: false, items: _history()), withIme: true);
+    final position = _position(tester);
+    final tall = position.viewportDimension;
+    final last = find.byKey(const ValueKey('a40'));
+    final chat = find.byType(ChatList);
+    Future<void> move(double inset) async {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset * 2);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(_position(tester), same(position));
+      expect(position.viewportDimension, closeTo(tall, 0.1));
+      expect(tester.getSize(chat).height, closeTo(tall - inset, 0.1));
+      expect(tester.getBottomLeft(chat).dy - tester.getBottomLeft(last).dy, closeTo(6 + AppSpace.sm, 0.5));
+      _expectBottom(tester);
+    }
+
+    for (final inset in [60.0, 140.0, 200.0, 300.0]) {
+      await move(inset);
+    }
+    await pumpFrames(tester, 2);
+    expect(position.viewportDimension, closeTo(tall - 300, 0.1));
+    for (final inset in [240.0, 180.0, 30.0, 0.0]) {
+      await move(inset);
+    }
+    await pumpFrames(tester, 2);
+    _expectBottom(tester);
+  });
+
+  testWidgets('touch takes over a translated list and visible history stays put on subsequent IME frames', (tester) async {
+    await _open(tester, ChatState(loading: false, items: _history()), withIme: true);
+    final position = _position(tester);
+    final chat = find.byType(ChatList);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(position.viewportDimension, greaterThan(tester.getSize(chat).height));
+    final finger = await tester.startGesture(tester.getCenter(chat));
+    await tester.pump();
+    expect(position.viewportDimension, closeTo(tester.getSize(chat).height, 0.1));
+    await finger.moveBy(const Offset(0, 90));
+    await tester.pump(const Duration(milliseconds: 20));
+    await finger.moveBy(const Offset(0, 90));
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(position.pixels, lessThan(position.maxScrollExtent));
+    await finger.up();
+    await pumpFrames(tester, 15);
+    await _dragToTop(tester);
+    for (final inset in [420.0, 600.0, 380.0, 0.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(position.viewportDimension, closeTo(tester.getSize(chat).height, 0.1));
+      _expectTop(tester, 'reading-$inset');
+    }
+    await pumpFrames(tester, 2);
+  });
+
   testWidgets('keyboard viewport changes keep short content at the top and long content pinned', (tester) async {
     final chat = await _open(
       tester,
       ChatState(loading: false, items: [_user(1, 'First prompt'), _reply(2, 'Short reply')]),
+      withIme: true,
     );
     for (final bottom in [600.0, 0.0]) {
       tester.view.viewInsets = FakeViewPadding(bottom: bottom);
+      await tester.pump(const Duration(milliseconds: 16));
+      _expectTop(tester, 'short-moving-$bottom', short: true);
       await pumpFrames(tester, 10);
       _expectTop(tester, 'short-keyboard-$bottom', short: true);
     }

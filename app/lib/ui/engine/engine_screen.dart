@@ -57,7 +57,7 @@ String shortRuntimeVersion(String? v) {
 // runtime/build-runtime.sh writes this identifier to rootfs.version. Older
 // builds omit the Ubuntu segment. Other platforms use opaque identifiers.
 final _androidComponents = RegExp(
-  r'^r\d+-dsh(\d+\.\d+\.\d+(?:-[\w.-]+)?)-node(\d+\.\d+\.\d+)(?:-ubuntu[\d.]+)?-[0-9a-f]{8,}$',
+  r'^r\d+(?:-work)?-dsh(\d+\.\d+\.\d+(?:-[\w.-]+)?)-node(\d+\.\d+\.\d+)(?:-ubuntu[\d.]+)?-(?:[0-9a-f]{8,}|droidspaces)$',
 );
 
 /// The native DSH and Node fields describe the bundle, even if an upgrade
@@ -306,7 +306,9 @@ class EngineScreen extends ConsumerWidget {
               children: [
                 InfoRow(
                   label: versions.different ? l10n.pluginsInstalledVersion : l10n.commonVersion,
-                  value: status.installedVersion == null ? versions.bundled : versions.installed,
+                  value: status.installedVersion != null
+                      ? versions.installed
+                      : status.droidspacesOnly ? l10n.phoneEngineUnknown : versions.bundled,
                   mono: true,
                 ),
                 if (versions.different)

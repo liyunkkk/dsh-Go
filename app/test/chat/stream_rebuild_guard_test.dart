@@ -556,6 +556,7 @@ void main() {
     g.chunk(const TextDeltaChunk(0, '开始'));
     await g.settle(tester);
 
+    final viewport = tester.widget<CustomScrollView>(find.byType(CustomScrollView));
     final forward = tester.element(find.byType(SliverList).last);
     Element forwardChild(Finder finder) {
       var child = tester.element(finder);
@@ -580,6 +581,7 @@ void main() {
     for (var i = 0; i < _deltas; i++) {
       g.chunk(const TextDeltaChunk(0, '字'));
       await tester.pump(const Duration(milliseconds: 32));
+      expect(tester.widget<CustomScrollView>(find.byType(CustomScrollView)), same(viewport));
       expect(forwardChild(tool), same(completed));
       expect(completed.widget, same(fixed));
       expect(active.widget, isNot(same(previous)));

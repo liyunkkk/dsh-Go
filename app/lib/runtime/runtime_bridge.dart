@@ -187,6 +187,8 @@ class RuntimeStatus {
     this.abi,
     this.bundledVersion,
     this.installedVersion,
+    this.previousEngineVersion,
+    this.engineDownload = false,
     this.dshVersion,
     this.nodeVersion,
     this.baseUrl,
@@ -260,6 +262,11 @@ class RuntimeStatus {
   final String? abi;
   final String? bundledVersion;
   final String? installedVersion;
+  final String? previousEngineVersion;
+  final bool engineDownload;
+  // A slim APK has no rootfs to unpack. The external engine may be an older,
+  // functional release, or not yet probed; neither requires the setup wizard.
+  bool get runtimePrepared => droidspacesOnly || (installedVersion != null && installedVersion == bundledVersion);
   final String? dshVersion;
   final String? nodeVersion;
   final String? baseUrl;
@@ -425,6 +432,8 @@ class RuntimeStatus {
     abi: map['abi'] as String?,
     bundledVersion: map['bundledVersion'] as String?,
     installedVersion: map['installedVersion'] as String?,
+    previousEngineVersion: map['previousEngineVersion'] as String?,
+    engineDownload: map['engineDownload'] == true,
     dshVersion: map['dshVersion'] as String?,
     nodeVersion: map['nodeVersion'] as String?,
     baseUrl: map['baseUrl'] as String?,
@@ -983,6 +992,12 @@ class RuntimeBridge {
   /// Installs or upgrades `/opt/dsh-go-runtime/current` from a local `.tar.xz`/`.tar.gz` archive.
   Future<void> installDroidspacesEngine(String archivePath) =>
       _methods.invokeMethod<void>('installDroidspacesEngine', {'archivePath': archivePath});
+
+  Future<void> changeDroidspacesEngine(String container, {required bool rollback}) =>
+      _methods.invokeMethod<void>('installDroidspacesEngine', {
+        'container': container,
+        'operation': rollback ? 'rollback' : 'download',
+      });
 
   /// Deletes legacy read-only local rootfs files and returns approximate freed MB.
   Future<int> clearLegacyLocalRootfs() async =>

@@ -55,8 +55,18 @@ object LaunchStart {
         autoStart && phase == RuntimeController.Phase.INSTALLED.wire &&
             !(safeState == SafeState.OFF.wire && !autoSafe && strikes >= 2)
 
-    /** Once per process: a recreated activity, or one reopened later, leaves the engine to the user. */
+    /** Cold policy runs once. A returning Activity can only reattach to a live managed run. */
     fun onActivityCreate(context: Context) {
+        val existing = RuntimeController.peek()
+        if (existing != null && existing.phase == RuntimeController.Phase.RUNNING) {
+            if (!tried) {
+                tried = true
+                decided = false
+                decisionLatch.countDown()
+            }
+            existing.onActivityReturn()
+            return
+        }
         if (tried) return
         tried = true
         val app = context.applicationContext

@@ -50,6 +50,14 @@ def generate(abi: str, out_root: Path) -> Path:
         "jniLibs": {},
         "launch": {"argv": [], "env": {}},
     }
+    digest = os.environ.get('WORK_ENGINE_SHA')
+    if digest:
+        run = os.environ['GITHUB_RUN_ID']
+        size = int(os.environ['WORK_ENGINE_BYTES'])
+        if (not re.fullmatch('[0-9a-f]{64}', digest) or not run.isdecimal() or not 0 < size <= 536870912
+                or abi != 'arm64-v8a' or os.environ.get('GITHUB_REPOSITORY') != 'liyunkkk/dsh-go-build'):
+            raise ValueError('invalid standalone artifact identity')
+        manifest['engineUpdate'] = {'run': run, 'sha256': digest, 'bytes': size}
     manifest_path = assets / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"droidspaces-only manifest written: {manifest_path} ({runtime_version})")

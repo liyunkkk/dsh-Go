@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../performance/ime_frame_timings.dart';
+import '../../performance/scene_motion.dart';
 
 /// The inset above Scaffold drives the chat's actual geometry. Only material
 /// consumers need the moving/resting edges, not every intermediate height.
@@ -21,6 +22,9 @@ class ImeMotion extends StatefulWidget {
 
   static bool activeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_ImeMotionScope>()?.active ?? false;
+
+  /// Input and scroll bursts affect glass, never IME geometry or list anchoring.
+  static bool deferGlassOf(BuildContext context) => activeOf(context) || SceneMotion.reducedOf(context);
 
   @override
   State<ImeMotion> createState() => _ImeMotionState();
@@ -40,12 +44,11 @@ class _ImeMotionState extends State<ImeMotion> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.bottom == widget.bottom) return;
     if (ModalRoute.isCurrentOf(context) == false || !TickerMode.valuesOf(context).enabled) return;
-    final view = View.of(context);
-    imeFrameTimings.mark(view.platformDispatcher.frameData.frameNumber, view.display.refreshRate);
+    SceneMotion.ime(context);
     // Wait through short gaps in native metrics; restore once even when the
     // engine stops producing frames with the keyboard fully open.
     _settle?.cancel();
-    _settle = Timer(const Duration(milliseconds: 80), () => setState(() => _settle = null));
+    _settle = Timer(SceneMotion.imeQuiet, () => setState(() => _settle = null));
   }
 
   @override

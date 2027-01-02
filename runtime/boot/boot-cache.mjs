@@ -12,6 +12,7 @@
 // not cached anyway). Symbolic links are followed only into ROOTS; ambiguous path
 // spellings and links outside those trees fall back to node:fs.
 import fs from 'node:fs';
+import { channel } from 'node:diagnostics_channel';
 import { syncBuiltinESMExports, flushCompileCache } from 'node:module';
 import { posix } from 'node:path';
 import { isMainThread } from 'node:worker_threads';
@@ -31,10 +32,12 @@ export function createBootCache({ roots = ROOTS, fsImpl = fs } = {}) {
   const logical = fsImpl.realpathSync.bind(fsImpl);
   // "<canonical parent>/<name>" -> its canonical path (key itself unless a link) | {link} | {code, at}
   const components = new Map();
-  // Full eligible paths that resolved to an ENOENT/ENOTDIR ancestor miss, for O(1) repeat misses.
-  const missPaths = new Map();
+  // Only fully checked caller paths can skip validation. `components` also
+  // contains ancestors outside ROOTS, so it cannot serve this hot path.
+  const lookups = new Map();
   const manifests = new Map(); // package.json path -> text
-  const inRoots = (p) => roots.some((r) => (p + '/').startsWith(r));
+  const stats = { pathHits: 0, manifestHits: 0 };
+  const inRoots = (p) => roots.some((r) => p.startsWith(r) || `${p}/` === r);
   // Components inside ROOTS, and the directories above them (/opt).
   const cacheable = (p) => inRoots(p) || roots.some((r) => r.startsWith(p + '/'));
   const eligible = (p) => typeof p === 'string' && p.startsWith('/') && !p.endsWith('/') &&
@@ -45,8 +48,6 @@ export function createBootCache({ roots = ROOTS, fsImpl = fs } = {}) {
     if (cached !== undefined) {
       return typeof cached === 'string' ? cached : cached.code !== undefined ? cached : cached.link;
     }
-    const miss = missPaths.get(p);
-    if (miss !== undefined) return miss;
     const parts = posix.resolve(p).split('/');
     const last = parts.length - 1;
     let cur = '';
@@ -60,10 +61,7 @@ export function createBootCache({ roots = ROOTS, fsImpl = fs } = {}) {
         } catch (error) {
           if (error?.code !== 'ENOENT' && error?.code !== 'ENOTDIR') return PASS;
           hit = { code: error.code, at: key };
-          if (cacheable(cur)) {
-            components.set(key, hit);
-            if (key !== p) missPaths.set(p, hit);
-          }
+          if (cacheable(cur)) components.set(key, hit);
           return hit;
         }
         if (st.isSymbolicLink()) {
@@ -79,10 +77,7 @@ export function createBootCache({ roots = ROOTS, fsImpl = fs } = {}) {
         if (cacheable(key)) components.set(key, hit);
       }
       if (typeof hit === 'object') {
-        if (hit.code !== undefined) {
-          if (key !== p) missPaths.set(p, hit);
-          return hit;
-        }
+        if (hit.code !== undefined) return hit;
         cur = hit.link;
         continue;
       }
@@ -91,24 +86,36 @@ export function createBootCache({ roots = ROOTS, fsImpl = fs } = {}) {
     return cur || '/';
   }
 
+  function lookup(p) {
+    const hit = lookups.get(p);
+    if (hit !== undefined) {
+      stats.pathHits++;
+      return hit;
+    }
+    if (!eligible(p)) return PASS;
+    const value = real(p);
+    if (value !== PASS) lookups.set(p, value);
+    return value;
+  }
+
   return {
-    eligible,
-    real(p) {
-      return eligible(p) ? real(p) : PASS;
-    },
+    eligible, stats, real: lookup,
     manifest(p, read) {
-      if (!eligible(p) || !p.endsWith('/package.json')) return PASS;
-      let text = manifests.get(p);
-      if (text === undefined) {
-        if (typeof real(p) !== 'string') return PASS;
-        text = read();
-        manifests.set(p, text);
+      if (typeof p !== 'string' || !p.endsWith('/package.json')) return PASS;
+      const key = lookup(p);
+      if (typeof key !== 'string') return PASS;
+      const cached = manifests.get(key);
+      if (cached !== undefined) {
+        stats.manifestHits++;
+        return cached;
       }
+      const text = read();
+      manifests.set(key, text);
       return text;
     },
     clear() {
       components.clear();
-      missPaths.clear();
+      lookups.clear();
       manifests.clear();
     },
   };
@@ -132,8 +139,19 @@ const stringResult = (o) => o === undefined || o === 'utf8' || o === 'utf-8' || 
  * Patches fsImpl's realpathSync (and .native), existsSync and readFileSync until the URL line
  * reaches `stdout` (or `maxMs` passes), then puts the originals back. Returns `uninstall`.
  */
-export function install({ roots = ROOTS, fsImpl = fs, stdout = process.stdout, maxMs = 120_000, onReady } = {}) {
+export function install({ roots = ROOTS, fsImpl = fs, stdout = process.stdout, maxMs = 120_000, onReady, report } = {}) {
   const cache = createBootCache({ roots, fsImpl });
+  // Cumulative milestones since Node started. The first profile and overlay
+  // reads bracket bundle composition and resolution on the stock web path.
+  // Do not capture paths, file contents, command arguments or URL output.
+  const metrics = { terminalHits: 0, terminalTransforms: 0 };
+  const stages = report ? channel('dsh-go.boot') : undefined;
+  function mark(stage) {
+    if (stage === 'bridge') metrics.bridgeAtMs ??= Math.round(performance.now());
+    if (stage === 'terminalHit') metrics.terminalHits++;
+    if (stage === 'terminalTransform') metrics.terminalTransforms++;
+  }
+  stages?.subscribe(mark);
   const original = {
     realpathSync: fsImpl.realpathSync,
     native: fsImpl.realpathSync.native,
@@ -169,6 +187,14 @@ export function install({ roots = ROOTS, fsImpl = fs, stdout = process.stdout, m
   }
   function readFileSync(p, options) {
     if (active && utf8(options)) {
+      if (stages && typeof p === 'string') {
+        if (metrics.profileAtMs === undefined && p.endsWith('/profiles/web/package.json')) {
+          metrics.profileAtMs = Math.round(performance.now());
+        }
+        if (metrics.overlayAtMs === undefined && p.endsWith('/etc/dsh-app/dsh-web.droidspaces.patch.yml')) {
+          metrics.overlayAtMs = Math.round(performance.now());
+        }
+      }
       const args = arguments;
       const text = cache.manifest(p, () => Reflect.apply(original.readFileSync, this, args));
       if (text !== PASS) return text;
@@ -183,6 +209,7 @@ export function install({ roots = ROOTS, fsImpl = fs, stdout = process.stdout, m
     active = false;
     tail = '';
     cache.clear();
+    stages?.unsubscribe(mark);
     clearTimeout(timer);
     if (fsImpl.realpathSync === realpathSync) fsImpl.realpathSync = original.realpathSync;
     if (fsImpl.existsSync === existsSync) fsImpl.existsSync = original.existsSync;
@@ -197,6 +224,7 @@ export function install({ roots = ROOTS, fsImpl = fs, stdout = process.stdout, m
     const window = tail + text;
     if (window.includes('?token=')) {
       uninstall();
+      try { report?.({ ...metrics, urlAtMs: Math.round(performance.now()), ...cache.stats }); } catch { /* optional diagnostics */ }
       try { onReady?.(); } catch { /* readiness reporting must not disturb stdout */ }
     }
     else tail = window.slice(-6);
@@ -230,7 +258,11 @@ if (isMainThread && process.argv[2] === 'web' && process.env.DSH_GO_BOOT_CACHE !
     const droidspaces = !root && selfPath.startsWith('/opt/dsh-go-runtime/');
     const signal = droidspaces && process.env.DSH_GO_BOOST_DIR;
     if (droidspaces) delete process.env.DSH_GO_BOOST_DIR;
-    install({ roots, onReady: droidspaces ? () => {
+    const report = droidspaces ? metrics => {
+      const line = Object.entries(metrics).map(([key, count]) => `${key}=${count}`).join(' ');
+      process.stderr.write(`[dsh-go] startup-web: ${line}\n`);
+    } : undefined;
+    install({ roots, report, onReady: droidspaces ? () => {
       // Android can terminate the engine without a normal Node exit. Persist new
       // bytecode once, after the first connection has had time to start.
       if (process.env.NODE_COMPILE_CACHE) {

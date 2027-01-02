@@ -324,7 +324,9 @@ class RenderLiquidGlassBackdrop extends RenderProxyBox {
   Listenable? _scopeRepaint;
 
   void _onRepaintTrigger() {
-    if (attached) markNeedsPaint();
+    // A suspended shader has no backdrop to track. Re-enabling it always
+    // schedules paint, so the first still frame uses its final coordinates.
+    if (_enabled && attached) markNeedsPaint();
   }
 
   void _disposeShaders() {

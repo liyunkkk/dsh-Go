@@ -184,7 +184,7 @@ class GlassSurface extends StatelessWidget {
     final shape = finish.shape;
     final config = finish.filter;
     final useBlur = config != null;
-    final imeMoving = useBlur && ImeMotion.activeOf(context);
+    final deferred = useBlur && ImeMotion.deferGlassOf(context);
     final tappable = onTap != null || onLongPress != null;
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     final reduce = !surfaces.blurEnabled || highContrast || uiTraceNoBlur;
@@ -249,18 +249,21 @@ class GlassSurface extends StatelessWidget {
           ),
         );
       } else {
-        decoration = ShapeDecoration(shape: shape, color: imeMoving ? s.fallbackFill : finish.fill);
+        decoration = ShapeDecoration(shape: shape, color: deferred ? s.fallbackFill : finish.fill);
       }
+      // The hairline and primary rim keep the same outline. Skip caustics,
+      // secondary gradients and dispersion when not sampling a backdrop.
+      final optics = isLiquid && !deferred;
       return CustomPaint(
         foregroundPainter: _GlassEdgePainter(
           shape: shape,
           hairline: s.hairline,
           hairlineWidth: s.hairlineWidth,
           rim: s.rim,
-          rimSecondary: isLiquid ? s.rimSecondary : Colors.transparent,
-          innerGlow: isLiquid ? s.innerGlow : Colors.transparent,
-          innerShadow: isLiquid ? s.innerShadow : Colors.transparent,
-          dispersionTint: isLiquid && surfaces.liquidDispersion ? s.dispersionTint : Colors.transparent,
+          rimSecondary: optics ? s.rimSecondary : Colors.transparent,
+          innerGlow: optics ? s.innerGlow : Colors.transparent,
+          innerShadow: optics ? s.innerShadow : Colors.transparent,
+          dispersionTint: optics && surfaces.liquidDispersion ? s.dispersionTint : Colors.transparent,
           intensity: isLiquid ? intensity : 1.0,
           textDirection: finish.direction,
         ),
@@ -270,9 +273,9 @@ class GlassSurface extends StatelessWidget {
 
     Widget content;
     if (config != null) {
-      // Keep the same clip, filter and editable subtree while the IME moves.
+      // Keep the same clip, filter and editable subtree throughout motion.
       // Replacing a shader with a BackdropFilter here would remount its child.
-      final sampling = settled != 0 && !imeMoving;
+      final sampling = settled != 0 && !deferred;
       if (canRunShader) {
         content = ValueListenableBuilder<ui.FragmentProgram?>(
           valueListenable: LiquidGlassShader.programListenable,
@@ -320,7 +323,9 @@ class GlassSurface extends StatelessWidget {
     }
 
     if (finish.shadow case final painter?) {
-      content = CustomPaint(painter: painter, child: content);
+      // Retain the wrapper and hit geometry, but avoid the clipped mask blur
+      // pass as well as the backdrop pass during the same short burst.
+      content = CustomPaint(painter: deferred ? null : painter, child: content);
     }
     if (tappable && !useBlur) {
       content = Pressable(behavior: HitTestBehavior.translucent, child: content);

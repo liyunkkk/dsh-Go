@@ -42348,6 +42348,84 @@ abstract class L10n {
   /// **'引擎包路径（宿主机或容器内路径）'**
   String get phoneDroidspacesImportFieldPath;
 
+  /// No description provided for @phoneEngineBrowse.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择引擎文件'**
+  String get phoneEngineBrowse;
+
+  /// No description provided for @phoneEngineActual.
+  ///
+  /// In zh, this message translates to:
+  /// **'容器实际版本'**
+  String get phoneEngineActual;
+
+  /// No description provided for @phoneEngineUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未探测到引擎版本'**
+  String get phoneEngineUnknown;
+
+  /// No description provided for @phoneEngineDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载并安装匹配引擎'**
+  String get phoneEngineDownload;
+
+  /// No description provided for @phoneEngineDownloadHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'通过 nightly.link 获取对应的 GitHub 构建，校验通过后切换。在线包过期时请选本地文件。'**
+  String get phoneEngineDownloadHint;
+
+  /// No description provided for @phoneEngineAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动更新容器引擎'**
+  String get phoneEngineAuto;
+
+  /// No description provided for @phoneEngineAutoHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在本页检测到引擎已停止且版本较旧时，自动下载并安装匹配版本。保持运行时不打断任务。'**
+  String get phoneEngineAutoHint;
+
+  /// No description provided for @phoneEngineRollback.
+  ///
+  /// In zh, this message translates to:
+  /// **'切回上一版引擎'**
+  String get phoneEngineRollback;
+
+  /// No description provided for @phoneEngineRollbackOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'已切回上一版引擎，自动更新已关闭'**
+  String get phoneEngineRollbackOk;
+
+  /// No description provided for @phoneEngineMissingPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'找不到引擎包，请点「选择引擎文件」重新选取'**
+  String get phoneEngineMissingPath;
+
+  /// No description provided for @phoneEngineBadArchive.
+  ///
+  /// In zh, this message translates to:
+  /// **'引擎包不完整或版本校验失败，已保留原引擎'**
+  String get phoneEngineBadArchive;
+
+  /// No description provided for @phoneEngineNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线下载失败，请检查网络或选用本地引擎包'**
+  String get phoneEngineNetwork;
+
+  /// No description provided for @phoneEngineWorking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在下载、校验和切换引擎…'**
+  String get phoneEngineWorking;
+
   /// No description provided for @phoneDroidspacesImportRunning.
   ///
   /// In zh, this message translates to:

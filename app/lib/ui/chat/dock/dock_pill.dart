@@ -224,7 +224,7 @@ class DockCardFace extends StatelessWidget {
   Widget build(BuildContext context) {
     final finish = GlassSurface(
       tier: GlassTier.chrome,
-      blur: ImeMotion.activeOf(context) ? false : null,
+      blur: ImeMotion.deferGlassOf(context) ? false : null,
       borderRadius: DockMetrics.shape,
       stadium: stadium,
       grouped: true,

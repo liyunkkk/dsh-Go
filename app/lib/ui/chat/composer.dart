@@ -19,6 +19,7 @@ import '../../desktop/platform.dart';
 import '../../desktop/ui/desktop_paste.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../performance/scene_motion.dart';
 import '../common/expand_reveal.dart';
 import '../common/fluid_bits.dart';
 import '../common/keyboard_motion.dart';
@@ -751,6 +752,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                   child: TextField(
                     groupId: widget.groupId,
                     controller: widget.controller,
+                    onChanged: (_) => SceneMotion.input(context),
                     undoController: _undo,
                     focusNode: widget.focusNode,
                     // Some IMEs commit an image as text, bypassing Clipboard.getData.

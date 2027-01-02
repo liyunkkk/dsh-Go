@@ -5,7 +5,6 @@ import { performance } from "node:perf_hooks";
 import { AttachmentRuntime } from "./attachment-runtime.js";
 import { featuresOf } from "./capabilities.js";
 import { CapabilityRuntime } from "./capability-runtime.js";
-import { CanvasRoute } from "./canvas-route.js";
 import { normalize as normalizeEffects, splitPending } from "./effects.js";
 import { FilePickerRuntime } from "./file-picker-runtime.js";
 import { parseBeforeSendBody } from "./hooks-runtime.js";
@@ -183,7 +182,7 @@ export function createNativeRoutes(core, { beginUsage = () => () => {} } = {}) {
   const files = new FilePickerRuntime(core, { fail, sendJson, readJsonBody });
   const attachments = new AttachmentRuntime(core, { fail });
   const prompts = new PromptRuntime(core, { fail });
-  const canvas = new CanvasRoute(core, { fail, sendJson });
+  let canvas;
   core.stageAttachmentFn = (pkg, spec) => attachments.stage(pkg, spec);
   let disposed = false;
   const staticViews = new Map();   // file -> {stamp, maxBytes, view}
@@ -1017,9 +1016,14 @@ export function createNativeRoutes(core, { beginUsage = () => () => {} } = {}) {
       if (tail.length !== 1) fail(400, "bad-request", "attachments needs one token");
       return attachments.serve(req, res, url, pkg, tail[0]);
     };
-    else if (path.startsWith(`${BASE}canvas/`)) route = () => {
+    else if (path.startsWith(`${BASE}canvas/`)) route = async () => {
       const { pkg, tail } = splitPackagePath(path.slice(`${BASE}canvas/`.length));
-      return canvas.handle(req, res, pkg, tail);
+      canvas ??= import('./canvas-route.js')
+        .then(({ CanvasRoute }) => new CanvasRoute(core, { fail, sendJson }))
+        .catch(error => { canvas = undefined; throw error; });
+      const handler = await canvas;
+      if (disposed) fail(503, 'unavailable', 'bridge stopping');
+      return handler.handle(req, res, pkg, tail);
     };
     else if (path.startsWith(`${BASE}storage/`)) route = () => deleteStorage(req, res, path.slice(`${BASE}storage/`.length));
     else if (path.startsWith(`${BASE}views/`)) route = () => view(req, res, url, path.slice(`${BASE}views/`.length));

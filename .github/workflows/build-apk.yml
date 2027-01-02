@@ -16,6 +16,9 @@ on:
 jobs:
   engine:
     if: github.event_name == 'push' || inputs.build_engine == true
+    outputs:
+      sha: ${{ steps.pin.outputs.sha }}
+      bytes: ${{ steps.pin.outputs.bytes }}
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     permissions:
@@ -30,22 +33,27 @@ jobs:
       - name: Validate standalone engine recipe and boot paths
         run: |
           python3 -IB runtime/tests/test_standalone_work.py
-          node --test runtime/tests/boot-cache.test.mjs runtime/tests/island-perf*.test.mjs runtime/tests/bridge-client-seams.test.mjs
+          node --test runtime/tests/boot-cache.test.mjs runtime/tests/boot-perf*.test.mjs runtime/tests/bridge-host-terminal-mount.test.mjs runtime/tests/island-perf*.test.mjs runtime/tests/bridge-client-seams.test.mjs runtime/tests/track-e-perf-invariants.test.mjs
       - name: Build pinned work-only engine without Ubuntu or PRoot
+        id: pin
         run: |
           out="$RUNNER_TEMP/droidspaces-engine"
           bash runtime/build-droidspaces-engine.sh arm64-v8a "$out"
           printf '%s\n' "$GITHUB_SHA" > "$out/BUILD_COMMIT"
           (cd "$out" && sha256sum -c dsh-engine-arm64-v8a.tar.xz.sha256)
+          echo "sha=$(cut -d ' ' -f 1 "$out/dsh-engine-arm64-v8a.tar.xz.sha256")" >> "$GITHUB_OUTPUT"
+          echo "bytes=$(stat -c %s "$out/dsh-engine-arm64-v8a.tar.xz")" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: dsh-engine-arm64-v8a
           path: ${{ runner.temp }}/droidspaces-engine/
           if-no-files-found: error
           compression-level: 0
-          retention-days: 3
+          retention-days: 90
 
   apk:
+    needs: engine
+    if: ${{ !cancelled() && (needs.engine.result == 'success' || needs.engine.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -104,6 +112,10 @@ jobs:
               test/chat/work_keyboard_insets_test.dart test/chat/composer_keyboard_state_test.dart \
               test/remote/remote_network_route_test.dart test/remote/ssh_link_test.dart \
               test/performance/ime_frame_timings_test.dart test/chat/composer_keyboard_test.dart \
+              test/performance/scene_motion_test.dart test/chat/chat_top_boundary_test.dart \
+              test/chat/stream_rebuild_guard_test.dart test/chat/chat_prepend_anchor_test.dart \
+              test/chat/chat_scroll_notification_phase_test.dart test/chat/chat_rows_cache_test.dart \
+              test/chat/stream_geometry_test.dart test/chat/chat_stream_motion_test.dart test/chat/turn_landing_test.dart \
               test/theme/sliding_glass_test.dart test/diagnostics/diagnostics_bundle_test.dart \
               test/common/harmonyos_parity_test.dart test/plugins/islands/ \
               2>&1 | tee "$RUNNER_TEMP/flutter-tests.txt"
@@ -129,19 +141,51 @@ jobs:
       - name: Run Droidspaces Kotlin unit tests
         working-directory: app/android
         run: |
+          set -o pipefail
           gradle --stacktrace :app:testArm64DebugUnitTest -x :app:compileFlutterBuildArm64Debug \
+            --tests "io.github.ccch1mneyyy.dsh_app.runtime.EngineReleasesTest" \
             --tests "io.github.ccch1mneyyy.dsh_app.runtime.DroidspacesRuntimeTest" \
             --tests "io.github.ccch1mneyyy.dsh_app.runtime.RuntimeServiceRecoveryTest" \
             --tests "io.github.ccch1mneyyy.dsh_app.runtime.LaunchStartTest" \
             --tests "io.github.ccch1mneyyy.dsh_app.runtime.ManagedSkill*" \
-            --tests "io.github.ccch1mneyyy.dsh_app.runtime.GuestSetupTest"
+            --tests "io.github.ccch1mneyyy.dsh_app.runtime.GuestSetupTest" 2>&1 | tee "$RUNNER_TEMP/kotlin-tests.txt"
+
+      - name: Publish Kotlin result for diagnosis
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotlin-checks
+          path: ${{ runner.temp }}/kotlin-tests.txt
+          retention-days: 1
 
       - name: Generate slim Droidspaces runtime manifest (schema 3)
-        run: python3 runtime/build-droidspaces-manifest.py arm64-v8a
+        env:
+          WORK_ENGINE_SHA: ${{ needs.engine.outputs.sha }}
+          WORK_ENGINE_BYTES: ${{ needs.engine.outputs.bytes }}
+          REQUIRE_PIN: ${{ needs.engine.result == 'success' }}
+        run: |
+          if [[ "$REQUIRE_PIN" = true ]]; then test -n "$WORK_ENGINE_SHA"; fi
+          python3 runtime/build-droidspaces-manifest.py arm64-v8a
 
       - name: Build slim Droidspaces APK
         run: |
           DSH_BETA_TOKEN_FILE= bash tooling/build-apk.sh -f arm64
+      - name: Collect regression evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/perf3"
+          grep -E 'No issues found|All tests passed|BUILD SUCCESSFUL' "$RUNNER_TEMP"/{flutter-analyze,flutter-tests,kotlin-tests}.txt > "$RUNNER_TEMP/perf3/checks.txt"
+          python3 -I - <<'PY' >> "$RUNNER_TEMP/perf3/checks.txt"
+          import glob, xml.etree.ElementTree as et
+          files = glob.glob('app/build/**/test-results/testArm64DebugUnitTest/TEST-*.xml', recursive=True)
+          for file in files:
+              suite = et.parse(file).getroot()
+              print(suite.get('name'), *(suite.get(k) for k in ('tests','failures','errors','skipped')))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: perf3-checks
+          path: ${{ runner.temp }}/perf3/
+          retention-days: 3
 
       - uses: actions/upload-artifact@v4
         with:

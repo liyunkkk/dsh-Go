@@ -122,7 +122,10 @@ class DshService : Service() {
                     }
                 }
             }
-            ACTION_START, null -> if (controller.prepareServiceStart(recreated = intent == null)) {
+            ACTION_ATTACH, ACTION_START, null -> if (controller.prepareServiceStart(
+                    recreated = intent == null,
+                    attachTicket = if (intent?.action == ACTION_ATTACH) intent.getStringExtra(EXTRA_ATTACH_TICKET).orEmpty() else null,
+                )) {
                 ensureChannel(this)
                 val notification = buildNotification(this, controller)
                 foreground(notification)
@@ -132,7 +135,7 @@ class DshService : Service() {
                 wakeLockGate.update(true)
                 registerNetworkCallback(controller)
                 logBackgroundPolicy(controller)
-                if (!controller.onServiceStartReady(recreated = intent == null)) {
+                if (!controller.onServiceStartReady(recreated = intent == null, attachOnly = intent?.action == ACTION_ATTACH)) {
                     protection.detach(this)
                     running = false
                     wakeLockGate.releaseNow()
@@ -277,6 +280,8 @@ class DshService : Service() {
         const val ACTION_INSTALL = "io.github.ccch1mneyyy.dsh_app.INSTALL"
         const val ACTION_INSTALL_DONE = "io.github.ccch1mneyyy.dsh_app.INSTALL_DONE"
         const val ACTION_START = "io.github.ccch1mneyyy.dsh_app.START"
+        internal const val ACTION_ATTACH = "io.github.ccch1mneyyy.dsh_app.ATTACH"
+        internal const val EXTRA_ATTACH_TICKET = "attachTicket"
         const val ACTION_STOP = "io.github.ccch1mneyyy.dsh_app.STOP"
         const val ACTION_PHONE_STOP = "io.github.ccch1mneyyy.dsh_app.PHONE_STOP"
         const val ACTION_PHONE_PAUSE = "io.github.ccch1mneyyy.dsh_app.PHONE_PAUSE"

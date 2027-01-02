@@ -12,6 +12,7 @@ import '../../../desktop/platform.dart';
 import '../../../l10n/l10n.dart';
 import '../../../performance/performance_state.dart';
 import '../../../performance/refresh_rate.dart';
+import '../../../performance/scene_motion.dart';
 import '../../../speech/read_aloud.dart';
 import '../../../state/chat_state.dart';
 import '../../../state/settings_state.dart';
@@ -165,6 +166,9 @@ class _AssistantMessageState extends State<AssistantMessage> {
     super.didUpdateWidget(oldWidget);
     final old = oldWidget.item;
     final item = widget.item;
+    if (item.streaming && old.id == item.id && (old.text != item.text || old.reasoning != item.reasoning)) {
+      SceneMotion.stream(context);
+    }
     if (old.id != item.id) {
       _showContext = false;
       _historyExpanded = false;

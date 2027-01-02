@@ -11,6 +11,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show PredictiveBackEvent;
 
 import '../../app_platform.dart';
+import '../../performance/scene_motion.dart';
 import 'motion.dart';
 import 'palette.dart';
 import 'shapes.dart';
@@ -76,6 +77,7 @@ class AppPageTransitionsBuilder extends PageTransitionsBuilder {
     final origin = CardOrigin._claim(route);
     return _BackGesture(
       route: route,
+      animation: animation,
       child: SheetRecedePage(
         child: _Recede(
           animation: secondaryAnimation,
@@ -457,9 +459,10 @@ class _RecedeState extends State<_Recede> {
 /// Drives the route's transition from a back gesture: Android's predictive back
 /// events, or a swipe from the leading edge.
 class _BackGesture extends StatefulWidget {
-  const _BackGesture({required this.route, required this.child});
+  const _BackGesture({required this.route, required this.animation, required this.child});
 
   final PageRoute<dynamic> route;
+  final Animation<double> animation;
   final Widget child;
 
   @override
@@ -483,10 +486,13 @@ class _BackGestureState extends State<_BackGesture> with WidgetsBindingObserver,
 
   bool get _canGesture => _gestureNavigator == null && _route.isCurrent && _route.popGestureEnabled;
 
+  void _markTransition() => SceneMotion.page(context);
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.animation.addListener(_markTransition);
     _settle.addListener(() {
       if (_route.isCurrent) {
         _route.handleUpdateBackGestureProgress(progress: _settle.value);
@@ -497,7 +503,17 @@ class _BackGestureState extends State<_BackGesture> with WidgetsBindingObserver,
   }
 
   @override
+  void didUpdateWidget(_BackGesture oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation) {
+      oldWidget.animation.removeListener(_markTransition);
+      widget.animation.addListener(_markTransition);
+    }
+  }
+
+  @override
   void dispose() {
+    widget.animation.removeListener(_markTransition);
     WidgetsBinding.instance.removeObserver(this);
     final navigator = _gestureNavigator;
     _gestureNavigator = null;

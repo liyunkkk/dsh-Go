@@ -143,6 +143,8 @@ object DroidspacesRuntime {
         val guestUid: Int = 0,
         val engineDeployed: Boolean = false,
         val deployedVersion: String? = null,
+        val previousVersion: String? = null,
+        val pendingRelease: String? = null,
         val error: String? = null,
         val storagePending: Boolean = false,
     ) {
@@ -157,6 +159,7 @@ object DroidspacesRuntime {
             "guestUid" to guestUid,
             "engineDeployed" to engineDeployed,
             "deployedVersion" to deployedVersion,
+            "previousVersion" to previousVersion,
             "error" to error,
         )
     }
@@ -382,9 +385,15 @@ object DroidspacesRuntime {
             if [ -x ${shellQuote("$RUNTIME_CURRENT/bin/dsh")} ] && [ -x ${shellQuote("$RUNTIME_CURRENT/opt/node/bin/node")} ]; then
               echo "ENGINE_BIN_OK=1"
               echo "DEPLOYED_VER=$(head -n 1 ${shellQuote("$RUNTIME_CURRENT/$VERSION_FILE")} 2>/dev/null || true)"
+              if [ -L '$RUNTIME_CURRENT/.pending-previous' ]; then
+                echo "PENDING_RELEASE=$(readlink '$RUNTIME_CURRENT')"
+              fi
             else
               echo "ENGINE_BIN_OK=0"
               echo "DEPLOYED_VER="
+            fi
+            if [ -x '$RUNTIME_ROOT/previous/bin/dsh' ] && [ ! '$RUNTIME_ROOT/previous' -ef '$RUNTIME_CURRENT' ]; then
+              echo "PREVIOUS_VER=$(head -n 1 '$RUNTIME_ROOT/previous/$VERSION_FILE' 2>/dev/null || true)"
             fi
             ${launchDirectoryScript(config.dshHomeDir, config.effectiveWorkdir, create = false)}
         """.trimIndent()
@@ -471,6 +480,8 @@ object DroidspacesRuntime {
         var guestUid = 0
         var guestNetNs: String? = null
         var deployedVer: String? = null
+        var previousVer: String? = null
+        var pendingRelease: String? = null
         var engineBinOk = false
         for (line in probeOut.lineSequence()) {
             when {
@@ -486,6 +497,8 @@ object DroidspacesRuntime {
                 line.startsWith("DEPLOYED_VER=") -> {
                     deployedVer = line.removePrefix("DEPLOYED_VER=").trim().takeIf { it.isNotEmpty() }
                 }
+                line.startsWith("PREVIOUS_VER=") -> previousVer = line.substringAfter('=').trim().ifEmpty { null }
+                line.startsWith("PENDING_RELEASE=") -> pendingRelease = line.substringAfter('=').trim().ifEmpty { null }
             }
         }
 
@@ -508,6 +521,8 @@ object DroidspacesRuntime {
             guestUid = guestUid,
             engineDeployed = engineDeployed,
             deployedVersion = deployedVer,
+            previousVersion = previousVer,
+            pendingRelease = pendingRelease,
             storagePending = pending,
             error = when {
                 pending -> STORAGE_HINT
@@ -650,6 +665,7 @@ object DroidspacesRuntime {
         config: Config,
         archivePath: String,
         fallbackVersion: String,
+        requiredVersion: String? = null,
         onLog: ((String) -> Unit)? = null,
         timeoutSec: Long = 240L,
     ) {
@@ -671,8 +687,9 @@ object DroidspacesRuntime {
             safeFallback = safeFallback,
             tarFlag = tarFlag,
             sourceArg = if (streamFromHost) "-" else trimmed,
+            requiredVersion = requiredVersion,
         )
-        onLog?.invoke("[dsh-app] droidspaces: installing standalone engine archive $trimmed into ${config.effectiveContainerName}")
+        onLog?.invoke("[dsh-app] droidspaces: installing standalone engine archive")
         val startedAt = System.currentTimeMillis()
         val (code, output) = if (streamFromHost) {
             val cmd = buildDroidspacesCommand(
@@ -692,7 +709,7 @@ object DroidspacesRuntime {
             runHostCommand(cmd, timeoutSec)
         }
         if (code != 0) {
-            throw IOException("导入容器引擎失败（exit $code）：${output.trim().take(240)}")
+            throw IOException("engine install exit $code")
         }
         val elapsedMs = System.currentTimeMillis() - startedAt
         onLog?.invoke("[dsh-app] droidspaces: standalone engine installed in ${elapsedMs}ms")
@@ -702,38 +719,14 @@ object DroidspacesRuntime {
         safeFallback: String,
         tarFlag: String,
         sourceArg: String,
-    ): String {
-        val baseQ = shellQuote(RUNTIME_ROOT)
-        val fallbackQ = shellQuote(safeFallback)
-        val srcQ = if (sourceArg == "-") "-" else shellQuote(sourceArg)
-        val checkSrc = if (sourceArg == "-") "" else "[ -f $srcQ ] || { printf 'engine archive not found: %s\\n' $srcQ >&2; exit 10; }\n"
-        return """
-            set -e
-            BASE=$baseQ
-            STAGE="${'$'}BASE/.stage-import-${'$'}${'$'}"
-            rm -rf "${'$'}STAGE"
-            mkdir -p "${'$'}STAGE" "${'$'}BASE/releases"
-            ${checkSrc}tar $tarFlag $srcQ -C "${'$'}STAGE"
-            [ -x "${'$'}STAGE/opt/node/bin/node" ] || { echo "missing node binary in archive" >&2; rm -rf "${'$'}STAGE"; exit 11; }
-            [ -x "${'$'}STAGE/bin/dsh" ] || { echo "missing bin/dsh shim in archive" >&2; rm -rf "${'$'}STAGE"; exit 12; }
-            VER=""
-            if [ -f "${'$'}STAGE/$VERSION_FILE" ]; then
-              VER=$(head -n 1 "${'$'}STAGE/$VERSION_FILE" 2>/dev/null | tr -cd 'A-Za-z0-9._-' || true)
-            fi
-            if [ -z "${'$'}VER" ]; then
-              VER=$fallbackQ
-              printf '%s\n' "${'$'}VER" > "${'$'}STAGE/$VERSION_FILE"
-            fi
-            REL="${'$'}BASE/releases/${'$'}VER"
-            rm -rf "${'$'}REL"
-            mv "${'$'}STAGE" "${'$'}REL"
-            ln -sfn "releases/${'$'}VER" "${'$'}BASE/.current.tmp.${'$'}${'$'}"
-            mv -Tf "${'$'}BASE/.current.tmp.${'$'}${'$'}" "${'$'}BASE/current" 2>/dev/null || ln -sfn "releases/${'$'}VER" "${'$'}BASE/current"
-            for d in "${'$'}BASE/releases"/*; do
-              [ "${'$'}d" = "${'$'}REL" ] && continue
-              rm -rf "${'$'}d" 2>/dev/null || true
-            done
-        """.trimIndent()
+        requiredVersion: String? = null,
+    ): String = EngineReleases.install(safeFallback, tarFlag, sourceArg, requiredVersion)
+
+    internal fun changeRelease(config: Config, script: String) {
+        validateConfig(config)
+        val command = buildDroidspacesCommand(config, listOf("/bin/sh", "-c", script), asRoot = true)
+        val (code, _) = runHostCommand(command, timeoutSec = 15)
+        if (code != 0) throw IOException("engine switch exit $code")
     }
 
     internal fun buildDshShim(): String = """

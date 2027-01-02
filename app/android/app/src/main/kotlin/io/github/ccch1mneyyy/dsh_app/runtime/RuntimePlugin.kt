@@ -340,10 +340,11 @@ class RuntimePlugin :
             "probeDroidspaces" -> ensureController().probeDroidspaces { result.success(it) }
             "installDroidspacesEngine" -> {
                 val archivePath = call.argument<String>("archivePath")?.trim().orEmpty()
-                if (archivePath.isEmpty()) {
+                val op = call.argument<String>("operation") ?: "import"
+                if (op !in setOf("download", "rollback", "import") || (op == "import" && archivePath.isEmpty())) {
                     result.error("droidspaces_engine_invalid", "archivePath is required", null)
                 } else {
-                    ensureController().installDroidspacesEngine(archivePath) { error ->
+                    ensureController().installDroidspacesEngine(op, archivePath, call.argument<String>("container")) { error ->
                         if (error == null) result.success(null)
                         else result.error("droidspaces_engine_install_failed", error.message, null)
                     }

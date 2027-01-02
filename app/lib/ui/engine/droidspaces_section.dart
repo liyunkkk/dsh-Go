@@ -8,6 +8,7 @@ import '../common/app_dialog.dart';
 import '../common/brief_notice.dart';
 import '../settings/settings_widgets.dart';
 import '../theme/theme.dart';
+import 'engine_release_controls.dart';
 
 /// Unified launch-method controls on the Engine screen (Android only):
 /// Droidspaces native container (with config & live probe), Root chroot,
@@ -28,6 +29,16 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
   DroidspacesProbeResult? _probe;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final status = ref.read(localRuntimeProvider).status;
+      if (status.droidspacesOnly && !status.phase.isBusy && status.installedVersion == null) _runProbe();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final runtime = ref.watch(localRuntimeProvider);
     final status = runtime.status;
@@ -46,6 +57,7 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
         title: l10n.phoneDroidspacesSectionTitle,
         children: [
           InfoRow(label: l10n.phoneLaunchMethods, value: l10n.phoneDroidspacesOnlyBadge),
+          InfoRow(label: l10n.phoneEngineActual, value: status.installedVersion ?? l10n.phoneEngineUnknown, mono: true),
           SettingsTile(
             title: l10n.phoneDroidspacesContainerConfig,
             subtitle: status.droidspacesWorkdir,
@@ -58,7 +70,7 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
             trailing: _probing
                 ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : null,
-            onTap: _probing ? null : _runProbe,
+            onTap: _probing || busy || status.phase == RuntimePhase.installing ? null : _runProbe,
           ),
           if (_probe case final probe?) _buildProbeDetails(context, probe, status, stopped, colors),
           SettingsTile(
@@ -68,6 +80,11 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
                 ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : null,
             onTap: stopped && !busy ? _importEngine : null,
+          ),
+          EngineReleaseControls(
+            key: ValueKey((status.droidspacesContainerName, status.droidspacesUser, status.droidspacesBinaryPath)),
+            status: status,
+            enabled: stopped && !busy && !_probing && !status.rootMaintenanceEnabled,
           ),
           if (status.legacyLocalRootfsMb > 0)
             SettingsTile(
@@ -324,6 +341,7 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
     setState(() => _saving = true);
     try {
       await ref.read(runtimeBridgeProvider).setDroidspacesConfig(containerName: name);
+      if (mounted) await _runProbe();
       if (mounted) showBriefNotice(context, context.l10n.phoneDroidspacesConfigSaved);
     } catch (_) {
       if (mounted) showBriefNotice(context, context.l10n.phoneDroidspacesConfigFailed);
@@ -405,6 +423,7 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
         binaryPath: nextBin,
         workdir: nextWork,
       );
+      if (mounted) await _runProbe();
       if (mounted) showBriefNotice(context, l10n.phoneDroidspacesConfigSaved);
     } catch (_) {
       if (mounted) showBriefNotice(context, l10n.phoneDroidspacesConfigFailed);
@@ -415,24 +434,8 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
 
   Future<void> _importEngine() async {
     final l10n = context.l10n;
-    final pathCtrl = TextEditingController(text: '/storage/emulated/0/Download/dsh-engine-arm64-v8a.tar.xz');
-    final confirmed = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.phoneDroidspacesImportEngine),
-        content: TextField(
-          controller: pathCtrl,
-          decoration: InputDecoration(labelText: l10n.phoneDroidspacesImportFieldPath),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.commonInstall)),
-        ],
-      ),
-    );
-    final archivePath = pathCtrl.text.trim();
-    pathCtrl.dispose();
-    if (confirmed != true || archivePath.isEmpty || !mounted) return;
+    final archivePath = await chooseEngineArchive(context);
+    if (archivePath == null || !mounted) return;
     setState(() => _importing = true);
     try {
       await ref.read(runtimeBridgeProvider).installDroidspacesEngine(archivePath);
@@ -440,8 +443,8 @@ class _DroidspacesSectionState extends ConsumerState<DroidspacesSection> {
         showBriefNotice(context, l10n.phoneDroidspacesImportSuccess);
         await _runProbe();
       }
-    } catch (_) {
-      if (mounted) showBriefNotice(context, l10n.phoneDroidspacesImportFailed);
+    } catch (e) {
+      if (mounted) showBriefNotice(context, engineFailure(l10n, e));
     } finally {
       if (mounted) setState(() => _importing = false);
     }

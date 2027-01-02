@@ -308,7 +308,7 @@ class DroidspacesRuntimeTest {
               "runtimeFlavor": "work-only",
               "runtimeMode": "droidspaces",
               "abi": "arm64-v8a",
-              "runtimeVersion": "r18-work-dsh0.3.0-rc.2-node24.22.3-droidspaces",
+              "runtimeVersion": "r19-work-dsh0.3.0-rc.2-node24.22.3-droidspaces",
               "dshVersion": "0.3.0-rc.2",
               "nodeVersion": "24.22.3",
               "jniLibs": {},
