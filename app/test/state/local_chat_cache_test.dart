@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -115,9 +116,18 @@ void main() {
     expect(drawer.read(), isNull, reason: 'never retain an old AsyncLoading value');
     await container.pump();
     expect(drawer.read(), isNull);
+    // Pump drains the current invalidation, not the async host-ready and disk-read
+    // futures started by that invalidation. Observe the actual drawer publication.
+    final restored = Completer<void>();
+    final watch = container.listen(drawerScopeProvider, (_, next) {
+      if (next?.readOnly == true && !restored.isCompleted) restored.complete();
+    });
     prefs.show('project');
+    await restored.future.timeout(const Duration(seconds: 5));
+    watch.close();
     await container.pump();
     expect(drawer.read()?.readOnly, isTrue);
+    expect(drawer.read()?.sessions.single.sessionId, 'chat');
     runtime.switchTo('second');
     expect(drawer.read(), isNull);
     await container.pump();
