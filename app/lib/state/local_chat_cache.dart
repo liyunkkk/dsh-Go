@@ -197,13 +197,17 @@ class LocalChatCache {
       // Revoke the key even if removing the cached ciphertext fails.
       try {
         await _secrets.delete(_keyName);
-      } on Object {}
+      } on Object {
+        // The keystore may be locked. Still attempt to remove both files.
+      }
       try {
         final file = await _file();
         final part = File('${file.path}.part');
         if (await file.exists()) await file.delete();
         if (await part.exists()) await part.delete();
-      } on Object {}
+      } on Object {
+        // Cache cleanup is independent of login, deletion and reset outcomes.
+      }
     });
   }
 }

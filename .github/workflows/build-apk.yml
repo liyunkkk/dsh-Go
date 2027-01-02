@@ -64,6 +64,7 @@ jobs:
           set -o pipefail
           bash runtime/build-droidspaces-engine.sh arm64-v8a "$out" 2>&1 | tee "$RUNNER_TEMP/engine.txt"
           export DSH_TEST_PREFIX="$GITHUB_WORKSPACE/runtime/.work/arm64-v8a/standalone/dsh-prefix"
+          export DSH_PREFIX="$DSH_TEST_PREFIX"
           test -s "$DSH_TEST_PREFIX/node_modules/@deepseek-ai/dsh-app-boot/lib/index.js"
           node --expose-internals --test --test-reporter=tap runtime/tests/{boot-loader-work,loader-entry-lifecycle,client-modules-combo-rebuild,client-modules-combo-buffer,client-modules-manifest-read,bridge-host-terminal-mount}.test.mjs | tee "$RUNNER_TEMP/loader.txt"
           printf '%s\n' "$GITHUB_SHA" > "$out/BUILD_COMMIT"
