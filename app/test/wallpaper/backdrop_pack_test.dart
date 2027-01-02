@@ -108,6 +108,28 @@ void main() {
     return n;
   }
 
+  testWidgets('glows slide with their page without painting into the exposed route', (tester) async {
+    phone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildLightTheme(glassBlur: false),
+        home: RepaintBoundary(
+          key: _page,
+          child: ColoredBox(
+            color: _content,
+            child: Transform.translate(
+              offset: const Offset(100, 0),
+              child: const AppBackdrop(child: SizedBox.expand()),
+            ),
+          ),
+        ),
+      ),
+    );
+    final pixels = await drawn(tester);
+    expect(pixels.at(190, 590), _content);
+    expect(pixels.at(210, 590), isNot(_content));
+  });
+
   testWidgets('textures: each is there on the first frame; dots sit on the page\'s grid, in a veil\'s band too', (
     tester,
   ) async {

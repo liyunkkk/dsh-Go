@@ -11,12 +11,15 @@ export function createExecHostRoutes(ctx, { enabled, send }) {
     ctx.provide('dshGoExecHosts', broker);
     ctx.inject(['execHosts'], hostCtx => {
       let stopped = false;
-      let manager;
-      const loading = import('./provider.js').then(({ createAppExecHostProviders }) => {
-        if (!stopped) manager = createAppExecHostProviders(hostCtx, broker);
-      });
+      let manager, loading;
       // A failed sync is retried by the next roster.
       const sync = hosts => {
+        // Empty after a nonempty roster still has to unmount its providers,
+        // including when the initial import is in flight.
+        if (stopped || (!loading && !hosts.length)) return;
+        loading ??= import('./provider.js').then(({ createAppExecHostProviders }) => {
+          if (!stopped) manager = createAppExecHostProviders(hostCtx, broker);
+        }).catch(error => { loading = undefined; throw error; });
         void loading.then(() => stopped ? undefined : manager?.syncHosts(hosts)).catch(() => {
           if (!stopped) for (const host of hosts) broker.status(host.id, 'error', { code: 'EXEC_HOST_APP_UNAVAILABLE' });
         });
@@ -26,7 +29,7 @@ export function createExecHostRoutes(ctx, { enabled, send }) {
       hostCtx.effect(() => async () => {
         stopped = true;
         broker.off('hosts', sync);
-        await loading.catch(() => {});
+        await loading?.catch(() => {});
         await manager?.dispose();
       }, 'dsh-go-bridge: execution host providers');
     });

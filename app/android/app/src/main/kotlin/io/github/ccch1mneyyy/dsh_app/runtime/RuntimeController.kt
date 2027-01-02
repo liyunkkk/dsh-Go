@@ -1111,6 +1111,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     DroidspacesRuntime.probe(
                         dsConfig,
                         expectedRuntimeVersion = if (dsOnly) null else manifest.runtimeVersion,
+                        launch = dsOnly,
                     ).also { probe ->
                         if (dsOnly) synchronized(this) {
                             if (gen == runGen) {
@@ -1119,7 +1120,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                                 if (!safe) trialRelease = probe.pendingRelease
                             }
                         }
-                        log("[dsh-app] startup-stage: container probe ${SystemClock.elapsedRealtime() - probeAt} ms", "system")
+                        val named = dsOnly && probe.containerRunning && probe.containers.isEmpty() && probe.hostNetwork
+                        log("[dsh-app] startup-stage: container probe ${SystemClock.elapsedRealtime() - probeAt} ms, named=$named", "system")
                         // Re-probe before opening the phone bridge: remounting may replace the container.
                         if (probe.storagePending || (storageWaitSince != null && probe.binaryFound && !probe.containerRunning)) {
                             throw DroidspacesRuntime.StoragePending()

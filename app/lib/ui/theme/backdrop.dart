@@ -1678,6 +1678,7 @@ class _BackdropPainter extends CustomPainter {
 
   void _gradient(Canvas canvas, Size size, {Rect? region}) {
     final rect = Offset.zero & size;
+    final target = region ?? rect;
     final pack = this.pack;
     final gradient = switch (pack?.gradient ?? ThemeBackdropGradient.vertical) {
       ThemeBackdropGradient.vertical => LinearGradient(
@@ -1701,7 +1702,7 @@ class _BackdropPainter extends CustomPainter {
         colors: [top, bottom],
       ),
     };
-    canvas.drawRect(rect, Paint()..shader = gradient.createShader(rect));
+    canvas.drawRect(target, Paint()..shader = gradient.createShader(rect));
     final longest = size.longestSide;
     final layout = pack?.glow ?? ThemeGlowLayout.corners;
     if (glowPrimary case final color?) {
@@ -1710,10 +1711,11 @@ class _BackdropPainter extends CustomPainter {
         ThemeGlowLayout.bottom => (Offset(size.width * 0.92, size.height), 0.62),
         ThemeGlowLayout.center => (Offset(size.width * 0.5, size.height * 0.22), 0.7),
       };
-      _glow(canvas, center, longest * radius, color);
+      _glow(canvas, target, center, longest * radius, color);
       if (liquidAura) {
         _glow(
           canvas,
+          target,
           Offset(size.width * 0.12, size.height * 0.36),
           longest * 0.44,
           color.withValues(alpha: color.a * 0.52),
@@ -1726,10 +1728,11 @@ class _BackdropPainter extends CustomPainter {
         ThemeGlowLayout.top => Offset.zero,
         ThemeGlowLayout.center => Offset(size.width * 0.5, size.height),
       };
-      _glow(canvas, center, longest * 0.55, color);
+      _glow(canvas, target, center, longest * 0.55, color);
       if (liquidAura) {
         _glow(
           canvas,
+          target,
           Offset(size.width * 0.88, size.height * 0.78),
           longest * 0.42,
           color.withValues(alpha: color.a * 0.55),
@@ -1759,10 +1762,14 @@ class _BackdropPainter extends CustomPainter {
     if (pack.pattern != ThemeBackdropPattern.none) _pattern(canvas, rect, pack);
   }
 
-  void _glow(Canvas canvas, Offset center, double radius, Color color) {
+  void _glow(Canvas canvas, Rect target, Offset center, double radius, Color color) {
+    // A translating route exposes what used to be offscreen. Limit the draw
+    // to this page (or veil), but keep the shader in full-circle coordinates.
     final bounds = Rect.fromCircle(center: center, radius: radius);
+    final visible = bounds.intersect(target);
+    if (visible.isEmpty) return;
     canvas.drawRect(
-      bounds,
+      visible,
       Paint()
         ..shader = RadialGradient(
           colors: [color, color.withValues(alpha: 0)],

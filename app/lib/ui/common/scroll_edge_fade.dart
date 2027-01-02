@@ -9,8 +9,10 @@ import 'package:flutter/material.dart';
 import 'edge_fade.dart';
 
 class ScrollEdgeFade extends StatefulWidget {
-  const ScrollEdgeFade({super.key, required this.child});
+  const ScrollEdgeFade({super.key, this.enabled = true, required this.child});
 
+  /// Keep tracking the edges even when a moving panel skips the mask layer.
+  final bool enabled;
   final Widget child;
 
   /// How deep an edge fades once there is that much more past it.
@@ -47,8 +49,8 @@ class _ScrollEdgeFadeState extends State<ScrollEdgeFade> {
       // Always in the tree: the child keeps its state as the edges change,
       // and draws without a mask layer while nothing overflows.
       child: EdgeFadeMask(
-        start: _top,
-        end: _bottom,
+        start: widget.enabled ? _top : 0,
+        end: widget.enabled ? _bottom : 0,
         axis: Axis.vertical,
         extent: ScrollEdgeFade.extent,
         child: widget.child,

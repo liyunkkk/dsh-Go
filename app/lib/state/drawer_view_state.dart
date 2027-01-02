@@ -20,6 +20,7 @@ import '../l10n/l10n.dart';
 import 'agent_backend_state.dart' show activeAgentBackendProvider;
 import 'bots_state.dart';
 import 'hosts_state.dart';
+import 'local_chat_preview.dart';
 import 'read_list_cache.dart';
 import 'read_list_identity.dart';
 import 'reply_versions_state.dart';
@@ -733,7 +734,9 @@ final drawerScopeProvider = Provider<DrawerScope?>((ref) {
   final pending = ref.watch(workspaceFilterPendingProvider);
   final workspaceKnown = prefs.filterId == null || registryCurrent && registry.ready && workspace != null;
   if (!validSource || pending || !workspaceKnown || cache.origin(all) != null && !prefs.loaded) {
-    final cached = cache.get<CachedSessions>(key);
+    final retained = cache.get<CachedSessions>(key);
+    final cold = retained == null && prefs.loaded ? ref.watch(localChatPreviewProvider) : null;
+    final cached = retained ?? cold?.rows;
     if (cached == null) return null;
     // Once a registry is known, deletion or a changed path/membership version
     // invalidates the old projection. Offline, only the exact last confirmed
@@ -751,7 +754,7 @@ final drawerScopeProvider = Provider<DrawerScope?>((ref) {
       readOnly: true,
       status: status,
       workspaceLabel: cached.workspaceLabel,
-      snapshotAt: cache.snapshotAt(key),
+      snapshotAt: cold?.at ?? cache.snapshotAt(key),
     );
   }
   // A workspace is selected but its members haven't arrived: wait rather

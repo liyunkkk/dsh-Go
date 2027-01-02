@@ -150,7 +150,7 @@ void main() {
     );
     addTearDown(c.dispose);
     await c.read(settingsProvider.notifier).ready;
-    expect(c.read(settingsProvider).stopOnTaskRemoval, isFalse);
+    expect(c.read(settingsProvider).stopOnTaskRemoval, isTrue);
     await c.read(settingsProvider.notifier).setStopOnTaskRemoval(true);
     expect((await SharedPreferences.getInstance()).getBool('stop_on_task_removal'), isTrue);
     c.invalidate(settingsProvider);
@@ -159,6 +159,10 @@ void main() {
     expect(c.read(settingsProvider).autoStartLocal, isFalse);
     await c.read(settingsProvider.notifier).setStopOnTaskRemoval(false);
     expect((await SharedPreferences.getInstance()).getBool('stop_on_task_removal'), isFalse);
+    c.invalidate(settingsProvider);
+    await c.read(settingsProvider.notifier).ready;
+    expect(c.read(settingsProvider).stopOnTaskRemoval, isFalse);
+    expect(c.read(settingsProvider).autoStartLocal, isFalse);
   });
 
   group('SettingsController cold-start parallelization & resilience', () {

@@ -8,7 +8,7 @@ final imeFrameTimings = ImeFrameTimings();
 /// A frame can draw several interactions at once. Only one glass policy is
 /// recorded for that frame, irrespective of the number of surfaces or events.
 enum FrameScene {
-  ime, scroll, input, stream, page, drawer, glassFull, glassReduced, glassOff;
+  ime, scroll, input, stream, page, drawer, glassFull, glassReduced, glassOff, settingsFirst, settingsEnter;
 
   int get bit => 1 << index;
 }

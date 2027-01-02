@@ -817,9 +817,10 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setStopOnTaskRemoval(bool value) async {
     await _loaded;
     if (!ref.mounted) return;
-    state = state.copyWith(stopOnTaskRemoval: value);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_stopOnRemovalKey, value);
+    // The service reads the persisted value even after Flutter detaches.
+    if (!await prefs.setBool(_stopOnRemovalKey, value)) throw StateError('stop_on_task_removal_store_failed');
+    if (ref.mounted) state = state.copyWith(stopOnTaskRemoval: value);
   }
 }
 

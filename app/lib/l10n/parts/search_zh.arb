@@ -89,6 +89,7 @@
   "searchKwPhoneReturn": "返回,完成后返回",
   "searchKwPhoneBackgroundGuide": "后台确认,返回 App",
   "searchKwAutoStart": "自动启动,开机启动,自启",
+  "searchKwEngineClose": "划掉任务时停止本机引擎,跟随关闭,随应用关闭,退出,后台保留,引擎常驻,最近任务,划掉后台,停止引擎",
   "searchKwAutoSafe": "安全模式,自动安全模式",
   "searchKwEngineReset": "重置,清空,恢复",
   "searchKwEngineUninstall": "卸载,删除运行环境,释放空间",

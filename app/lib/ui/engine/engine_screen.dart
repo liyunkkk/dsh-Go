@@ -19,6 +19,7 @@ import '../../state/settings_state.dart';
 import '../../state/terminal_state.dart';
 import '../../state/update_state.dart';
 import '../common/app_dialog.dart';
+import '../common/brief_notice.dart';
 import '../common/page_hero.dart';
 import '../onboarding/local_install.dart';
 import '../safe_mode/engine_failure_card.dart';
@@ -211,9 +212,15 @@ class EngineScreen extends ConsumerWidget {
                 if (ref.watch(operatingSystemProvider) == 'android')
                   SettingsSwitchTile(
                     spot: Spots.stopOnTaskRemoval,
-                    subtitle: l10n.hubStopOnTaskRemovalHint,
+                    subtitle: settings.stopOnTaskRemoval ? l10n.hubStopOnTaskRemovalHint : l10n.hubKeepEngineOnRemovalHint,
                     value: settings.stopOnTaskRemoval,
-                    onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setStopOnTaskRemoval(v)),
+                    onChanged: !settings.loaded ? null : (value) async {
+                      try {
+                        await ref.read(settingsProvider.notifier).setStopOnTaskRemoval(value);
+                      } catch (_) {
+                        if (context.mounted) showBriefNotice(context, l10n.commonSaveFailed);
+                      }
+                    },
                   ),
                 if (guest) const SafeModeAutoSwitch(icon: null),
                 // iOS has no rescue profile of its own (SafeModeSettingsTiles is Android's and HarmonyOS's).

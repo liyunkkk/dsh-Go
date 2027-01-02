@@ -1544,7 +1544,7 @@ abstract final class Spots {
     'stop-on-task-removal',
     page: SettingsPageId.engine,
     title: (l) => l.hubStopOnTaskRemoval,
-    keywords: (l) => l.hubStopOnTaskRemovalHint,
+    keywords: (l) => l.searchKwEngineClose,
     androidOnly: true,
   );
   static final autoSafe = SettingSpot(

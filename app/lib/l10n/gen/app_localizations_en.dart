@@ -18913,11 +18913,15 @@ class L10nEn extends L10n {
   String get themeFontBudget => 'Fonts and images can total up to 32 MiB. Reusing a font counts it only once.';
 
   @override
-  String get hubStopOnTaskRemoval => 'Stop the local engine when swiped away';
+  String get hubStopOnTaskRemoval => 'Stop the local engine when DSH Go closes';
 
   @override
   String get hubStopOnTaskRemovalHint =>
-      'Removing DSH Go from Recents interrupts local tasks. Switching apps or locking the screen has no effect.';
+      'Removing DSH Go from Recents stops the engine and interrupts local tasks. Switching apps or locking the screen does not.';
+
+  @override
+  String get hubKeepEngineOnRemovalHint =>
+      'Keep the engine running when swiped away for faster reconnection. You can still stop it manually.';
 
   @override
   String get hubRecentsTask => 'Hide from Recents';
@@ -30679,6 +30683,10 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwAutoStart => 'auto start,launch';
+
+  @override
+  String get searchKwEngineClose =>
+      'stop the local engine when swiped away,recents,keep running,quit,close app,stop on removal,background engine';
 
   @override
   String get searchKwAutoSafe => 'safe mode,automatic safe mode';

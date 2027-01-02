@@ -1,6 +1,6 @@
 # dsh-go 使用说明 · User guide
 
-> dsh-go 2.4.0-run.1.perf.3
+> dsh-go 2.4.0-run.1.perf.4
 
 ## 中文
 

@@ -7,8 +7,12 @@
 # Allow read-only profile normalization: 0.3 configuration reads rewrite retired bundle manifests; config-editor-writable covers unchanged file bytes.
 # Expose anchored patch parsing to the editor: 0.3 edits parse relative plugin paths without their file base; config-editor-path regression covers actual writes and reloads.
 # Anchor guest absolute plugin rows in the Direct runtime; 0.3 anchors them before plugin activation without virtual-root translation; test: direct-runtime-boundaries.test.mjs.
+# Publish cumulative milestones around actual startup barriers; test: boot-perf-work.test.mjs.
 --- a/node_modules/@deepseek-ai/dsh-app-boot/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-app-boot/lib/index.js
+@@ -1,1 +1,2 @@
++import { channel as bootChannel } from "node:diagnostics_channel";
+ import { createRequire, isBuiltin } from "node:module";
 @@ -7985,7 +7985,7 @@
  	return runtimeVersionOf(Object.hasOwn(manifest, "version") ? manifest.version : void 0);
  }
@@ -155,6 +159,25 @@
  		if (entry.group && Array.isArray(entry.config)) entry.config.forEach(visit);
  	};
  	for (const patch of patches) patch.insert?.forEach(visit);
+@@ -12456,6 +12466,12 @@
+-		await prepare?.(ctx);
+-		stage = "plugin tree failed to load";
+-		await mountRootInclude(ctx, absoluteConfigPath, patches, bareModuleBaseUrl, binName);
+-		await ctx.get("loader")?.await();
+-		if (ctx.get("loader") === void 0) return ctx;
+-		await auditStartupEntries(ctx, binName);
++		const milestones = bootChannel("dsh-go.boot");
++		milestones.publish("prepare");
++		await prepare?.(ctx);
++		stage = "plugin tree failed to load";
++		milestones.publish("mount");
++		await mountRootInclude(ctx, absoluteConfigPath, patches, bareModuleBaseUrl, binName);
++		milestones.publish("mounted");
++		await ctx.get("loader")?.await();
++		milestones.publish("settled");
++		if (ctx.get("loader") === void 0) return ctx;
++		await auditStartupEntries(ctx, binName);
++		milestones.publish("audited");
 @@ -12488,4 +12498,4 @@
  	}
  }

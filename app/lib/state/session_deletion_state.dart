@@ -13,6 +13,7 @@ import 'new_chat_modes.dart';
 import 'drawer_view_state.dart';
 import 'hosts_state.dart';
 import 'image_snapshots.dart';
+import 'local_chat_cache.dart';
 import 'notify_state.dart' show notifyPrefsProvider, resultMuteKey;
 import 'read_list_cache.dart';
 import 'read_list_identity.dart';
@@ -181,6 +182,7 @@ class SessionDeletionController extends Notifier<bool> {
     final identity = ref.read(readListIdentityProvider);
     final snapshots = ref.read(imageSnapshotsProvider);
     final snapshotHost = imageSnapshotHost(owner.connection);
+    final localCache = owner.connection.isLocal ? ref.read(localChatCacheProvider) : null;
     state = true;
     try {
       if (!owned()) return const SessionDeletionResult(retired: true);
@@ -198,6 +200,7 @@ class SessionDeletionController extends Notifier<bool> {
         try {
           if (!owned()) break;
           await backend.delete(client, id);
+          if (localCache != null) unawaited(localCache.clear());
           // Disk cleanup must not delay an acknowledged deletion or the next
           // item in the batch. It belongs to the captured Host, even if retired.
           unawaited(

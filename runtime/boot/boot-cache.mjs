@@ -147,9 +147,24 @@ export function install({ roots = ROOTS, fsImpl = fs, stdout = process.stdout, m
   const metrics = { terminalHits: 0, terminalTransforms: 0 };
   const stages = report ? channel('dsh-go.boot') : undefined;
   function mark(stage) {
-    if (stage === 'bridge') metrics.bridgeAtMs ??= Math.round(performance.now());
+    if (stage === 'prepare' || stage === 'mount' || stage === 'bridge' ||
+        stage === 'mounted' || stage === 'settled' || stage === 'audited') {
+      metrics[`${stage}AtMs`] ??= Math.round(performance.now());
+    }
     if (stage === 'terminalHit') metrics.terminalHits++;
     if (stage === 'terminalTransform') metrics.terminalTransforms++;
+    if (stage?.kind === 'client' && Number.isSafeInteger(stage.bytes) && stage.bytes >= 0) {
+      metrics.deferredClients = (metrics.deferredClients ?? 0) + 1;
+      metrics.deferredBytes = (metrics.deferredBytes ?? 0) + stage.bytes;
+    }
+    // Imports overlap: count wall-clock outliers, never add their durations.
+    // Only the synchronous registry call is measured as apply time.
+    if ((stage?.kind === 'import' || stage?.kind === 'apply') && Number.isFinite(stage.ms) && stage.ms >= 0) {
+      const key = stage.kind;
+      metrics[`${key}Count`] = (metrics[`${key}Count`] ?? 0) + 1;
+      if (stage.ms >= 50) metrics[`${key}Slow`] = (metrics[`${key}Slow`] ?? 0) + 1;
+      metrics[`${key}MaxMs`] = Math.max(metrics[`${key}MaxMs`] ?? 0, Math.round(stage.ms));
+    }
   }
   stages?.subscribe(mark);
   const original = {

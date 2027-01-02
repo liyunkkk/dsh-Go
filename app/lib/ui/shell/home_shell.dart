@@ -657,10 +657,29 @@ class _DrawerNoticeTheme extends StatelessWidget {
   }
 }
 
-/// Scrim + drawer panel; the only part that rebuilds while the drawer moves. The
-/// panel keeps its state when closed, while Visibility suppresses painting,
-/// semantics and tickers until the first drag frame reveals it. [QuickPanel]
-/// comes the same way, [fromRight].
+/// Both side panels have square outer corners and AppShape.xl inner corners.
+/// Leave space for the continuous curve and its antialiasing. Only the solid
+/// tier is guaranteed to hide what lies underneath even after settling.
+class _DrawerClip extends CustomClipper<Rect> {
+  const _DrawerClip({this.left = 0, this.right = 0});
+
+  final double left;
+  final double right;
+
+  static double translation(double width, double progress) => (progress - 1) * (width + 24);
+
+  static double covered(DshSurfaces surfaces, double width, double progress) {
+    if (surfaces.blurEnabled || surfaces.sheet.fallbackFill.a != 1) return 0;
+    return math.max(0.0, width + translation(width, progress) - 2 * AppShape.xl);
+  }
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(left, 0, size.width - right, size.height);
+
+  @override
+  bool shouldReclip(_DrawerClip oldClipper) => left != oldClipper.left || right != oldClipper.right;
+}
+
 /// The fluid tier: as a side panel slides over, the page below drifts a little the
 /// same way. Only a translation: scaling would make its glass re-sample at a new size.
 class _SideParallax extends StatelessWidget {
@@ -683,20 +702,33 @@ class _SideParallax extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fluid = AppMotion.fluid(context);
+    final surfaces = DshSurfaces.of(context);
     final combined = Listenable.merge([drawer, quickPanel]);
     return AnimatedBuilder(
       animation: combined,
-      child: child,
+      // Keep the page's display list separate from both the moving clip and
+      // the parallax transform, even when the page has no scrollable content.
+      child: RepaintBoundary(child: child),
       builder: (context, child) {
-        final suspended = drawer.value > 0.01 || quickPanel.value > 0.01;
+        final left = drawer.value;
+        final right = quickPanel.value;
+        final clip = _DrawerClip(
+          left: _DrawerClip.covered(surfaces, drawerWidth, left),
+          right: _DrawerClip.covered(surfaces, quickPanelWidth, right),
+        );
+        final covered = clip.left > 0 || clip.right > 0;
         return LiquidGlassMotionScope(
           repaint: combined,
-          suspendShader: suspended,
-          child: Transform.translate(
-            offset: fluid
-                ? Offset(_share * (drawer.value * drawerWidth - quickPanel.value * quickPanelWidth), 0)
-                : Offset.zero,
-            child: child,
+          suspendShader: left > 0.01 || right > 0.01,
+          moving: (left > 0 && left < 1) || (right > 0 && right < 1),
+          child: ClipRect(
+            key: const ValueKey('side-panel-underlay'),
+            clipper: covered ? clip : null,
+            clipBehavior: covered ? Clip.hardEdge : Clip.none,
+            child: Transform.translate(
+              offset: fluid ? Offset(_share * (left * drawerWidth - right * quickPanelWidth), 0) : Offset.zero,
+              child: child,
+            ),
           ),
         );
       },
@@ -704,6 +736,7 @@ class _SideParallax extends StatelessWidget {
   }
 }
 
+/// Offstage at rest when closed: keep panel state, but skip even the scrim.
 class _DrawerOverlay extends StatelessWidget {
   const _DrawerOverlay({
     required this.animation,
@@ -721,59 +754,61 @@ class _DrawerOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scrim = DshSurfaces.of(context).scrim;
+    final surfaces = DshSurfaces.of(context);
+    final scrim = surfaces.scrim;
     return AnimatedBuilder(
       animation: animation,
       child: RepaintBoundary(child: drawer),
       builder: (context, drawer) {
         final progress = animation.value;
-        if (progress > 0 && progress < 1) SceneMotion.drawer(context);
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            Positioned.fill(
-              child: IgnorePointer(
-                ignoring: progress == 0,
+        final moving = progress > 0 && progress < 1;
+        if (moving) SceneMotion.drawer(context);
+        final covered = _DrawerClip.covered(surfaces, width, progress);
+        return Visibility(
+          visible: progress > 0,
+          maintainState: true,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned.fill(
                 child: GestureDetector(
                   onTap: onClose,
+                  behavior: HitTestBehavior.opaque,
                   excludeFromSemantics: true,
-                  child: ColoredBox(
-                    color: scrim.withValues(alpha: scrim.a * progress),
-                    // Keep the dismiss action out of the gaps between items in the panel.
-                    child: progress == 0
-                        ? null
-                        : Padding(
-                            padding: fromRight ? EdgeInsets.only(right: width) : EdgeInsets.only(left: width),
-                            child: Semantics(
-                              container: true,
-                              button: true,
-                              label: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-                              onTap: onClose,
-                              onDismiss: onClose,
-                            ),
-                          ),
+                  child: ClipRect(
+                    clipper: fromRight ? _DrawerClip(right: covered) : _DrawerClip(left: covered),
+                    clipBehavior: covered > 0 ? Clip.hardEdge : Clip.none,
+                    child: ColoredBox(
+                      color: scrim.withValues(alpha: scrim.a * progress),
+                      // Keep the dismiss action out of the gaps between items in the panel.
+                      child: Padding(
+                        padding: fromRight ? EdgeInsets.only(right: width) : EdgeInsets.only(left: width),
+                        child: Semantics(
+                          container: true,
+                          button: true,
+                          label: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+                          onTap: onClose,
+                          onDismiss: onClose,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-            // 面板位置用 Transform 走(paint-only):每帧改 Positioned.left 会让
-            // Stack 和整块抽屉重新布局,拖动时白白多一层成本。
-            Positioned(
-              left: fromRight ? null : 0,
-              right: fromRight ? 0 : null,
-              top: 0,
-              bottom: 0,
-              width: width,
-              child: Visibility(
-                visible: progress > 0,
-                maintainState: true,
+              // Move only at paint time; the panel keeps its full layout width.
+              Positioned(
+                left: fromRight ? null : 0,
+                right: fromRight ? 0 : null,
+                top: 0,
+                bottom: 0,
+                width: width,
                 child: Transform.translate(
-                  offset: Offset((progress - 1) * (width + 24) * (fromRight ? -1 : 1), 0),
-                  child: drawer!,
+                  offset: Offset(_DrawerClip.translation(width, progress) * (fromRight ? -1 : 1), 0),
+                  child: LiquidGlassMotionScope(repaint: animation, moving: moving, child: drawer!),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );

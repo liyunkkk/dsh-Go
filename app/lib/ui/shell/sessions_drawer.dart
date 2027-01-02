@@ -259,8 +259,12 @@ class SessionsDrawer extends ConsumerWidget {
           child: const DrawerFilterBar(),
         ),
     ];
-    final list = ScrollEdgeFade(
-      child: DrawerSessionList(onClose: onClose, now: now),
+    final sessions = DrawerSessionList(onClose: onClose, now: now);
+    final list = Builder(
+      builder: (context) => ScrollEdgeFade(
+        enabled: !LiquidGlassMotionScope.movingOf(context),
+        child: sessions,
+      ),
     );
 
     const radius = BorderRadius.only(topRight: Radius.circular(AppShape.xl), bottomRight: Radius.circular(AppShape.xl));

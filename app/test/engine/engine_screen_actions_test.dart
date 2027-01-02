@@ -245,8 +245,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final row = find.text('划掉任务时停止本机引擎');
+      final row = find.text('本机引擎随 App 关闭');
       expect(row, os == 'android' ? findsOneWidget : findsNothing);
+      expect(find.textContaining('从最近任务划掉 DSH Go'), os == 'android' ? findsOneWidget : findsNothing);
       await tester.scrollUntilVisible(find.text('诊断'), 300, scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
       expect(find.byType(EngineProxyTile), os == 'android' ? findsOneWidget : findsNothing);

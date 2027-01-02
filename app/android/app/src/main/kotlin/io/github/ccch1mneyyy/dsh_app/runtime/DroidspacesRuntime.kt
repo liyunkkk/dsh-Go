@@ -369,6 +369,7 @@ object DroidspacesRuntime {
         config: Config,
         expectedRuntimeVersion: String? = null,
         timeoutSec: Long = 10L,
+        launch: Boolean = false,
     ): ProbeResult {
         try {
             validateConfig(config)
@@ -380,7 +381,8 @@ object DroidspacesRuntime {
         val dsBin = config.effectiveBinaryPath
         val targetName = config.effectiveContainerName
         val probeScript = """
-            echo "GUEST_UID=$(id -u 2>/dev/null || echo 0)"
+            uid=$(id -u) || exit 1
+            echo "GUEST_UID=${'$'}uid"
             echo "GUEST_NETNS=$(readlink /proc/1/ns/net 2>/dev/null || readlink /proc/self/ns/net 2>/dev/null || true)"
             if [ -x ${shellQuote("$RUNTIME_CURRENT/bin/dsh")} ] && [ -x ${shellQuote("$RUNTIME_CURRENT/opt/node/bin/node")} ]; then
               echo "ENGINE_BIN_OK=1"
@@ -398,19 +400,8 @@ object DroidspacesRuntime {
             ${launchDirectoryScript(config.dshHomeDir, config.effectiveWorkdir, create = false)}
         """.trimIndent()
         val userArg = if (config.effectiveUser.isNotEmpty()) "--user=${shellQuote(config.effectiveUser)} " else ""
-        // Single su invocation: check host netns, list running containers, and probe target container in one shot.
-        val combinedCmd = listOf(
-            suBin,
-            "-c",
-            "HOST_NETNS=\$(readlink /proc/1/ns/net 2>/dev/null || true); " +
-                "echo \"__DS_HOST_NETNS__=\$HOST_NETNS\"; " +
-                "if [ ! -x ${shellQuote(dsBin)} ]; then echo __DS_NO_BIN__; exit 0; fi; " +
-                "SHOW_OUT=\$(${shellQuote(dsBin)} show --json 2>&1); SHOW_RC=\$?; " +
-                "echo __DS_SHOW_BEGIN__; printf '%s\\n' \"\$SHOW_OUT\"; echo __DS_SHOW_END__; " +
-                "if [ \"\$SHOW_RC\" -ne 0 ]; then exit \"\$SHOW_RC\"; fi; " +
-                "echo __DS_PROBE_BEGIN__; " +
-                "${shellQuote(dsBin)} --name=${shellQuote(targetName)} ${userArg}run -- /bin/sh -c ${shellQuote(probeScript)} 2>&1 || echo \"__DS_PROBE_ERR__=\$?\"",
-        )
+        val run = "${shellQuote(dsBin)} --name=${shellQuote(targetName)} ${userArg}run -- /bin/sh -c ${shellQuote(probeScript)}"
+        val combinedCmd = listOf(suBin, "-c", DroidspacesLaunchProbe.script(dsBin, run, launch))
         val (showCode, fullOut) = runHostCommand(combinedCmd, timeoutSec)
         if (showCode != 0 && fullOut.isBlank()) {
             return ProbeResult(
@@ -432,10 +423,12 @@ object DroidspacesRuntime {
             )
         }
 
+        val named = launch && showCode == 0 && fullOut.substringBefore("__DS_PROBE_BEGIN__")
+            .lineSequence().any { it == DroidspacesLaunchProbe.DIRECT }
         val showBlock = fullOut.substringAfter("__DS_SHOW_BEGIN__", fullOut)
             .substringBefore("__DS_SHOW_END__")
         val containers = try {
-            parseRunningContainersJson(showBlock)
+            if (named) emptyList() else parseRunningContainersJson(showBlock)
         } catch (e: Exception) {
             return ProbeResult(
                 suAvailable = showCode == 0,
@@ -449,7 +442,7 @@ object DroidspacesRuntime {
         }
 
         val info = containers.firstOrNull { it.name == targetName }
-        if (info == null) {
+        if (info == null && !named) {
             return ProbeResult(
                 suAvailable = true,
                 binaryFound = true,
@@ -472,12 +465,12 @@ object DroidspacesRuntime {
                 binaryFound = true,
                 containers = containers,
                 containerRunning = true,
-                containerIp = info.ip.takeIf { it.isNotBlank() },
+                containerIp = info?.ip?.takeIf { it.isNotBlank() },
                 error = "无法进入容器「$targetName」（exit $probeCode）",
             )
         }
 
-        var guestUid = 0
+        var guestUid: Int? = null
         var guestNetNs: String? = null
         var deployedVer: String? = null
         var previousVer: String? = null
@@ -486,7 +479,7 @@ object DroidspacesRuntime {
         for (line in probeOut.lineSequence()) {
             when {
                 line.startsWith("GUEST_UID=") -> {
-                    guestUid = line.removePrefix("GUEST_UID=").trim().toIntOrNull() ?: 0
+                    guestUid = line.removePrefix("GUEST_UID=").trim().toIntOrNull()?.takeIf { it >= 0 }
                 }
                 line.startsWith("GUEST_NETNS=") -> {
                     guestNetNs = line.removePrefix("GUEST_NETNS=").trim().takeIf { it.isNotEmpty() }
@@ -502,9 +495,13 @@ object DroidspacesRuntime {
             }
         }
 
+        if (guestUid == null || (named && (hostNetNs == null || guestNetNs != hostNetNs))) {
+            return ProbeResult(suAvailable = true, binaryFound = true, containers = containers,
+                containerRunning = true, error = "Droidspaces: incomplete container probe")
+        }
         val hostNetwork = when {
             hostNetNs != null && guestNetNs != null -> hostNetNs == guestNetNs
-            info.ip.isBlank() || info.ip == "127.0.0.1" -> true
+            info?.ip.isNullOrBlank() || info?.ip == "127.0.0.1" -> true
             else -> false
         }
         val expectedSanitized = expectedRuntimeVersion?.let { runCatching { sanitizeVersion(it) }.getOrNull() }
@@ -517,7 +514,7 @@ object DroidspacesRuntime {
             containers = containers,
             containerRunning = true,
             hostNetwork = hostNetwork,
-            containerIp = info.ip.takeIf { it.isNotBlank() },
+            containerIp = info?.ip?.takeIf { it.isNotBlank() },
             guestUid = guestUid,
             engineDeployed = engineDeployed,
             deployedVersion = deployedVer,

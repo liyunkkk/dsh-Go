@@ -155,11 +155,19 @@ class LiquidGlassMotionScope extends InheritedWidget {
     super.key,
     required this.repaint,
     this.suspendShader = false,
+    this.moving = false,
     required super.child,
   });
 
   final Listenable repaint;
   final bool suspendShader;
+
+  /// Only during motion, unlike [suspendShader] which may outlive the slide.
+  /// Keep the same filter subtree and suspend costly paint passes in place.
+  final bool moving;
+
+  static bool movingOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LiquidGlassMotionScope>()?.moving ?? false;
 
   static Listenable? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<LiquidGlassMotionScope>()?.repaint;
@@ -173,6 +181,7 @@ class LiquidGlassMotionScope extends InheritedWidget {
   @override
   bool updateShouldNotify(LiquidGlassMotionScope oldWidget) =>
       !identical(oldWidget.repaint, repaint) ||
+      oldWidget.moving != moving ||
       oldWidget.suspendShader != suspendShader;
 }
 

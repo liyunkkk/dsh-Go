@@ -57,7 +57,6 @@ import '../phone/system_actions_page.dart';
 import '../plugins/native/native_settings_items.dart';
 import '../plugins/plugins_screen.dart';
 import '../plugins/seats/plugin_settings_tiles.dart';
-import '../plugins/seats/seat_probe.dart';
 import '../providers/providers_page.dart';
 import '../remote/agents_page.dart';
 import '../remote/host_status.dart';
@@ -81,6 +80,7 @@ import 'personalization_page.dart';
 import 'privacy_page.dart';
 import 'index/spot_anchor.dart' show SpotFocus;
 import 'search/settings_search_page.dart';
+import 'settings_entrance.dart';
 import 'settings_widgets.dart';
 import 'system_access_page.dart';
 import 'voice_settings_page.dart';
@@ -100,7 +100,7 @@ abstract final class SettingsHues {
 /// 关于. Every row that opens a page says
 /// where it stands; nothing here loosens a safeguard or deletes anything:
 /// those live on their own pages.
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, this.initialSection});
 
   /// Optional settings section id (`ai`, `abilities`, `appearance`, `general`,
@@ -121,59 +121,14 @@ class SettingsScreen extends ConsumerWidget {
   void _push(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
+  Widget? _text(String? value, {Color? color}) =>
+      value == null ? null : Text(value, style: color == null ? null : TextStyle(color: color));
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final settings = ref.watch(settingsProvider);
     final desktop = isDesktop;
-    final runtime = desktop ? null : ref.watch(localRuntimeProvider);
-    final engine = runtime == null ? null : EngineStatusView.of(runtime);
     final colors = DshColors.of(context);
-    final notifier = ref.read(settingsProvider.notifier);
-    final android = !desktop && ref.watch(androidSystemFeaturesProvider);
-    final os = ref.watch(operatingSystemProvider);
-    final ios = !desktop && os == 'ios';
-    final uiMode = ref.watch(uiModeProvider.select((s) => s.mode));
-    final slim = ref.watch(slimModeProvider);
-    final host = ref.watch(activeHostProvider);
-    Widget? text(String? value, {Color? color}) =>
-        value == null ? null : Text(value, style: color == null ? null : TextStyle(color: color));
-
-    // AI.
-    final permission = _permissionValue(ref);
-    final prefs = canEditReplyPrefs(ref)
-        ? (replyPrefsSummary(ref) == null ? l10n.commonNotSet : l10n.hubValueSet)
-        : null;
-    // 能力.
-    final phone = android || ios ? ref.watch(phoneProvider) : null;
-    final phoneValue = phone == null || !phone.loaded || !phone.status.ready
-        ? null
-        : !phone.status.enabled
-        ? l10n.hubValueOff
-        : (ios ? phone.status.bridgeListening : phone.status.a11y.ok)
-        ? l10n.pluginsTurnedOn
-        : l10n.hubValueOneStep;
-    final plugins = ref.watch(installedPluginsProvider.select((s) => s.value?.where((b) => b.installed).length));
-    // Read only once the host's settings are at hand: the hub asks for nothing.
-    final search = ref.exists(engineSettingsProvider) ? ref.watch(engineSettingsProvider).value : null;
-    final searchProvider = search?.valueOf(const FieldRef(WebSearchSettingsPage.webNs, ['searchProvider']));
-    final searchLabel = switch (searchProvider) {
-      'deepseek-search-api' => l10n.engineSearchNewApiBadge,
-      'deepseek-official' => l10n.commonDefault,
-      final String id => id,
-      _ => search == null ? null : l10n.commonDefault,
-    };
-    // 通用. HarmonyOS has no battery exemption to report.
-    final exempt = android ? ref.watch(batteryExemptProvider).value : null;
-    // 主机.
-    final ssh = ref.watch(hostsProvider.select((s) => s.ssh.length));
-    final hostName = host.isLocal
-        ? (desktop ? l10n.desktopThisComputer : l10n.commonThisPhone)
-        : ref.watch(hostNameProvider(host)) ?? l10n.commonRemoteHost;
-    // 帮助与关于.
-    final update = ref.watch(appUpdateProvider);
-    final newVersion = update.hasUpdate && !update.isSkipped;
-
     final page = AppPage.list(
       title: l10n.commonSettings,
       children: [
@@ -192,337 +147,14 @@ class SettingsScreen extends ConsumerWidget {
                 ),
         ),
         const SettingsOverview(),
-
-        SettingsSection(
-          title: l10n.hubGroupAi,
-          children: [
-            SettingsTile(
-              icon: AppIcons.providers,
-              tint: SettingsHues.ai,
-              spot: SettingsIndex.entry(SettingsPageId.models),
-              onTap: () => _push(context, const ProvidersPage()),
-            ),
-            // Which agent chats run on, and everything about the others.
-            SettingsTile(
-              icon: AppIcons.engine,
-              tint: SettingsHues.ai,
-              spot: Spots.agents,
-              value: text(switch (ref.watch(activeAgentBackendProvider)) {
-                null => l10n.agentBackendDsh,
-                final id =>
-                  ref.watch(agentBackendsProvider).value?.backends.where((b) => b.id == id).firstOrNull?.label,
-              }),
-              onTap: () => _push(context, const AgentsPage()),
-            ),
-            SettingsTile(
-              icon: AppIcons.permissions,
-              tint: SettingsHues.ai,
-              spot: SettingsIndex.entry(SettingsPageId.permission),
-              value: text(permission?.$1, color: permission?.$2 == true ? colors.warning : null),
-              onTap: () => _push(context, PermissionPage(sessionId: ref.read(currentSessionProvider))),
-            ),
-            SettingsTile(
-              icon: AppIcons.profile,
-              tint: SettingsHues.ai,
-              spot: SettingsIndex.entry(SettingsPageId.personalization),
-              value: text(prefs),
-              onTap: () => _push(context, const PersonalizationPage()),
-            ),
-            ...nativeSettingsItems(context, ref, groups: const ['ai'], tint: SettingsHues.ai),
-          ],
-        ),
-        SettingsSection(
-          title: l10n.hubGroupCapabilities,
-          children: [
-            if (!desktop && !ref.watch(quickPanelProvider.select((p) => p.showFeaturesButton)))
-              SettingsTile(
-                key: const ValueKey('settings-all-features'),
-                icon: AppIcons.allFeatures,
-                tint: SettingsHues.abilities,
-                spot: SettingsIndex.entry(SettingsPageId.allFeatures),
-                onTap: () => _push(context, const AllFeaturesPage()),
-              ),
-            if (!desktop)
-              if (android || ios)
-                SettingsTile(
-                  icon: AppIcons.phoneControl,
-                  tint: SettingsHues.abilities,
-                  spot: SettingsIndex.entry(SettingsPageId.phone),
-                  value: text(phoneValue, color: phoneValue == l10n.hubValueOneStep ? colors.warning : null),
-                  onTap: () => _push(context, const PhoneControlScreen()),
-                )
-              else if (os == 'ohos')
-                SettingsTile(
-                  icon: AppIcons.phoneControl,
-                  tint: SettingsHues.abilities,
-                  spot: SettingsIndex.entry(SettingsPageId.systemActions),
-                  value: text(
-                    ref.watch(systemActionsProvider.select((s) => s.enabled)) ? l10n.pluginsTurnedOn : l10n.hubValueOff,
-                  ),
-                  onTap: () => _push(context, const SystemActionsPage()),
-                ),
-            if (!desktop) ...nativeSettingsItems(context, ref, groups: const ['phone'], tint: SettingsHues.abilities),
-            if (android)
-              SettingsTile(
-                icon: Icons.terminal,
-                tint: SettingsHues.abilities,
-                spot: Spots.terminalPermissions,
-                value: Text(switch (phone?.status.shell.mode ?? 'original') {
-                  'safe' => l10n.phoneSafeMode,
-                  'full' => l10n.localeName.startsWith('en') ? 'High-risk mode' : '高危模式',
-                  _ => l10n.localeName.startsWith('en') ? 'Original mode' : '原版模式',
-                }),
-                onTap: () => _push(context, const ShellPermissionsPage()),
-              ),
-            SettingsTile(
-              icon: AppIcons.webSearch,
-              tint: SettingsHues.abilities,
-              spot: SettingsIndex.entry(SettingsPageId.webSearch),
-              value: text(searchLabel),
-              onTap: () => _push(context, const WebSearchSettingsPage()),
-            ),
-            SettingsTile(
-              icon: AppIcons.generateMedia,
-              tint: SettingsHues.abilities,
-              spot: SettingsIndex.entry(SettingsPageId.media),
-              onTap: () => _push(context, const MediaSettingsPage()),
-            ),
-            if (os == 'ohos') const LinuxEnvironmentTile(tint: SettingsHues.abilities),
-            SettingsTile(
-              icon: AppIcons.plugin,
-              tint: SettingsHues.abilities,
-              spot: SettingsIndex.entry(SettingsPageId.plugins),
-              value: plugins == null || plugins == 0
-                  ? null
-                  : Text(
-                      l10n.hubValuePlugins(plugins),
-                      style: AppType.tabular(Theme.of(context).textTheme.bodyMedium!),
-                    ),
-              onTap: () => _push(context, const PluginsScreen()),
-            ),
-            // The plugins' own settings sections, when the host has any.
-            ...pluginSettingsTiles(ref, tint: SettingsHues.abilities),
-            ...nativeSettingsItems(
-              context,
-              ref,
-              groups: desktop ? const ['plugins', 'phone'] : const ['plugins'],
-              tint: SettingsHues.abilities,
-            ),
-          ],
-        ),
-        SettingsSection(
-          title: l10n.hubSettingsAppearance,
-          children: [
-            const AppearanceEntryTile(tint: SettingsHues.appearance),
-            const ChatTextSizeTile(tint: SettingsHues.appearance),
-            if (desktop)
-              SettingsSwitchTile(
-                icon: AppIcons.fullscreen,
-                tint: SettingsHues.appearance,
-                spot: Spots.chatFollowWindow,
-                subtitle: l10n.hubSettingsChatFollowWindowHint,
-                value: settings.chatFollowWindow,
-                onChanged: (v) => unawaited(notifier.setChatFollowWindow(v)),
-              ),
-            SettingsSwitchTile(
-              icon: AppIcons.foldTurns,
-              tint: SettingsHues.appearance,
-              spot: Spots.foldTurns,
-              value: settings.foldCompletedTurns,
-              onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
-            ),
-            if (settings.foldCompletedTurns) ...[
-              SettingsTile(
-                icon: AppIcons.tool,
-                tint: SettingsHues.appearance,
-                spot: Spots.liveProcessCount,
-                value: Text('${settings.liveProcessCount}'),
-                onTap: () async {
-                  final value = await _editLiveProcessCount(context, settings.liveProcessCount);
-                  if (value != null && context.mounted) await notifier.setLiveProcessCount(value);
-                },
-              ),
-              SettingsSwitchTile(
-                icon: AppIcons.reply,
-                tint: SettingsHues.appearance,
-                spot: Spots.keepFoldedReplies,
-                value: settings.keepFoldedReplies,
-                onChanged: (v) => unawaited(notifier.setKeepFoldedReplies(v)),
-              ),
-            ] else
-              SettingsSwitchTile(
-                icon: AppIcons.expand,
-                tint: SettingsHues.appearance,
-                title: l10n.hubSettingsExpandProcessDetails,
-                subtitle: l10n.hubSettingsExpandProcessDetailsHint,
-                value: settings.expandProcessDetails,
-                onChanged: (v) => unawaited(notifier.setExpandProcessDetails(v)),
-              ),
-            SettingsSwitchTile(
-              icon: AppIcons.hideSecret,
-              tint: SettingsHues.appearance,
-              spot: Spots.hideInlineThinking,
-              subtitle: ref.watch(uiHiddenProvider(UiHideItem.reasoningDetails))
-                  ? l10n.hubSettingsThinkingHiddenByHost
-                  : null,
-              value: settings.hideInlineThinking,
-              onChanged: (v) => unawaited(notifier.setHideInlineThinking(v)),
-            ),
-            SettingsSwitchTile(
-              icon: AppIcons.scrollToTop,
-              tint: SettingsHues.appearance,
-              spot: Spots.jumpToReplyStart,
-              value: settings.jumpToReplyStart,
-              onChanged: (v) => unawaited(notifier.setJumpToReplyStart(v)),
-            ),
-            const PetEntryTile(tint: SettingsHues.appearance),
-            ...nativeSettingsItems(context, ref, groups: const ['appearance'], tint: SettingsHues.appearance),
-          ],
-        ),
-        SettingsSection(
-          title: l10n.hubGroupGeneral,
-          children: [
-            SettingsTile(
-              icon: AppIcons.swap,
-              tint: SettingsHues.general,
-              spot: SettingsIndex.entry(SettingsPageId.interface),
-              value: Text(slim.on ? l10n.slimInterfaceValue(uiMode.label) : uiMode.label),
-              onTap: () => _push(context, const InterfacePage()),
-            ),
-            const LanguageSettingsTile(tint: SettingsHues.general),
-            if (!desktop) const NotificationSettingsTile(tint: SettingsHues.general),
-            if (!desktop) const VoiceSettingsTile(tint: SettingsHues.general),
-            const PerformanceSettingsTile(tint: SettingsHues.general),
-            if (desktop) ...[
-              ValueListenableBuilder<bool>(
-                valueListenable: DesktopWindow.instance.autoStart,
-                builder: (context, autoStart, _) => SettingsSwitchTile(
-                  key: const ValueKey('settings-auto-start'),
-                  icon: AppIcons.autostart,
-                  tint: SettingsHues.general,
-                  title: l10n.desktopAutoStart,
-                  subtitle: desktopHabits(l10n).autoStartHint,
-                  value: autoStart,
-                  onChanged: (v) => unawaited(DesktopWindow.instance.setAutoStart(v)),
-                ),
-              ),
-              ValueListenableBuilder<bool>(
-                valueListenable: DesktopWindow.instance.closeToTray,
-                builder: (context, closeToTray, _) => SettingsSwitchTile(
-                  key: const ValueKey('settings-close-to-tray'),
-                  icon: AppIcons.computer,
-                  tint: SettingsHues.general,
-                  title: desktopHabits(l10n).closing,
-                  subtitle: desktopHabits(l10n).closingHint,
-                  value: closeToTray,
-                  onChanged: (v) => unawaited(DesktopWindow.instance.setCloseToTray(v)),
-                ),
-              ),
-              SettingsTile(
-                key: const ValueKey('settings-reopen-wizard'),
-                icon: AppIcons.featured,
-                tint: SettingsHues.general,
-                title: l10n.desktopReopenWizard,
-                subtitle: l10n.desktopReopenWizardHint,
-                onTap: () {
-                  unawaited(ref.read(desktopFirstRunDoneProvider.notifier).reopen());
-                  Navigator.of(context).maybePop();
-                },
-              ),
-            ],
-            if (!desktop) ...[
-              SettingsTile(
-                icon: AppIcons.keepAlive,
-                tint: SettingsHues.general,
-                spot: SettingsIndex.entry(SettingsPageId.background),
-                value: text(
-                  exempt == null ? null : (exempt ? l10n.hubValueAllowed : l10n.hubValueNeedsSetup),
-                  color: exempt == false ? colors.warning : null,
-                ),
-                onTap: () => _push(context, const BackgroundGuidePage()),
-              ),
-              SettingsTile(
-                icon: AppIcons.systemAccess,
-                tint: SettingsHues.general,
-                spot: SettingsIndex.entry(SettingsPageId.systemAccess),
-                onTap: () => _push(context, const SystemAccessPage()),
-              ),
-            ],
-            SettingsTile(
-              icon: AppIcons.privacy,
-              tint: SettingsHues.general,
-              spot: SettingsIndex.entry(SettingsPageId.privacy),
-              onTap: () => _push(context, const PrivacyPage()),
-            ),
-            ...nativeSettingsItems(context, ref, groups: const ['general'], tint: SettingsHues.general),
-          ],
-        ),
-        SettingsSection(
-          title: l10n.hubGroupHosts,
-          children: [
-            if (!desktop && engine != null)
-              SettingsTile(
-                icon: AppIcons.engine,
-                tint: SettingsHues.hosts,
-                spot: SettingsIndex.entry(SettingsPageId.engine),
-                value: StatusChip(tone: engine.tone, label: engine.label),
-                onTap: () => _push(context, const EngineScreen()),
-              ),
-            SettingsTile(
-              icon: AppIcons.remoteHosts,
-              tint: SettingsHues.hosts,
-              spot: SettingsIndex.entry(SettingsPageId.remote),
-              value: ssh == 0 ? null : Text(l10n.hubValueHosts(ssh)),
-              onTap: () => _push(context, const RemoteScreen()),
-            ),
-            SettingsTile(
-              icon: AppIcons.configure,
-              tint: SettingsHues.hosts,
-              spot: SettingsIndex.entry(SettingsPageId.engineParams),
-              value: Text(hostName),
-              onTap: () => _push(context, const EngineSettingsHubPage()),
-            ),
-            ...nativeSettingsItems(context, ref, groups: const ['host'], tint: SettingsHues.hosts),
-          ],
-        ),
-        SettingsSection(
-          title: l10n.hubGroupHelp,
-          children: [
-            if (ref.watch(askAiAvailableProvider))
-              SettingsTile(
-                key: const ValueKey('settings-ask-ai'),
-                icon: AppIcons.askAi,
-                tint: SettingsHues.help,
-                spot: Spots.askAi,
-                value: Text(l10n.askAiTooltip),
-                onTap: () => unawaited(askAi(context, AskAiTopic.overview)),
-              ),
-            if (slim.shows(SlimFeature.community))
-              SettingsTile(
-                icon: AppIcons.community,
-                tint: SettingsHues.help,
-                spot: Spots.community,
-                onTap: () => _push(context, communityPage()),
-              ),
-            SettingsTile(
-              icon: AppIcons.diagnostics,
-              tint: SettingsHues.help,
-              spot: SettingsIndex.entry(SettingsPageId.diagnostics),
-              onTap: () => _push(context, const DiagnosticsPage()),
-            ),
-            SettingsTile(
-              icon: AppIcons.info,
-              tint: SettingsHues.help,
-              spot: SettingsIndex.entry(SettingsPageId.about),
-              value: newVersion
-                  ? UpdateBadge(l10n.hubAboutNewVersion)
-                  : ref.watch(easterEggProvider.select((s) => s.isStargazer))
-                  ? StargazerHubPill(version: update.current.name)
-                  : Text(update.current.name, style: AppType.tabular(Theme.of(context).textTheme.bodyMedium!)),
-              onTap: () => _push(context, const AboutPage()),
-            ),
-          ],
-        ),
+        // Defer subscriptions along with layout. A status change in one
+        // section shouldn't rebuild the other cards or the page shell.
+        Consumer(builder: _ai),
+        Consumer(builder: _capabilities),
+        Consumer(builder: (section, ref, _) => _appearance(section, ref, context)),
+        Consumer(builder: _general),
+        Consumer(builder: _hosts),
+        Consumer(builder: _help),
         Padding(
           padding: EdgeInsets.only(top: desktop ? 12 : 8, bottom: desktop ? 8 : 0),
           child: Center(child: BrandMark(size: 18, color: colors.textDisabled)),
@@ -537,17 +169,413 @@ class SettingsScreen extends ConsumerWidget {
             child: page,
           )
         : page;
-    // Reads which plugins sit where when the engine hasn't said yet; outside
-    // the list, so it is built at once and never part of its layout.
-    final stack = Stack(
-      fit: StackFit.expand,
+    final entrance = SettingsEntrance(child: themedPage);
+    final spot = _sectionSpotId(initialSection);
+    return spot == null ? entrance : SpotFocus(target: spot, child: entrance);
+  }
+
+  Widget _ai(BuildContext context, WidgetRef ref, Widget? _) {
+    final l10n = context.l10n;
+    final colors = DshColors.of(context);
+    final permission = _permissionValue(ref);
+    final prefs = canEditReplyPrefs(ref)
+        ? (replyPrefsSummary(ref) == null ? l10n.commonNotSet : l10n.hubValueSet)
+        : null;
+    return SettingsSection(
+      title: l10n.hubGroupAi,
       children: [
-        themedPage,
-        const Positioned(left: 0, top: 0, child: SeatProbe()),
+        SettingsTile(
+          icon: AppIcons.providers,
+          tint: SettingsHues.ai,
+          spot: SettingsIndex.entry(SettingsPageId.models),
+          onTap: () => _push(context, const ProvidersPage()),
+        ),
+        // Which agent chats run on, and everything about the others.
+        SettingsTile(
+          icon: AppIcons.engine,
+          tint: SettingsHues.ai,
+          spot: Spots.agents,
+          value: _text(switch (ref.watch(activeAgentBackendProvider)) {
+            null => l10n.agentBackendDsh,
+            final id =>
+              ref.watch(agentBackendsProvider).value?.backends.where((b) => b.id == id).firstOrNull?.label,
+          }),
+          onTap: () => _push(context, const AgentsPage()),
+        ),
+        SettingsTile(
+          icon: AppIcons.permissions,
+          tint: SettingsHues.ai,
+          spot: SettingsIndex.entry(SettingsPageId.permission),
+          value: _text(permission?.$1, color: permission?.$2 == true ? colors.warning : null),
+          onTap: () => _push(context, PermissionPage(sessionId: ref.read(currentSessionProvider))),
+        ),
+        SettingsTile(
+          icon: AppIcons.profile,
+          tint: SettingsHues.ai,
+          spot: SettingsIndex.entry(SettingsPageId.personalization),
+          value: _text(prefs),
+          onTap: () => _push(context, const PersonalizationPage()),
+        ),
+        ...nativeSettingsItems(context, ref, groups: const ['ai'], tint: SettingsHues.ai),
       ],
     );
-    final spot = _sectionSpotId(initialSection);
-    return spot == null ? stack : SpotFocus(target: spot, child: stack);
+  }
+
+  Widget _capabilities(BuildContext context, WidgetRef ref, Widget? _) {
+    final l10n = context.l10n;
+    final desktop = isDesktop;
+    final colors = DshColors.of(context);
+    final android = !desktop && ref.watch(androidSystemFeaturesProvider);
+    final os = ref.watch(operatingSystemProvider);
+    final ios = !desktop && os == 'ios';
+    final phone = android || ios ? ref.watch(phoneProvider) : null;
+    final phoneValue = phone == null || !phone.loaded || !phone.status.ready
+        ? null
+        : !phone.status.enabled
+        ? l10n.hubValueOff
+        : (ios ? phone.status.bridgeListening : phone.status.a11y.ok)
+        ? l10n.pluginsTurnedOn
+        : l10n.hubValueOneStep;
+    final plugins = ref.watch(installedPluginsProvider.select((s) => s.value?.where((b) => b.installed).length));
+    // Read only once the host's settings are at hand: the hub asks for nothing.
+    final search = ref.exists(engineSettingsProvider) ? ref.watch(engineSettingsProvider).value : null;
+    final searchProvider = search?.valueOf(const FieldRef(WebSearchSettingsPage.webNs, ['searchProvider']));
+    final searchLabel = switch (searchProvider) {
+      'deepseek-search-api' => l10n.engineSearchNewApiBadge,
+      'deepseek-official' => l10n.commonDefault,
+      final String id => id,
+      _ => search == null ? null : l10n.commonDefault,
+    };
+    return SettingsSection(
+      title: l10n.hubGroupCapabilities,
+      children: [
+        if (!desktop && !ref.watch(quickPanelProvider.select((p) => p.showFeaturesButton)))
+          SettingsTile(
+            key: const ValueKey('settings-all-features'),
+            icon: AppIcons.allFeatures,
+            tint: SettingsHues.abilities,
+            spot: SettingsIndex.entry(SettingsPageId.allFeatures),
+            onTap: () => _push(context, const AllFeaturesPage()),
+          ),
+        if (!desktop)
+          if (android || ios)
+            SettingsTile(
+              icon: AppIcons.phoneControl,
+              tint: SettingsHues.abilities,
+              spot: SettingsIndex.entry(SettingsPageId.phone),
+              value: _text(phoneValue, color: phoneValue == l10n.hubValueOneStep ? colors.warning : null),
+              onTap: () => _push(context, const PhoneControlScreen()),
+            )
+          else if (os == 'ohos')
+            SettingsTile(
+              icon: AppIcons.phoneControl,
+              tint: SettingsHues.abilities,
+              spot: SettingsIndex.entry(SettingsPageId.systemActions),
+              value: _text(
+                ref.watch(systemActionsProvider.select((s) => s.enabled)) ? l10n.pluginsTurnedOn : l10n.hubValueOff,
+              ),
+              onTap: () => _push(context, const SystemActionsPage()),
+            ),
+        if (!desktop) ...nativeSettingsItems(context, ref, groups: const ['phone'], tint: SettingsHues.abilities),
+        if (android)
+          SettingsTile(
+            icon: Icons.terminal,
+            tint: SettingsHues.abilities,
+            spot: Spots.terminalPermissions,
+            value: Text(switch (phone?.status.shell.mode ?? 'original') {
+              'safe' => l10n.phoneSafeMode,
+              'full' => l10n.localeName.startsWith('en') ? 'High-risk mode' : '高危模式',
+              _ => l10n.localeName.startsWith('en') ? 'Original mode' : '原版模式',
+            }),
+            onTap: () => _push(context, const ShellPermissionsPage()),
+          ),
+        SettingsTile(
+          icon: AppIcons.webSearch,
+          tint: SettingsHues.abilities,
+          spot: SettingsIndex.entry(SettingsPageId.webSearch),
+          value: _text(searchLabel),
+          onTap: () => _push(context, const WebSearchSettingsPage()),
+        ),
+        SettingsTile(
+          icon: AppIcons.generateMedia,
+          tint: SettingsHues.abilities,
+          spot: SettingsIndex.entry(SettingsPageId.media),
+          onTap: () => _push(context, const MediaSettingsPage()),
+        ),
+        if (os == 'ohos') const LinuxEnvironmentTile(tint: SettingsHues.abilities),
+        SettingsTile(
+          icon: AppIcons.plugin,
+          tint: SettingsHues.abilities,
+          spot: SettingsIndex.entry(SettingsPageId.plugins),
+          value: plugins == null || plugins == 0
+              ? null
+              : Text(
+                  l10n.hubValuePlugins(plugins),
+                  style: AppType.tabular(Theme.of(context).textTheme.bodyMedium!),
+                ),
+          onTap: () => _push(context, const PluginsScreen()),
+        ),
+        // The plugins' own settings sections, when the host has any.
+        ...pluginSettingsTiles(ref, tint: SettingsHues.abilities),
+        ...nativeSettingsItems(
+          context,
+          ref,
+          groups: desktop ? const ['plugins', 'phone'] : const ['plugins'],
+          tint: SettingsHues.abilities,
+        ),
+      ],
+    );
+  }
+
+  Widget _appearance(BuildContext context, WidgetRef ref, BuildContext hub) {
+    final l10n = context.l10n;
+    final settings = ref.watch(settingsProvider);
+    final desktop = isDesktop;
+    final notifier = ref.read(settingsProvider.notifier);
+    return SettingsSection(
+      title: l10n.hubSettingsAppearance,
+      children: [
+        const AppearanceEntryTile(tint: SettingsHues.appearance),
+        const ChatTextSizeTile(tint: SettingsHues.appearance),
+        if (desktop)
+          SettingsSwitchTile(
+            icon: AppIcons.fullscreen,
+            tint: SettingsHues.appearance,
+            spot: Spots.chatFollowWindow,
+            subtitle: l10n.hubSettingsChatFollowWindowHint,
+            value: settings.chatFollowWindow,
+            onChanged: (v) => unawaited(notifier.setChatFollowWindow(v)),
+          ),
+        SettingsSwitchTile(
+          icon: AppIcons.foldTurns,
+          tint: SettingsHues.appearance,
+          spot: Spots.foldTurns,
+          value: settings.foldCompletedTurns,
+          onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
+        ),
+        if (settings.foldCompletedTurns) ...[
+          SettingsTile(
+            icon: AppIcons.tool,
+            tint: SettingsHues.appearance,
+            spot: Spots.liveProcessCount,
+            value: Text('${settings.liveProcessCount}'),
+            onTap: () async {
+              // The keyboard can move this section out of the sliver cache.
+              final value = await _editLiveProcessCount(hub, settings.liveProcessCount);
+              if (value != null && hub.mounted) await notifier.setLiveProcessCount(value);
+            },
+          ),
+          SettingsSwitchTile(
+            icon: AppIcons.reply,
+            tint: SettingsHues.appearance,
+            spot: Spots.keepFoldedReplies,
+            value: settings.keepFoldedReplies,
+            onChanged: (v) => unawaited(notifier.setKeepFoldedReplies(v)),
+          ),
+        ] else
+          SettingsSwitchTile(
+            icon: AppIcons.expand,
+            tint: SettingsHues.appearance,
+            title: l10n.hubSettingsExpandProcessDetails,
+            subtitle: l10n.hubSettingsExpandProcessDetailsHint,
+            value: settings.expandProcessDetails,
+            onChanged: (v) => unawaited(notifier.setExpandProcessDetails(v)),
+          ),
+        SettingsSwitchTile(
+          icon: AppIcons.hideSecret,
+          tint: SettingsHues.appearance,
+          spot: Spots.hideInlineThinking,
+          subtitle: ref.watch(uiHiddenProvider(UiHideItem.reasoningDetails))
+              ? l10n.hubSettingsThinkingHiddenByHost
+              : null,
+          value: settings.hideInlineThinking,
+          onChanged: (v) => unawaited(notifier.setHideInlineThinking(v)),
+        ),
+        SettingsSwitchTile(
+          icon: AppIcons.scrollToTop,
+          tint: SettingsHues.appearance,
+          spot: Spots.jumpToReplyStart,
+          value: settings.jumpToReplyStart,
+          onChanged: (v) => unawaited(notifier.setJumpToReplyStart(v)),
+        ),
+        const PetEntryTile(tint: SettingsHues.appearance),
+        ...nativeSettingsItems(context, ref, groups: const ['appearance'], tint: SettingsHues.appearance),
+      ],
+    );
+  }
+
+  Widget _general(BuildContext context, WidgetRef ref, Widget? _) {
+    final l10n = context.l10n;
+    final desktop = isDesktop;
+    final colors = DshColors.of(context);
+    final android = !desktop && ref.watch(androidSystemFeaturesProvider);
+    final uiMode = ref.watch(uiModeProvider.select((s) => s.mode));
+    final slim = ref.watch(slimModeProvider);
+    // 通用. HarmonyOS has no battery exemption to report.
+    final exempt = android ? ref.watch(batteryExemptProvider).value : null;
+    return SettingsSection(
+      title: l10n.hubGroupGeneral,
+      children: [
+        SettingsTile(
+          icon: AppIcons.swap,
+          tint: SettingsHues.general,
+          spot: SettingsIndex.entry(SettingsPageId.interface),
+          value: Text(slim.on ? l10n.slimInterfaceValue(uiMode.label) : uiMode.label),
+          onTap: () => _push(context, const InterfacePage()),
+        ),
+        const LanguageSettingsTile(tint: SettingsHues.general),
+        if (!desktop) const NotificationSettingsTile(tint: SettingsHues.general),
+        if (!desktop) const VoiceSettingsTile(tint: SettingsHues.general),
+        const PerformanceSettingsTile(tint: SettingsHues.general),
+        if (desktop) ...[
+          ValueListenableBuilder<bool>(
+            valueListenable: DesktopWindow.instance.autoStart,
+            builder: (context, autoStart, _) => SettingsSwitchTile(
+              key: const ValueKey('settings-auto-start'),
+              icon: AppIcons.autostart,
+              tint: SettingsHues.general,
+              title: l10n.desktopAutoStart,
+              subtitle: desktopHabits(l10n).autoStartHint,
+              value: autoStart,
+              onChanged: (v) => unawaited(DesktopWindow.instance.setAutoStart(v)),
+            ),
+          ),
+          ValueListenableBuilder<bool>(
+            valueListenable: DesktopWindow.instance.closeToTray,
+            builder: (context, closeToTray, _) => SettingsSwitchTile(
+              key: const ValueKey('settings-close-to-tray'),
+              icon: AppIcons.computer,
+              tint: SettingsHues.general,
+              title: desktopHabits(l10n).closing,
+              subtitle: desktopHabits(l10n).closingHint,
+              value: closeToTray,
+              onChanged: (v) => unawaited(DesktopWindow.instance.setCloseToTray(v)),
+            ),
+          ),
+          SettingsTile(
+            key: const ValueKey('settings-reopen-wizard'),
+            icon: AppIcons.featured,
+            tint: SettingsHues.general,
+            title: l10n.desktopReopenWizard,
+            subtitle: l10n.desktopReopenWizardHint,
+            onTap: () {
+              unawaited(ref.read(desktopFirstRunDoneProvider.notifier).reopen());
+              Navigator.of(context).maybePop();
+            },
+          ),
+        ],
+        if (!desktop) ...[
+          SettingsTile(
+            icon: AppIcons.keepAlive,
+            tint: SettingsHues.general,
+            spot: SettingsIndex.entry(SettingsPageId.background),
+            value: _text(
+              exempt == null ? null : (exempt ? l10n.hubValueAllowed : l10n.hubValueNeedsSetup),
+              color: exempt == false ? colors.warning : null,
+            ),
+            onTap: () => _push(context, const BackgroundGuidePage()),
+          ),
+          SettingsTile(
+            icon: AppIcons.systemAccess,
+            tint: SettingsHues.general,
+            spot: SettingsIndex.entry(SettingsPageId.systemAccess),
+            onTap: () => _push(context, const SystemAccessPage()),
+          ),
+        ],
+        SettingsTile(
+          icon: AppIcons.privacy,
+          tint: SettingsHues.general,
+          spot: SettingsIndex.entry(SettingsPageId.privacy),
+          onTap: () => _push(context, const PrivacyPage()),
+        ),
+        ...nativeSettingsItems(context, ref, groups: const ['general'], tint: SettingsHues.general),
+      ],
+    );
+  }
+
+  Widget _hosts(BuildContext context, WidgetRef ref, Widget? _) {
+    final l10n = context.l10n;
+    final desktop = isDesktop;
+    final runtime = desktop ? null : ref.watch(localRuntimeProvider);
+    final engine = runtime == null ? null : EngineStatusView.of(runtime);
+    final host = ref.watch(activeHostProvider);
+    final ssh = ref.watch(hostsProvider.select((s) => s.ssh.length));
+    final hostName = host.isLocal
+        ? (desktop ? l10n.desktopThisComputer : l10n.commonThisPhone)
+        : ref.watch(hostNameProvider(host)) ?? l10n.commonRemoteHost;
+    return SettingsSection(
+      title: l10n.hubGroupHosts,
+      children: [
+        if (!desktop && engine != null)
+          SettingsTile(
+            icon: AppIcons.engine,
+            tint: SettingsHues.hosts,
+            spot: SettingsIndex.entry(SettingsPageId.engine),
+            value: StatusChip(tone: engine.tone, label: engine.label),
+            onTap: () => _push(context, const EngineScreen()),
+          ),
+        SettingsTile(
+          icon: AppIcons.remoteHosts,
+          tint: SettingsHues.hosts,
+          spot: SettingsIndex.entry(SettingsPageId.remote),
+          value: ssh == 0 ? null : Text(l10n.hubValueHosts(ssh)),
+          onTap: () => _push(context, const RemoteScreen()),
+        ),
+        SettingsTile(
+          icon: AppIcons.configure,
+          tint: SettingsHues.hosts,
+          spot: SettingsIndex.entry(SettingsPageId.engineParams),
+          value: Text(hostName),
+          onTap: () => _push(context, const EngineSettingsHubPage()),
+        ),
+        ...nativeSettingsItems(context, ref, groups: const ['host'], tint: SettingsHues.hosts),
+      ],
+    );
+  }
+
+  Widget _help(BuildContext context, WidgetRef ref, Widget? _) {
+    final l10n = context.l10n;
+    final slim = ref.watch(slimModeProvider);
+    final update = ref.watch(appUpdateProvider);
+    final newVersion = update.hasUpdate && !update.isSkipped;
+    return SettingsSection(
+      title: l10n.hubGroupHelp,
+      children: [
+        if (ref.watch(askAiAvailableProvider))
+          SettingsTile(
+            key: const ValueKey('settings-ask-ai'),
+            icon: AppIcons.askAi,
+            tint: SettingsHues.help,
+            spot: Spots.askAi,
+            value: Text(l10n.askAiTooltip),
+            onTap: () => unawaited(askAi(context, AskAiTopic.overview)),
+          ),
+        if (slim.shows(SlimFeature.community))
+          SettingsTile(
+            icon: AppIcons.community,
+            tint: SettingsHues.help,
+            spot: Spots.community,
+            onTap: () => _push(context, communityPage()),
+          ),
+        SettingsTile(
+          icon: AppIcons.diagnostics,
+          tint: SettingsHues.help,
+          spot: SettingsIndex.entry(SettingsPageId.diagnostics),
+          onTap: () => _push(context, const DiagnosticsPage()),
+        ),
+        SettingsTile(
+          icon: AppIcons.info,
+          tint: SettingsHues.help,
+          spot: SettingsIndex.entry(SettingsPageId.about),
+          value: newVersion
+              ? UpdateBadge(l10n.hubAboutNewVersion)
+              : ref.watch(easterEggProvider.select((s) => s.isStargazer))
+              ? StargazerHubPill(version: update.current.name)
+              : Text(update.current.name, style: AppType.tabular(Theme.of(context).textTheme.bodyMedium!)),
+          onTap: () => _push(context, const AboutPage()),
+        ),
+      ],
+    );
   }
 
   /// 权限's value: the default for new conversations, and whether it is one

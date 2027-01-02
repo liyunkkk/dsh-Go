@@ -41,7 +41,7 @@ LOCKS="$HERE/locks"
 PY=(python3 -I "$HERE/lib/rtbuild.py")
 
 # ---- pinned inputs (override via environment; pinned hashes then must be updated too) ----
-RUNTIME_REVISION="${RUNTIME_REVISION:-r19-work}"  # shared with the slim Droidspaces manifest
+RUNTIME_REVISION="${RUNTIME_REVISION:-r20-work}"  # shared with the slim Droidspaces manifest
 DSH_VERSION="${DSH_VERSION:-0.3.0-rc.2}"
 NODE_VERSION="${NODE_VERSION:-24.22.3}"
 # pnpm runs DSH's plugin installs (pluginManager / `dsh plugin`); the version the DSH repo pins.

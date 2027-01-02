@@ -2,8 +2,66 @@
 # Reuse the located manifest within one resolution; upstream can mix two file generations; test: client-modules-manifest-read.test.mjs.
 # Read each cached chunk URL path once during rebuild; upstream rereads it per row; test: client-modules-combo-rebuild.test.mjs.
 # Stop scanning rows for combo URLs with no package-local path; test: client-modules-combo-rebuild.test.mjs.
+# Size each combo member once; defer only immutable release client.js buffers, preserving activation checks and revision identity. Test: boot-loader-work.test.mjs.
 --- a/node_modules/@deepseek-ai/dsh-client-modules/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-client-modules/lib/index.js
+@@ -3,1 +3,2 @@
+-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
++import { accessSync, constants, createReadStream, existsSync, readFileSync, realpathSync, statSync } from "node:fs";
++import { channel as bootChannel } from "node:diagnostics_channel";
+@@ -604,18 +604,37 @@
+-	let current = [];
+-	for (const record of records) {
+-		const candidate = [...current, record];
+-		if (projectedComboUrlBytes(candidate) <= MAX_COMBO_URL_BYTES) {
+-			current = candidate;
+-			continue;
+-		}
+-		if (current.length === 0) throw new Error(`client-modules: ${record.entry.id} exceeds the ${String(MAX_COMBO_URL_BYTES)}-byte combo URL limit`);
+-		chunks.push(current);
+-		current = [record];
+-		if (projectedComboUrlBytes(current) > MAX_COMBO_URL_BYTES) throw new Error(`client-modules: ${record.entry.id} exceeds the ${String(MAX_COMBO_URL_BYTES)}-byte combo URL limit`);
+-	}
+-	if (current.length > 0) chunks.push(current);
+-	return chunks;
++	let current = [];
++	const fixed = projectedComboUrlBytes([]);
++	let bytes = fixed;
++	for (const record of records) {
++		const single = projectedComboUrlBytes([record]);
++		if (single > MAX_COMBO_URL_BYTES) throw new Error(`client-modules: ${record.entry.id} exceeds the ${String(MAX_COMBO_URL_BYTES)}-byte combo URL limit`);
++		if (current.length && bytes + 1 + single - fixed > MAX_COMBO_URL_BYTES) {
++			chunks.push(current);
++			current = [];
++			bytes = fixed;
++		}
++		bytes += single - fixed + (current.length ? 1 : 0);
++		current.push(record);
++	}
++	if (current.length > 0) chunks.push(current);
++	return chunks;
+ }
++const releaseScope = fileURLToPath(new URL("../../", import.meta.url));
++function clientBuffer(name, path, baseline) {
++	// Never defer a profile, link, development build or mutable current alias.
++	if (!/^\/opt\/dsh-go-runtime\/releases\/[^/]+\/opt\/dsh\/node_modules\/@deepseek-ai\/$/.test(releaseScope) ||
++		!/^@deepseek-ai\/dsh-[a-z0-9-]+$/.test(name) || path !== `${releaseScope}${name.split("/")[1]}/lib/client.js` ||
++		realpathSync.native(path) !== path || !statSync(path).isFile()) return readFileSync(path);
++	accessSync(path, constants.R_OK);
++	bootChannel("dsh-go.boot").publish({ kind: "client", bytes: baseline.size });
++	let cached;
++	return () => {
++		if (cached !== void 0) return cached;
++		const buffer = readFileSync(path);
++		if (artifactRevision(statSync(path)) !== artifactRevision(baseline)) throw new Error(`client-modules: ${name} changed after activation`);
++		return cached = buffer;
++	};
++}
+ /** Remove bundle-local debug directives and retain their stable generated-file name. */
+ function prepareSource(resource) {
+-	let source = resource.bundle.toString("utf8");
++	const bytes = typeof resource.bundle === "function" ? resource.bundle() : resource.bundle;
++	let source = bytes.toString("utf8");
 @@ -631,6 +631,11 @@
  }
  /** Stamp a combo script's source-map reference onto its executable bytes. */
@@ -53,6 +111,9 @@
 +					manifest
  				};
  			}
+@@ -1313,1 +1313,1 @@
+-			bundle: this.readClientBundle(packageName, clientPath, () => readFileSync(clientPath)),
++			bundle: this.readClientBundle(packageName, clientPath, () => clientBuffer(packageName, clientPath, baseline)),
 @@ -1353,10 +1360,12 @@
  	}
  	/** Match an exact current-revision package-local chunk URL without reading its file. */

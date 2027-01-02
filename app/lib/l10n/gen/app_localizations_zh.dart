@@ -18020,10 +18020,13 @@ class L10nZh extends L10n {
   String get themeFontBudget => '字体和图片合计最多 32 MiB。同一份字体用于多处只计一次。';
 
   @override
-  String get hubStopOnTaskRemoval => '划掉任务时停止本机引擎';
+  String get hubStopOnTaskRemoval => '本机引擎随 App 关闭';
 
   @override
-  String get hubStopOnTaskRemovalHint => '从最近任务中划掉 DSH Go 会中断本机任务。切换应用或锁屏不受影响。';
+  String get hubStopOnTaskRemovalHint => '从最近任务划掉 DSH Go 时停止引擎，中断本机任务。切后台和锁屏不影响。';
+
+  @override
+  String get hubKeepEngineOnRemovalHint => '划掉 DSH Go 后保留引擎，方便下次快速连接。仍可手动停止引擎。';
 
   @override
   String get hubRecentsTask => '从最近任务中隐藏';
@@ -29203,6 +29206,9 @@ class L10nZh extends L10n {
 
   @override
   String get searchKwAutoStart => '自动启动,开机启动,自启';
+
+  @override
+  String get searchKwEngineClose => '划掉任务时停止本机引擎,跟随关闭,随应用关闭,退出,后台保留,引擎常驻,最近任务,划掉后台,停止引擎';
 
   @override
   String get searchKwAutoSafe => '安全模式,自动安全模式';

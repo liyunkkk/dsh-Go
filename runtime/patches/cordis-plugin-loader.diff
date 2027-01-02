@@ -1,7 +1,12 @@
 # Check entry identity and disabled owner after import/context awaits: 0.3 can publish retired entries; loader-entry-lifecycle.test.mjs.
 # Check own configuration keys: inherited constructor/toString must not recreate removed entries; loader-group-own-key.test.mjs.
+# Stop boolean task probes at the first pending entry; keep the complete await barrier. Timings contain no specifiers. Test: boot-loader-work.test.mjs.
 --- a/node_modules/@deepseek-ai/cordis-plugin-loader/lib/index.js
 +++ b/node_modules/@deepseek-ai/cordis-plugin-loader/lib/index.js
+@@ -1,1 +1,3 @@
++import { channel as bootChannel } from "node:diagnostics_channel";
++const bootTimings = bootChannel("dsh-go.boot");
+ import { createRequire } from "node:module";
 @@ -252,7 +252,7 @@
  			...newMap
  		});
@@ -11,10 +16,30 @@
  				this.ctx.logger.error(error);
  			});
  			else this.remove(id);
-@@ -858,8 +858,13 @@
+@@ -445,2 +445,6 @@
+-		return [...this.entries()].map((entry) => entry._initTask || entry.fiber?.inertia).filter(isNonNullable);
+-	}
++		return [...this.entries()].map((entry) => entry._initTask || entry.fiber?.inertia).filter(isNonNullable);
++	}
++	hasTasks() {
++		for (const entry of this.entries()) if (isNonNullable(entry._initTask || entry.fiber?.inertia)) return true;
++		return false;
++	}
+@@ -849,1 +849,1 @@
+-			if (this.loader.getTasks().length) return;
++			if (this.loader.hasTasks()) return;
+@@ -853,2 +853,4 @@
+-	async _init() {
+-		let moduleNamespace;
++	async _init() {
++		let moduleNamespace;
++		const timed = bootTimings.hasSubscribers;
++		const started = timed && performance.now();
+@@ -858,8 +858,16 @@
  			this._reportImport(error);
  			return;
  		}
++		if (timed) bootTimings.publish({ kind: "import", ms: performance.now() - started });
 +		// Import and patch-context hooks may finish after this entry was disabled or removed.
 +		if (this.parent.tree.store[this.options.id] !== this || this.disabled) return;
 +		this.parent.ctx.fiber.assertActive();
@@ -23,5 +48,10 @@
 +		if (this.parent.tree.store[this.options.id] !== this || this.disabled) return;
 +		this.parent.ctx.fiber.assertActive();
  		this.loader.showLog(this, "apply");
++		const applying = timed && performance.now();
  		this.fiber = this.ctx.registry.plugin(plugin, this.options.config, this.getOuterStack);
++		if (timed) bootTimings.publish({ kind: "apply", ms: performance.now() - applying });
  		this.moduleNamespace = moduleNamespace;
+@@ -1077,1 +1077,1 @@
+-		if (Service.prototype[Service.resolveIntercept].call(this).await && this.getTasks().length) return false;
++		if (Service.prototype[Service.resolveIntercept].call(this).await && this.hasTasks()) return false;

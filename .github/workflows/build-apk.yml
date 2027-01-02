@@ -14,6 +14,27 @@ on:
     branches: [work-only, feat/droidspaces-v2]
 
 jobs:
+  snapshot-probe:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Probe an empty ARM64 V8 snapshot without application data
+        run: |
+          set -o pipefail
+          DSH_GO_SNAPSHOT_PROBE=1 node --test --test-reporter=tap runtime/tests/boot-snapshot-probe.test.mjs | tee "$RUNNER_TEMP/snapshot.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snapshot-probe
+          path: ${{ runner.temp }}/snapshot.txt
+          retention-days: 3
+
   engine:
     if: github.event_name == 'push' || inputs.build_engine == true
     outputs:
@@ -32,17 +53,32 @@ jobs:
           node-version: '24.22.3'
       - name: Validate standalone engine recipe and boot paths
         run: |
+          set -o pipefail
           python3 -IB runtime/tests/test_standalone_work.py
-          node --test runtime/tests/boot-cache.test.mjs runtime/tests/boot-perf*.test.mjs runtime/tests/bridge-host-terminal-mount.test.mjs runtime/tests/island-perf*.test.mjs runtime/tests/bridge-client-seams.test.mjs runtime/tests/track-e-perf-invariants.test.mjs
+          python3 -IB runtime/tests/test_patch_dsh.py PatchDsh.test_shipped_patch_parses_against_pins PatchDsh.test_shipped_android_chain_is_the_ohos_prefix
+          node --test --test-reporter=tap runtime/tests/{boot-cache,boot-perf-work,exec-host-app-channel,island-perf*,bridge-client-seams,track-e-perf-invariants}.test.mjs | tee "$RUNNER_TEMP/boot.txt"
       - name: Build pinned work-only engine without Ubuntu or PRoot
         id: pin
         run: |
           out="$RUNNER_TEMP/droidspaces-engine"
-          bash runtime/build-droidspaces-engine.sh arm64-v8a "$out"
+          set -o pipefail
+          bash runtime/build-droidspaces-engine.sh arm64-v8a "$out" 2>&1 | tee "$RUNNER_TEMP/engine.txt"
+          export DSH_TEST_PREFIX="$GITHUB_WORKSPACE/runtime/.work/arm64-v8a/standalone/dsh-prefix"
+          test -s "$DSH_TEST_PREFIX/node_modules/@deepseek-ai/dsh-app-boot/lib/index.js"
+          node --expose-internals --test --test-reporter=tap runtime/tests/{boot-loader-work,loader-entry-lifecycle,client-modules-combo-rebuild,client-modules-combo-buffer,client-modules-manifest-read,bridge-host-terminal-mount}.test.mjs | tee "$RUNNER_TEMP/loader.txt"
           printf '%s\n' "$GITHUB_SHA" > "$out/BUILD_COMMIT"
           (cd "$out" && sha256sum -c dsh-engine-arm64-v8a.tar.xz.sha256)
           echo "sha=$(cut -d ' ' -f 1 "$out/dsh-engine-arm64-v8a.tar.xz.sha256")" >> "$GITHUB_OUTPUT"
           echo "bytes=$(stat -c %s "$out/dsh-engine-arm64-v8a.tar.xz")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: engine-checks
+          path: |
+            ${{ runner.temp }}/boot.txt
+            ${{ runner.temp }}/loader.txt
+            ${{ runner.temp }}/engine.txt
+          retention-days: 2
       - uses: actions/upload-artifact@v4
         with:
           name: dsh-engine-arm64-v8a
@@ -117,8 +153,18 @@ jobs:
               test/chat/chat_scroll_notification_phase_test.dart test/chat/chat_rows_cache_test.dart \
               test/chat/stream_geometry_test.dart test/chat/chat_stream_motion_test.dart test/chat/turn_landing_test.dart \
               test/theme/sliding_glass_test.dart test/diagnostics/diagnostics_bundle_test.dart \
+              test/shell/home_shell_perf_test.dart test/shell/quick_panel_test.dart \
+              test/drawer/drawer_notice_geometry_test.dart test/common/perf_rendering_test.dart \
+              test/settings/settings_hub_geometry_test.dart test/wallpaper/backdrop_pack_test.dart \
+              test/state/read_list_identity_test.dart test/state/read_list_account_detach_test.dart \
+              test/state/session_deletion_test.dart test/chat/draft_store_test.dart \
+              test/chat/local_chat_preview_test.dart test/state/local_chat_cache_test.dart test/chat/session_sync_draft_test.dart \
               test/common/harmonyos_parity_test.dart test/plugins/islands/ \
               2>&1 | tee "$RUNNER_TEMP/flutter-tests.txt"
+            flutter test --no-pub --reporter expanded test/engine/engine_screen_actions_test.dart \
+              test/settings/search/settings_search_test.dart test/state/track_d_perf_test.dart test/settings/index/index_sync_test.dart \
+              --name 'stop on task removal|stop on removal persists|old name and close preference|desktop search omits Android|^设置$|^本机引擎$' \
+              2>&1 | tee -a "$RUNNER_TEMP/flutter-tests.txt"
             printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > android/local.properties
           )
           git diff --exit-code -- app/lib/l10n app/pubspec.lock
@@ -172,9 +218,9 @@ jobs:
           DSH_BETA_TOKEN_FILE= bash tooling/build-apk.sh -f arm64
       - name: Collect regression evidence
         run: |
-          mkdir -p "$RUNNER_TEMP/perf3"
-          grep -E 'No issues found|All tests passed|BUILD SUCCESSFUL' "$RUNNER_TEMP"/{flutter-analyze,flutter-tests,kotlin-tests}.txt > "$RUNNER_TEMP/perf3/checks.txt"
-          python3 -I - <<'PY' >> "$RUNNER_TEMP/perf3/checks.txt"
+          mkdir -p "$RUNNER_TEMP/perf4"
+          grep -E 'No issues found|All tests passed|BUILD SUCCESSFUL' "$RUNNER_TEMP"/{flutter-analyze,flutter-tests,kotlin-tests}.txt > "$RUNNER_TEMP/perf4/checks.txt"
+          python3 -I - <<'PY' >> "$RUNNER_TEMP/perf4/checks.txt"
           import glob, xml.etree.ElementTree as et
           files = glob.glob('app/build/**/test-results/testArm64DebugUnitTest/TEST-*.xml', recursive=True)
           for file in files:
@@ -183,8 +229,8 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: perf3-checks
-          path: ${{ runner.temp }}/perf3/
+          name: perf4-checks
+          path: ${{ runner.temp }}/perf4/
           retention-days: 3
 
       - uses: actions/upload-artifact@v4

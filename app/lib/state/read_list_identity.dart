@@ -41,6 +41,20 @@ class ReadListIdentity {
   int get hashCode => digest.hashCode;
 }
 
+/// A slim install has no private rootfs; an old rootfs left by a full APK
+/// must not identify the currently selected external container.
+final droidspacesRootProvider = Provider<String?>((ref) {
+  final status = ref.watch(localRuntimeProvider.select((s) => s.status));
+  if (!status.droidspacesOnly) return null;
+  return ReadListIdentity.of([
+    'droidspaces',
+    status.droidspacesContainerName,
+    status.droidspacesUser,
+    status.droidspacesBinaryPath,
+    status.droidspacesWorkdir,
+  ]).digest;
+});
+
 /// Resolve the real root asynchronously. An absent/unknown root is not an
 /// identity. Installation changes retry the resolution; start/stop does not.
 final localReadListRootProvider = FutureProvider<String?>((ref) async {
@@ -176,7 +190,7 @@ final readListIdentityProvider = Provider<ReadListIdentity?>((ref) {
       );
       final rootEpoch = ref.watch(_rootEpochProvider);
       rootEpoch.observe(resetting);
-      final root = ref.watch(localReadListRootProvider).value;
+      final root = ref.watch(droidspacesRootProvider) ?? ref.watch(localReadListRootProvider).value;
       if (resetting || !loaded || root == null || version == null || version.isEmpty) return null;
       if (!ref.watch(settingsProvider.select((s) => s.loaded))) return null;
       // AccountController deliberately keeps the last known login across a

@@ -57,6 +57,59 @@ void main() {
     expect(scenes['glassOff'], probe.snapshot());
   });
 
+  test('settings first build and entrance stay separate from other page ticks and IME', () {
+    final probe = ImeFrameTimings()
+      ..markFrame(1, 120, FrameScene.settingsFirst.bit | FrameScene.settingsEnter.bit)
+      ..markFrame(2, 120, FrameScene.settingsEnter.bit | FrameScene.page.bit)
+      ..markFrame(3, 120, FrameScene.page.bit);
+    probe.record([_frame(1, 9000, 3000), _frame(2, 2000, 11000), _frame(3, 1000, 4000)]);
+    final scenes = probe.sceneSnapshot();
+    expect((scenes['settingsFirst'] as Map)['matchedTotal'], 1);
+    expect((scenes['settingsEnter'] as Map)['slowFrames'], 2);
+    expect((scenes['settingsEnter'] as Map)['rasterSlow'], 1);
+    expect((scenes['page'] as Map)['slowFrames'], 1);
+    expect(probe.snapshot()['matchedTotal'], 0);
+  });
+
+  for (final blur in [false, true]) {
+    testWidgets('moving sheets skip the shadow without replacing the editor, blur: $blur', (tester) async {
+      final moving = ValueNotifier(false);
+      addTearDown(moving.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildLightTheme(glassBlur: blur),
+          home: Scaffold(
+            body: ValueListenableBuilder<bool>(
+              valueListenable: moving,
+              child: const GlassSurface(tier: GlassTier.sheet, child: TextField()),
+              builder: (context, value, child) =>
+                  LiquidGlassMotionScope(repaint: kAlwaysCompleteAnimation, moving: value, child: child!),
+            ),
+          ),
+        ),
+      );
+      final surface = find.byType(GlassSurface);
+      final shadow = find.descendant(of: surface, matching: find.byType(CustomPaint)).first;
+      final filter = find.descendant(of: surface, matching: find.byType(BackdropFilter));
+      final editor = tester.state<EditableTextState>(find.byType(EditableText));
+      final render = tester.renderObject(shadow);
+      final backdrop = blur ? tester.renderObject(filter) : null;
+      for (final active in [false, true, false]) {
+        moving.value = active;
+        await tester.pump();
+        expect(tester.widget<CustomPaint>(shadow).painter, active ? isNull : isNotNull);
+        expect(tester.renderObject(shadow), same(render));
+        expect(tester.state<EditableTextState>(find.byType(EditableText)), same(editor));
+        if (blur) {
+          expect(tester.renderObject(filter), same(backdrop));
+          expect(tester.widget<BackdropFilter>(filter).enabled, !active);
+        } else {
+          expect(filter, findsNothing);
+        }
+      }
+    });
+  }
+
   testWidgets('edits and scrolling share one quiet period without replacing the field or moving IME', (tester) async {
     final scroll = ScrollController();
     addTearDown(scroll.dispose);

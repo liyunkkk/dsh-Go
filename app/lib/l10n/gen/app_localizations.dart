@@ -33153,14 +33153,20 @@ abstract class L10n {
   /// No description provided for @hubStopOnTaskRemoval.
   ///
   /// In zh, this message translates to:
-  /// **'划掉任务时停止本机引擎'**
+  /// **'本机引擎随 App 关闭'**
   String get hubStopOnTaskRemoval;
 
   /// No description provided for @hubStopOnTaskRemovalHint.
   ///
   /// In zh, this message translates to:
-  /// **'从最近任务中划掉 DSH Go 会中断本机任务。切换应用或锁屏不受影响。'**
+  /// **'从最近任务划掉 DSH Go 时停止引擎，中断本机任务。切后台和锁屏不影响。'**
   String get hubStopOnTaskRemovalHint;
+
+  /// No description provided for @hubKeepEngineOnRemovalHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'划掉 DSH Go 后保留引擎，方便下次快速连接。仍可手动停止引擎。'**
+  String get hubKeepEngineOnRemovalHint;
 
   /// No description provided for @hubRecentsTask.
   ///
@@ -53669,6 +53675,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'自动启动,开机启动,自启'**
   String get searchKwAutoStart;
+
+  /// No description provided for @searchKwEngineClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'划掉任务时停止本机引擎,跟随关闭,随应用关闭,退出,后台保留,引擎常驻,最近任务,划掉后台,停止引擎'**
+  String get searchKwEngineClose;
 
   /// No description provided for @searchKwAutoSafe.
   ///

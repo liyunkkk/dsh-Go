@@ -44,19 +44,56 @@ test('startup reports first milestones and numeric counts only once, releases ob
   t.after(stop);
   fsImpl.readFileSync('/private/profiles/web/package.json', 'utf8');
   fsImpl.readFileSync('/private/etc/dsh-app/dsh-web.droidspaces.patch.yml', 'utf8');
+  bus.publish('prepare'); bus.publish('mount');
   bus.publish('bridge'); bus.publish('terminalHit'); bus.publish('terminalHit');
   bus.publish('terminalTransform'); bus.publish('unreported text');
+  bus.publish({ kind: 'client', bytes: 81 }); bus.publish({ kind: 'client', bytes: 43 });
+  bus.publish({ kind: 'import', ms: 50, name: 'unreported name' });
+  bus.publish({ kind: 'import', ms: 71.9 }); bus.publish({ kind: 'import', ms: 0 });
+  bus.publish({ kind: 'apply', ms: 1.1 }); bus.publish({ kind: 'apply', ms: NaN });
+  bus.publish({ kind: 'unknown', ms: 400 }); bus.publish({ kind: 'client', bytes: 'secret' });
+  bus.publish('mounted'); bus.publish('settled'); bus.publish('audited');
   stdout.write('?tok'); stdout.write('en=fixture'); stdout.write('?token=other');
   assert.equal(samples.length, 1);
   const info = samples[0];
-  assert.deepEqual(Object.keys(info).sort(), ['bridgeAtMs','manifestHits','overlayAtMs','pathHits','profileAtMs','terminalHits','terminalTransforms','urlAtMs']);
+  const stages = ['profile','overlay','prepare','mount','bridge','mounted','settled','audited','url'].map(key => `${key}AtMs`);
+  assert.deepEqual(Object.keys(info).sort(), [...stages, 'manifestHits','pathHits','terminalHits','terminalTransforms',
+    'deferredClients','deferredBytes','importCount','importSlow','importMaxMs','applyCount','applyMaxMs'].sort());
   assert.ok(Object.values(info).every(Number.isInteger));
-  assert.ok(info.profileAtMs <= info.overlayAtMs && info.overlayAtMs <= info.bridgeAtMs && info.bridgeAtMs <= info.urlAtMs);
+  for (const [i, key] of stages.entries()) if (i) assert.ok(info[stages[i-1]] <= info[key]);
+  assert.deepEqual([info.deferredClients, info.deferredBytes], [2,124]);
+  assert.deepEqual([info.importCount, info.importSlow, info.importMaxMs], [3,2,72]);
+  assert.deepEqual([info.applyCount, info.applyMaxMs], [1,1]);
   assert.equal(info.terminalHits, 2); assert.equal(info.terminalTransforms, 1);
   assert.equal(bus.hasSubscribers, false);
   const cancel = start(); cancel();
   assert.equal(bus.hasSubscribers, false);
   assert.equal(samples.length, 1);
+});
+
+test('empty execution rosters stay cold and a roster removed during import stays removed', async t => {
+  const { createExecHostRoutes } = await import('../bridge/dsh-go-bridge/lib/exec-hosts/routes.js');
+  let broker, stop, managers = 0, engineLookups = 0;
+  const ctx = {
+    provide(name, value) { assert.equal(name, 'dshGoExecHosts'); broker = value; },
+    inject(names, mount) { mount(this); },
+    get() { engineLookups++; },
+    effect(setup, label) {
+      if (label === 'dsh-go.app-exec-host-providers') managers++;
+      else stop = setup();
+    },
+  };
+  const routes = createExecHostRoutes(ctx, {enabled: true});
+  t.after(async () => { await stop(); routes.dispose(); });
+  broker.emit('hosts', []);
+  await import('../bridge/dsh-go-bridge/lib/exec-hosts/provider.js');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(managers, 0);
+  broker.emit('hosts', [{id: 'example'}]);
+  broker.emit('hosts', []);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(managers, 1);
+  assert.equal(engineLookups, 0);
 });
 
 test('pre-transformed terminal helpers use original source URLs; stale source and Node fall back', async t => {

@@ -89,6 +89,7 @@
   "searchKwPhoneReturn": "return,come back",
   "searchKwPhoneBackgroundGuide": "background confirmation,return",
   "searchKwAutoStart": "auto start,launch",
+  "searchKwEngineClose": "stop the local engine when swiped away,recents,keep running,quit,close app,stop on removal,background engine",
   "searchKwAutoSafe": "safe mode,automatic safe mode",
   "searchKwEngineReset": "reset,wipe,restore",
   "searchKwEngineUninstall": "uninstall,remove,free space",

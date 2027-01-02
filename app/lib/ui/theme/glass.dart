@@ -184,7 +184,8 @@ class GlassSurface extends StatelessWidget {
     final shape = finish.shape;
     final config = finish.filter;
     final useBlur = config != null;
-    final deferred = useBlur && ImeMotion.deferGlassOf(context);
+    final moving = (useBlur || s.shadows.isNotEmpty) && LiquidGlassMotionScope.movingOf(context);
+    final deferred = useBlur && (moving || ImeMotion.deferGlassOf(context));
     final tappable = onTap != null || onLongPress != null;
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     final reduce = !surfaces.blurEnabled || highContrast || uiTraceNoBlur;
@@ -192,13 +193,12 @@ class GlassSurface extends StatelessWidget {
     final intensity = surfaces.liquidIntensity;
     final settleFactor = (settled ?? 1.0).clamp(0.0, 1.0);
     final textDirection = finish.direction ?? TextDirection.ltr;
-    final shaderSuspended = LiquidGlassMotionScope.isShaderSuspendedOf(context);
     final canRunShader =
         useBlur &&
         isLiquid &&
-        !shaderSuspended &&
         s.optics.enabled &&
-        LiquidGlassShader.isSupported;
+        LiquidGlassShader.isSupported &&
+        !LiquidGlassMotionScope.isShaderSuspendedOf(context);
 
     if (canRunShader && LiquidGlassShader.program == null) {
       unawaited(LiquidGlassShader.precache());
@@ -322,10 +322,10 @@ class GlassSurface extends StatelessWidget {
       content = decorateSurface(inner, shaderProvidesFill: false);
     }
 
-    if (finish.shadow case final painter?) {
-      // Retain the wrapper and hit geometry, but avoid the clipped mask blur
-      // pass as well as the backdrop pass during the same short burst.
-      content = CustomPaint(painter: deferred ? null : painter, child: content);
+    if (s.shadows.isNotEmpty) {
+      // Mask blur is independent of backdrop blur, even on an opaque sheet.
+      // Keep the wrapper and hit geometry stable through both transitions.
+      content = CustomPaint(painter: moving || deferred ? null : finish.shadow, child: content);
     }
     if (tappable && !useBlur) {
       content = Pressable(behavior: HitTestBehavior.translucent, child: content);

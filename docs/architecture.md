@@ -197,6 +197,11 @@ DeepSeek 对话导入由 `packages/dsh_client/lib/src/deepseek_import_api.dart` 
 
 Android 工作版的启动与交互性能检查：
 
+- 工作版的启动探测 `DroidspacesLaunchProbe` 只在确实进入指定容器、网络命名空间一致且得到有效 UID 时走快速路径，设置页仍列出全部容器。`设置 → 本机引擎 → 本机引擎随 App 关闭` 复用 `stop_on_task_removal`，仅移除最近任务时处理，切后台/锁屏不触发。对应 `DroidspacesRuntimeTest`、`engine_screen_actions_test.dart` 和 `track_d_perf_test.dart`。
+- `runtime/patches/` 中的加载器保留完整等待和启动审计，只有已固定路径的官方前端模块推迟读取；未配置执行主机时不提前加载 SSH 提供器。新计时仅记阶段与计数。`boot-loader-work.test.mjs` 用已打补丁的临时 prefix 回归；`boot-snapshot-probe.test.mjs` 仅在云端验证空白 V8 快照的模块兼容性，不打包运行中实例。
+- `app/lib/state/local_chat_preview.dart` 只为符合条件的本机工作区恢复限量加密只读预览，实时数据优先，不恢复可执行组件；`local_chat_cache_test.dart`、`local_chat_preview_test.dart` 和 `session_sync_draft_test.dart` 验证缓存与编辑状态。
+- `home_shell.dart` 在不透明抽屉后裁切已遮挡区域；`settings_entrance.dart` 路由过渡结束后才探测插件 WebView。`performance.sceneFrames.settingsFirst` 与 `settingsEnter` 分别采集设置中心首帧和进入动效，`drawer` 保留左右栏移动帧。对应 `home_shell_perf_test.dart`、`settings_hub_geometry_test.dart`、`scene_motion_test.dart`。
+
 - 处于同一进程且已就绪的受管引擎由 `LaunchStart` 复用；服务缺失时仅用一次性 `ACTION_ATTACH` 补前台服务。`RuntimeController` 使用容器探测的版本，APK 清单是目标版本而非安装证明。`app/lib/ui/engine/engine_release_controls.dart` 在引擎页按容器选择更新，默认手动；开启自动后仅在停机且版本落后时触发。签名 APK 固定同一 Actions 运行的归档大小和 SHA-256，`EngineDownload` 通过 nightly.link 获取临时制品并校验，过期用本地选包。`EngineReleases` 原子切换、保留上一版，试运行在就绪前意外退出则回滚，手动停止不触发。验证：`EngineReleasesTest`、`RuntimeServiceRecoveryTest`、`LaunchStartTest`、`app/test/engine/droidspaces_section_test.dart`。
 - `app/lib/ui/chat/chat_list_viewport.dart` 保持长对话贴底时滚动视口稳定，短内容、拖动、阅读历史沿用真实尺寸。`app/lib/performance/scene_motion.dart` 记录交互与玻璃策略分组 `performance.sceneFrames`，分组间可重叠，并非独占 GPU 耗时。验证：`chat_top_boundary_test.dart`、`stream_rebuild_guard_test.dart`、`scene_motion_test.dart`。
 - `runtime/lib/rtbuild.py` 以锁定版本 Node 预转译六个终端模块，保留 TypeScript 回退；`startup-web` 里程碑是相对 Node 启动的累计耗时，不相加。验证：`node --test runtime/tests/boot-perf-work.test.mjs`。

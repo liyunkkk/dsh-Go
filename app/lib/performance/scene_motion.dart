@@ -30,10 +30,16 @@ class SceneMotion extends StatefulWidget {
 
   static void stream(BuildContext context) => _visible(context)?._note(FrameScene.stream);
   static void input(BuildContext context) => _visible(context)?._input();
-  static void drawer(BuildContext context) => _visible(context)?._note(FrameScene.drawer);
+  static void drawer(BuildContext context) => _visible(context)?._note(FrameScene.drawer, moving: true);
 
   // On a pop the departing route still animates, but is no longer current.
   static void page(BuildContext context) => _host(context)?._note(FrameScene.page);
+
+  // The first build can precede the first route tick. Keep it identifiable
+  // even with instant transitions; only tag ticks of the incoming hub itself.
+  static void settingsFirst(BuildContext context) => _host(context)?._note(FrameScene.settingsFirst);
+  static void settingsEnter(BuildContext context, {required bool moving}) =>
+      _host(context)?._note(FrameScene.settingsEnter, moving: moving);
 
   static const imeQuiet = Duration(milliseconds: 80);
 
@@ -55,6 +61,7 @@ class SceneMotion extends StatefulWidget {
 class _SceneMotionState extends State<SceneMotion> {
   final _clock = clock.stopwatch()..start();
   int _scenes = 0;
+  bool _moving = false;
   int _imeUntil = 0;
   int? _lastInput;
   int _until = 0;
@@ -75,20 +82,23 @@ class _SceneMotionState extends State<SceneMotion> {
     super.dispose();
   }
 
-  void _note(FrameScene scene) {
+  void _note(FrameScene scene, {bool moving = false}) {
     if (_scenes == 0) WidgetsBinding.instance.addPostFrameCallback(_sample);
     _scenes |= scene.bit;
+    _moving |= moving;
   }
 
   void _sample(Duration _) {
     if (!mounted) return;
     final scenes = _scenes;
+    final moving = _moving;
     _scenes = 0;
+    _moving = false;
     final binding = WidgetsBinding.instance;
     if (binding.lifecycleState != AppLifecycleState.resumed) return;
     // This groups *tagged interactions* by glass policy; it does not claim
     // that a shader was visible, nor attribute the entire raster time to it.
-    final reduced = _reduced || (scenes & FrameScene.ime.bit) != 0 || _clock.elapsedMilliseconds < _imeUntil;
+    final reduced = moving || _reduced || (scenes & FrameScene.ime.bit) != 0 || _clock.elapsedMilliseconds < _imeUntil;
     final glass = !widget.glassEnabled
         ? FrameScene.glassOff
         : reduced

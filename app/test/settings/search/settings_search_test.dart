@@ -125,6 +125,12 @@ void main() {
       expect(desktop.map((hit) => hit.spot), isNot(contains(Spots.chooseShareChat)));
     });
 
+    test('both the old name and close preference lead to the same switch', () {
+      for (final query in ['划掉任务时停止本机引擎', '跟随关闭', '后台保留']) {
+        expect(_search(query).map((hit) => hit.spot), contains(Spots.stopOnTaskRemoval));
+      }
+    });
+
     test('desktop search omits Android download routes and task-removal settings', () {
       for (final spot in [Spots.updateSource, Spots.stopOnTaskRemoval, Spots.engineHeapCap, Spots.releaseEngine]) {
         final title = spot.title(_zh);

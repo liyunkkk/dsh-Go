@@ -3,13 +3,17 @@
 // group headings on the 24 line, rows 52 tall, the search capsule over the
 // overview card on the same edges; a group's discs share its hue.
 
+import 'dart:async';
+
 import 'package:dsh_app/desktop/platform.dart';
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
+import 'package:dsh_app/state/ask_ai.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/plugins_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/common/search_capsule.dart';
+import 'package:dsh_app/ui/plugins/seats/seat_probe.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
@@ -66,6 +70,70 @@ void main() {
     expect(find.descendant(of: tile, matching: find.text('2 个')), findsOneWidget);
   });
 
+  testWidgets('offscreen help subscribes lazily and the section link still reveals diagnostics', (tester) async {
+    usePhoneSurface(tester);
+    var reads = 0;
+    await tester.pumpWidget(
+      goldenApp(
+        home: const SettingsScreen(initialSection: 'help'),
+        brightness: Brightness.light,
+        overrides: [
+          activeHostProvider.overrideWith(() => FixedActiveHost(HostRef.local)),
+          hostsProvider.overrideWith(FixedHosts.new),
+          localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true))),
+          settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
+          askAiAvailableProvider.overrideWith((ref) {
+            reads++;
+            return false;
+          }),
+        ],
+      ),
+    );
+    expect(reads, 0);
+    expect(find.byType(SeatProbe), findsOneWidget, reason: 'a root page has no entrance to wait for');
+    await tester.pumpAndSettle();
+    expect(reads, 1);
+    expect(find.byKey(const SpotKey('page:diagnostics')).hitTestable(), findsOneWidget);
+    await tester.pump(SpotAnchor.stillDuration);
+  });
+
+  testWidgets('the probe waits for the push, not a timer, and a quick pop cancels it', (tester) async {
+    usePhoneSurface(tester);
+    await tester.pumpWidget(
+      goldenApp(
+        home: const SizedBox.shrink(),
+        brightness: Brightness.light,
+        overrides: [
+          activeHostProvider.overrideWith(() => FixedActiveHost(HostRef.local)),
+          hostsProvider.overrideWith(FixedHosts.new),
+          localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true))),
+          settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
+        ],
+      ),
+    );
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    Future<void> begin() async {
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final search = find.byKey(const ValueKey('settings-search'));
+      expect(search, findsOneWidget);
+      expect(tester.widget<LiquidGlassMotionScope>(find.byType(LiquidGlassMotionScope)).moving, isTrue);
+      expect(find.byType(SeatProbe), findsNothing);
+    }
+
+    await begin();
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(SeatProbe, skipOffstage: false), findsNothing);
+    await begin();
+    final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(SeatProbe), findsOneWidget);
+    expect(tester.state<ScrollableState>(find.byType(Scrollable).first), same(list));
+    expect(tester.widget<LiquidGlassMotionScope>(find.byType(LiquidGlassMotionScope)).moving, isFalse);
+  });
+
   testWidgets('chat width is an opt-in desktop appearance setting', (tester) async {
     final old = debugDesktop;
     debugDesktop = true;
@@ -82,6 +150,7 @@ void main() {
 
   testWidgets('#789 reasoning visibility has its own toggle independent of folding', (tester) async {
     await showHub(tester, hiddenByHost: true);
+    final ai = tester.widget<SettingsSection>(find.byType(SettingsSection).first);
     expect(find.textContaining('ui.json'), findsOneWidget);
     final title = find.text('隐藏行内思考');
     final tile = find.ancestor(of: title, matching: find.byType(SettingsSwitchTile));
@@ -90,6 +159,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<SettingsSwitchTile>(tile).value, isTrue);
     expect(find.text('生成中保留条数'), findsOneWidget);
+    expect(tester.widget<SettingsSection>(find.byType(SettingsSection).first), same(ai));
   });
 
   testWidgets('active process count accepts zero and disappears with automatic folding off', (tester) async {

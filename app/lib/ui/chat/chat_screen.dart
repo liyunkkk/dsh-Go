@@ -56,6 +56,7 @@ import '../../state/exec_host_state.dart' show execHostStateProvider;
 import '../../state/features_state.dart' show agentPresetsProvider, jobsProvider, permissionStateProvider;
 import '../../state/fork_prompt_receipt.dart';
 import '../../state/hosts_state.dart' show HostKind, HostRef, activeHostProvider, hostLabel, hostsProvider;
+import '../../state/local_chat_preview.dart';
 import '../../state/media_generation.dart';
 import '../../state/mention_state.dart';
 import '../../state/models_state.dart';
@@ -155,6 +156,7 @@ import 'widgets/activity_strip.dart';
 import 'widgets/attachments.dart';
 import 'widgets/chat_sync_banner.dart';
 import 'widgets/draft_crop.dart';
+import 'widgets/local_chat_preview.dart';
 import 'widgets/notice_row.dart';
 import 'widgets/permission_pill.dart';
 import 'widgets/plus_panel.dart';
@@ -483,6 +485,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   void _saveDraft() {
     _composerRevision++;
+    // Typing on the first new-chat frame is a choice, too. A late selection
+    // restore must not replace this editor with yesterday's conversation.
+    if (_draftKey == 'new' && !_draftStore.matches(_draftKey, _input.text, _drafts)) {
+      ref.read(currentSessionProvider.notifier).cancelPendingRestore();
+    }
     _draftStore.save(_draftKey, _input.text, _drafts);
   }
 
@@ -554,9 +561,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       _dropPreparedPhoneSkill();
       _draftScope = Object();
       // A create failure (and its Host's raw error) belongs to the old client.
-      if (_creating != null || _syncWait != null || _sendToolbar != null || _fullscreenDraft || _localError != null) {
+      if (_creating != null || _syncWait != null || _sendToolbar != null || _localError != null) {
         setState(() {
-          _fullscreenDraft = false;
           _creating = null;
           _syncWait = null;
           _sendToolbar = null;
@@ -2231,11 +2237,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             ),
             _ => null,
           };
-    // A conversation open with nothing loaded while 本机 is down (a cold
-    // start back into the last one, auto start off): the empty page with its
-    // one fix rather than a blank list.
-    final idleBlank =
-        idle != null && sessionId != null && ref.watch(chatProvider(sessionId).select((s) => s.items.isEmpty));
+    if (local) ref.watch(localChatRecorderProvider);
+    final cold = local &&
+            sessionId != null &&
+            ref.watch(
+              chatProvider(sessionId).select((s) => s.syncing && s.items.isEmpty && s.pending.isEmpty && s.error == null),
+            )
+        ? ref.watch(localChatPreviewProvider)
+        : null;
+    final preview = cold != null && cold.sessionId == sessionId && cold.lines.isNotEmpty ? cold : null;
+    // With auto start off, preserve the action to start the engine.
+    final idleBlank = preview == null &&
+        idle != null &&
+        sessionId != null &&
+        ref.watch(chatProvider(sessionId).select((s) => s.items.isEmpty));
 
     // 只盯顶栏 / 输入条需要的几个字段:流式增量不重建整页。
     final chat = sessionId == null
@@ -2350,7 +2365,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       });
     }
 
-    final title = switch (chat?.title ?? listedTitle) {
+    final cachedTitle = preview?.rows.sessions.where((row) => row.sessionId == sessionId).firstOrNull?.title;
+    final title = switch (chat?.title ?? listedTitle ?? cachedTitle) {
       final t? when t.trim().isNotEmpty => chatTitleShown(t.trim()),
       _ => l10n.commonNewChat,
     };
@@ -2599,6 +2615,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                 ),
                               ],
                             ),
+                          ),
+                        ),
+                      )
+                    : preview != null
+                    ? Padding(
+                        padding: EdgeInsets.only(top: headerHeight, bottom: ChatLayout.overlap),
+                        child: ChatTextScale(
+                          child: LocalPreviewList(
+                            key: ValueKey((host, sessionId)),
+                            preview: preview,
+                            connected: connected,
+                            idle: idle,
                           ),
                         ),
                       )
